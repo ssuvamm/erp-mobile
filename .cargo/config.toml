@@ -1,0 +1,3 @@
+[build]
+# Keeps a 16 GB laptop usable while building.
+jobs = 6

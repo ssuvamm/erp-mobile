@@ -1,0 +1,2 @@
+-keep class in.lumevo.erp.Native { *; }
+-keep class in.lumevo.erp.SyncWorker { *; }

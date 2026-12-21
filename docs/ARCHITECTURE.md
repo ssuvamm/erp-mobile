@@ -1,0 +1,23 @@
+# Architecture
+
+The Android app in `android/app` owns navigation, screen lifetime, local permissions and Android APIs. `crates/app` produces liberp_app.so for arm64 and an rlib for desktop tests. The portable implementation lives in `crates/erp-core`.
+
+## Request path
+
+1. An Android screen asks for a specific operation and JSON arguments. The account layer supplies the current site, authenticated user, access mode and a private database path. Login and refresh operations run on a serialized executor. Screen generations discard stale callbacks.
+2. JNI transfers the JSON string to Rust. Pure operations handle URLs, route resolution, form state, report parsing and update verification. I/O runs on a shared Tokio runtime. Invalid input and server errors are translated to structured messages.
+3. The cache layer refuses changes when writes are disabled. It stores selected GET payloads under normalized site and user with a bounded number of entries per category. Network failures allow fallback. Explicit permission errors do not trigger fallback. Warm launch reads an encrypted boot summary and checks the server asynchronously.
+4. The Frappe transport uses reqwest with rustls and web PKI roots. Redirects are disabled. It pins session use to the chosen HTTPS origin and restricts paths to ERP APIs and file routes. The loopback exception exists for tests. OAuth uses random state and a verifier with S256. Password login can return an OTP challenge. The session cookie and CSRF token stay in the native credential envelope.
+5. The Android store encrypts that envelope with AES-GCM under an Android Keystore key. Credentials never go into the SQLite response cache. A Socket.IO listener connects to the site namespace with the current cookie or bearer. A notification prompts a count refresh. WorkManager performs connected-device checks and draft sync at a nominal 15 minute interval.
+
+## Frappe interfaces
+
+The implementation follows [Frappe v16](https://github.com/frappe/frappe/tree/ecba56a120e6b251d74146d4f7727887222973db) and [ERPNext v16](https://github.com/frappe/erpnext/tree/d22758970c61af330a666f1e2720eb8ed78750c4). The authenticated Desk payload supplies user defaults, roles, sidebars and available DocTypes. Preview reads use `/api/v2/document/<doctype>/<name>/` with a resource fallback. Editable documents use Desk loading for docinfo, field permissions, workflow definitions and child metadata. Lists use reportview with server filters. Drafts use savedocs and include the server modified timestamp. The server applies final permissions and conflict checks.
+
+The parser evaluates a subset of field expressions. It does not execute server JavaScript. Metadata and boot structs are shared with the Rust desktop tests. Report filters are read from literal definitions and common date/default expressions. Custom client behavior can require Desk.
+
+## Offline and releases
+
+Network failure before a draft save can queue a simple draft. Submit, cancellation, workflows and ambiguous writes are never automatically retried. Each replay is claimed before transmission. A timeout stays uncertain for manual review. A server timestamp mismatch leaves the server copy intact and marks a conflict. Review the queue before clearing data.
+
+Build flavors separate sideload updates and Play distribution. The installer permission exists only in sideload. Release assets are documented in [RELEASE.md](RELEASE.md). App links need an assetlinks.json on each verified host with the actual signing certificate. The app declares the Lumevo Desk host. No hosting changes were made.

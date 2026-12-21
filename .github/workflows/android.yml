@@ -1,0 +1,122 @@
+name: Android
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      signed: ${{ steps.manifest.outputs.signed }}
+    env:
+      SIGN_RELEASE: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && vars.RELEASE_ENABLED == 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android and Rust targets
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;35.0.0" "ndk;27.1.12297006"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.1.12297006" >> "$GITHUB_ENV"
+          rustup target add aarch64-linux-android
+          cargo install cargo-ndk --version 4.1.2 --locked
+      - name: Test Rust and build the arm64 library
+        run: |
+          cargo test --workspace --locked
+          bash scripts/build-native.sh
+      - name: Build and test both debug variants
+        working-directory: android
+        run: |
+          bash gradlew --no-daemon :app:assembleSideloadDebug :app:assemblePlayDebug \
+            :app:testSideloadDebugUnitTest :app:testPlayDebugUnitTest
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: read-only-preview
+          path: android/app/build/outputs/apk/sideload/debug/app-sideload-debug.apk
+          if-no-files-found: error
+      - name: Validate release tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          cargo build --locked -p erp-core --bin manifest
+          version="${GITHUB_REF_NAME#v}"
+          code=$(target/debug/manifest code "$version")
+          echo "VERSION_NAME=$version" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$code" >> "$GITHUB_ENV"
+          if [[ "$SIGN_RELEASE" != true ]]; then
+            echo "::notice::Signing disabled. See docs/RELEASE.md for setup."
+          fi
+      - name: Sign APK and Play bundle
+        if: env.SIGN_RELEASE == 'true'
+        working-directory: android
+        env:
+          UPDATE_KEY: ${{ vars.UPDATE_KEY }}
+          UPDATE_URL: https://github.com/${{ github.repository }}/releases/latest/download/manifest.json
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          : "${UPDATE_KEY:?}" "${KEYSTORE_BASE64:?}" "${KEYSTORE_PASSWORD:?}" "${KEY_ALIAS:?}" "${KEY_PASSWORD:?}"
+          umask 077
+          export KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+          trap 'rm -f "$KEYSTORE_FILE"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+          unset KEYSTORE_BASE64
+          bash gradlew --no-daemon :app:assembleSideloadRelease :app:bundlePlayRelease
+          mkdir ../release
+          cp app/build/outputs/apk/sideload/release/*.apk ../release/lumevo-erp.apk
+          cp app/build/outputs/bundle/playRelease/*.aab ../release/lumevo-erp.aab
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs ../release/lumevo-erp.apk
+      - name: Sign and verify exact manifest bytes
+        id: manifest
+        if: env.SIGN_RELEASE == 'true'
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          UPDATE_KEY: ${{ vars.UPDATE_KEY }}
+          MIN_VERSION_CODE: ${{ vars.MIN_VERSION_CODE || '0' }}
+        run: |
+          notes="docs/releases/$VERSION_NAME.txt"
+          if [[ -f "$notes" ]]; then
+            cp "$notes" release/notes.txt
+          else
+            echo "Lumevo ERP $VERSION_NAME" > release/notes.txt
+          fi
+          target/debug/manifest sign "$VERSION_NAME" "$MIN_VERSION_CODE" release/lumevo-erp.apk \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/lumevo-erp.apk" \
+            release/notes.txt release
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.manifest.outputs.signed == 'true'
+        with:
+          name: signed-android
+          path: release/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: needs.build.outputs.signed == 'true' && vars.PUBLISH_RELEASES == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-android
+          path: release/
+      - name: Publish sideload assets together
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
+            --title "Lumevo ERP $GITHUB_REF_NAME" --notes-file release/notes.txt \
+            release/lumevo-erp.apk release/manifest.json release/manifest.json.sig

@@ -1,0 +1,14 @@
+[package]
+rust-version.workspace = true
+repository.workspace = true
+name = "erp-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+[lib]
+crate-type = ["cdylib","rlib"]
+[dependencies]
+erp-core = {workspace=true,features=["native"]}
+serde_json.workspace=true
+tokio.workspace=true
+jni = "0.21.1"

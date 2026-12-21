@@ -1,0 +1,31 @@
+[workspace]
+resolver = "3"
+members = ["crates/erp-core", "crates/app"]
+default-members = ["crates/erp-core"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+license = "MIT"
+repository = "https://github.com/ssuvamm/lumevo-erp-app"
+
+[workspace.dependencies]
+erp-core = { path = "crates/erp-core", default-features = false }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+thiserror = "2.0.21"
+tokio = { version = "1.55", features = ["rt-multi-thread", "macros", "time", "sync", "net", "io-util", "fs"] }
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "unwind"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
