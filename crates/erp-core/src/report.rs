@@ -96,8 +96,22 @@ pub struct Now<'a> {
 pub fn parse_filters(script: &str, now: Now) -> Vec<DocField> {
     let src = strip_comments(script);
     let mut out: Vec<DocField> = Vec::new();
-    if src.contains("erpnext.financial_statements") {
+    // Many other reports borrow only its formatter, which says nothing about filters.
+    let shared = "erpnext.financial_statements";
+    if src
+        .match_indices(shared)
+        .any(|(i, _)| !src[i + shared.len()..].starts_with(['.', '_']))
+    {
         out.extend(financial_filters(now));
+    }
+    if src.contains("erpnext.sales_trends_filters") {
+        out.extend(trend_filters(now, "Customer", "\nTerritory"));
+    }
+    if src.contains("erpnext.purchase_trends_filters") {
+        out.extend(trend_filters(now, "Supplier", ""));
+    }
+    if src.contains("erpnext.get_subcontracting_inward_report_filters") {
+        out.extend(period_filters(now));
     }
     let mut rest = src.as_str();
     while let Some(i) = rest.find("fieldname") {
@@ -366,6 +380,31 @@ fn financial_filters(now: Now) -> Vec<DocField> {
     serde_json::from_value(fields).unwrap_or_default()
 }
 
+/// The "Trends" reports of selling and buying share these the same way.
+fn trend_filters(now: Now, party: &str, more: &str) -> Vec<DocField> {
+    let get = |k: &str| now.defaults.get(k).map(text).unwrap_or_default();
+    let fields = json!([
+        {"fieldname": "company", "label": "Company", "fieldtype": "Link", "options": "Company", "reqd": 1, "default": get("company")},
+        {"fieldname": "period", "label": "Period", "fieldtype": "Select", "options": "Monthly\nQuarterly\nHalf-Yearly\nYearly", "reqd": 1, "default": "Monthly"},
+        {"fieldname": "based_on", "label": "Based On", "fieldtype": "Select", "options": format!("Item\nItem Group\n{party}\n{party} Group{more}\nProject"), "reqd": 1, "default": "Item"},
+        {"fieldname": "group_by", "label": "Group By", "fieldtype": "Select", "options": format!("Item\n{party}")},
+        {"fieldname": "fiscal_year", "label": "Fiscal Year", "fieldtype": "Link", "options": "Fiscal Year", "reqd": 1, "default": get("fiscal_year")},
+        {"fieldname": "item_code", "label": "Item", "fieldtype": "MultiSelectList", "options": "Item"}
+    ]);
+    serde_json::from_value(fields).unwrap_or_default()
+}
+
+fn period_filters(now: Now) -> Vec<DocField> {
+    let company = now.defaults.get("company").map(text).unwrap_or_default();
+    let fields = json!([
+        {"fieldname": "company", "label": "Company", "fieldtype": "Link", "options": "Company", "reqd": 1, "default": company},
+        {"fieldname": "from_date", "label": "From Date", "fieldtype": "Date", "reqd": 1, "default": shift(now.today, -1, 0).unwrap_or_default()},
+        {"fieldname": "to_date", "label": "To Date", "fieldtype": "Date", "reqd": 1, "default": now.today},
+        {"fieldname": "customer", "label": "Customer", "fieldtype": "Link", "options": "Customer"}
+    ]);
+    serde_json::from_value(fields).unwrap_or_default()
+}
+
 fn strip_comments(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     let mut quote: Option<char> = None;
@@ -421,6 +460,40 @@ mod tests {
         );
         assert_eq!(t.rows.len(), 2);
         assert_eq!(t.rows[0]["qty"], json!(5));
+    }
+
+    #[test]
+    fn a_borrowed_formatter_brings_no_filters() {
+        let now = Now {
+            today: "2026-03-31",
+            defaults: &Doc::new(),
+        };
+        let own = r#"{filters: [{fieldname: "company", fieldtype: "MultiSelectList"}], formatter: erpnext.financial_statements.formatter}"#;
+        let f = parse_filters(own, now);
+        assert_eq!((f.len(), f[0].fieldtype.as_str()), (1, "MultiSelectList"));
+        let whole = "frappe.query_reports[x] = $.extend({}, erpnext.financial_statements);";
+        assert_eq!(parse_filters(whole, now).len(), 8);
+    }
+
+    #[test]
+    fn shared_trend_filters() {
+        let defaults = Doc::from_iter([("fiscal_year".to_string(), json!("2026"))]);
+        let now = Now {
+            today: "2026-03-31",
+            defaults: &defaults,
+        };
+        let f = parse_filters(
+            r#"frappe.query_reports["X"] = {filters: [...erpnext.sales_trends_filters.filters, {fieldname: "closed", fieldtype: "Check"}]}"#,
+            now,
+        );
+        assert_eq!(f.len(), 7);
+        assert_eq!(f[2].options.lines().count(), 6);
+        assert_eq!(f[4].default, "2026");
+        let f = parse_filters(
+            "filters: [...erpnext.get_subcontracting_inward_report_filters()]",
+            now,
+        );
+        assert_eq!(f[1].default, "2026-02-28");
     }
 
     #[test]

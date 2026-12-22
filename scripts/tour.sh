@@ -13,10 +13,10 @@ snap() { p shot "tour/$1$s"; }
 # Every part starts from a fresh sample, so one missed tap cannot spoil the rest.
 start() { p open; sleep 2; p tap "Look around with sample data"; sleep 2; }
 # The app's own text size and appearance, so the phone's settings are never touched.
-size=Normal; [[ "${1:-}" == large ]] && size=Largest
-start; p at 945 2230; sleep 2; p tap "Text size"; sleep 1; p tap "$size"; sleep 1; snap 20-text-size; p tap Done; sleep 1
 shade=Light; [[ "${1:-}" == dark ]] && shade=Dark
-p tap Appearance; sleep 1; p tap "$shade"; sleep 1
+size=Normal; [[ "${1:-}" == large ]] && size=Largest
+start; p at 945 2230; sleep 2; p tap Appearance; sleep 1; p tap "$shade"; sleep 1
+p tap "Text size"; sleep 1; p tap "$size"; sleep 1; snap 20-text-size; p tap Done; sleep 1
 p open; sleep 3; snap 00-sign-in
 start; snap 01-home
 p tap Selling; sleep 2; snap 02-module

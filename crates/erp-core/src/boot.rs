@@ -158,6 +158,17 @@ impl Boot {
                 }
             }
         }
+        // The desk starts its reports in the year that today falls in: [name, first day, last day].
+        if let Some(year) = b.get("current_fiscal_year").and_then(Value::as_array) {
+            for (k, v) in ["fiscal_year", "year_start_date", "year_end_date"]
+                .into_iter()
+                .zip(year)
+            {
+                if v.is_string() {
+                    defaults.insert(k.into(), v.clone());
+                }
+            }
+        }
         // Translations and settings blobs do not belong in a cache entry read at every start.
         defaults.retain(|_, v| !v.is_object() && !v.is_array() && text(v).len() < 200);
 
@@ -391,6 +402,7 @@ mod tests {
         let b = json!({
             "user": {"name": "a@b.c", "roles": ["Stock User"], "can_read": ["Item"], "defaults": {"company": "ACME", "warehouse": ["A", "B"]}},
             "user_info": {"a@b.c": {"fullname": "A B"}},
+            "current_fiscal_year": ["2026", "2026-01-01", "2026-12-31"],
             "sysdefaults": {"number_format": "#,###.##", "currency": "USD", "float_precision": "2", "time_zone": "Asia/Kolkata"},
             "versions": {"erpnext": "16.64.0"},
             "docs": [{"doctype": ":Currency", "name": "USD", "symbol": "$"}],
@@ -435,6 +447,7 @@ mod tests {
             ("A B", 2)
         );
         assert_eq!(get_text(&boot.defaults, "company"), "ACME");
+        assert_eq!(get_text(&boot.defaults, "fiscal_year"), "2026");
         assert!(!boot.defaults.contains_key("warehouse"));
         assert_eq!(boot.formats.currency(5.0, ""), "$ 5.00");
     }

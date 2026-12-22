@@ -94,12 +94,16 @@ pub struct Meta {
     pub sort_order: String,
     #[serde(deserialize_with = "de_text")]
     pub autoname: String,
+    #[serde(deserialize_with = "de_text")]
+    pub default_print_format: String,
     #[serde(deserialize_with = "de_bool")]
     pub issingle: bool,
     #[serde(deserialize_with = "de_bool")]
     pub istable: bool,
     #[serde(deserialize_with = "de_bool")]
     pub is_submittable: bool,
+    #[serde(deserialize_with = "de_bool")]
+    pub allow_rename: bool,
     #[serde(deserialize_with = "de_bool")]
     pub is_tree: bool,
     #[serde(deserialize_with = "de_bool")]

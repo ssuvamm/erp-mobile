@@ -5,14 +5,14 @@ The Android app in `android/app` owns navigation, screen lifetime, local permiss
 ## Request path
 
 1. An Android screen asks for a specific operation and JSON arguments. The account layer supplies the current site, authenticated user, access mode and a private database path. Reads run side by side. Signing in, clearing and renewing a token take the account alone, because a refresh token works once. Each screen in the back stack owns its state and cancels its requests when it closes.
-2. JNI transfers the JSON string to Rust. Pure operations handle URLs, route resolution, form state, report parsing and update verification. I/O runs on a shared Tokio runtime. Invalid input and server errors are translated to structured messages.
+2. JNI transfers the JSON string to Rust. Pure operations handle URLs, route resolution, form state, report parsing and update verification. I/O runs on a shared Tokio runtime. Form definitions are large, so the engine keeps the ones it has parsed and the app refers to them by name. Invalid input and server errors are translated to structured messages.
 3. The cache layer refuses changes when writes are disabled. It stores selected GET payloads under normalized site and user with a bounded number of entries per category. Network failures allow fallback. A request marked `cache: only` returns the saved copy without a request, which is how screens appear at once and then update. Explicit permission errors do not trigger fallback. Warm launch reads an encrypted boot summary and checks the server asynchronously.
 4. The Frappe transport uses reqwest with rustls and web PKI roots. Redirects are disabled. It pins session use to the chosen HTTPS origin and restricts paths to ERP APIs and file routes. The loopback exception exists for tests. OAuth uses random state and a verifier with S256. Password login can return an OTP challenge. The session cookie and CSRF token stay in the native credential envelope.
 5. The Android store encrypts that envelope with AES-GCM under an Android Keystore key. Credentials never go into the SQLite response cache. A Socket.IO listener connects to the site namespace with the current cookie or bearer. A notification prompts a count refresh. WorkManager performs connected-device checks and draft sync at a nominal 15 minute interval.
 
 ## The app
 
-`App.kt` holds the account, navigation and server calls. `Ui.kt`, `Theme.kt` and `Icons.kt` are the design system. `Home.kt` covers modules and workspaces, `Lists.kt` lists and filters, `FormModel.kt` with `FormScreen.kt` and `FormEdit.kt` any document, `Fill.kt` what the desk fills in when you choose a party, an item or a product, `Reports.kt` reports, number cards and charts, `Tabs.kt` search, alerts and profile, and `Tools.kt` the shop floor and people screens. `Sample.kt` answers the same calls as a site from memory, including changes, so every screen can be tried and tested without one.
+`App.kt` holds the account, navigation and server calls. `Ui.kt`, `Theme.kt` and `Icons.kt` are the design system. `Home.kt` covers modules and workspaces, `Lists.kt` lists and filters, `FormModel.kt` with `FormScreen.kt` and `FormEdit.kt` any document, `Fill.kt` what the desk fills in when you choose a party, an item or a product, `Reports.kt` reports, number cards and charts, `Tabs.kt` search, alerts and profile, `Tools.kt` the shop floor and people screens, `Actions.kt` the menu of a document, and `Crash.kt` the local crash note. `Sample.kt` answers the same calls as a site from memory, including changes, so every screen can be tried and tested without one.
 
 ## Frappe interfaces
 
@@ -22,6 +22,6 @@ The parser evaluates a subset of field expressions. It does not execute server J
 
 ## Offline and releases
 
-Network failure before a draft save can queue a simple draft. Submit, cancellation, workflows and ambiguous writes are never automatically retried. Each replay is claimed before transmission. A timeout stays uncertain for manual review. A server timestamp mismatch leaves the server copy intact and marks a conflict. Review the queue before clearing data.
+Network failure before a draft save can queue a simple draft. Submit, cancellation, workflows and ambiguous writes are never automatically retried. Each replay is claimed before transmission. A timeout stays uncertain for manual review. A server timestamp mismatch leaves the server copy intact and marks a conflict. The user can open the waiting version and decide to save it over the newest one. Pending drafts are sent when a request succeeds after being offline, and by WorkManager. Review the queue before clearing data.
 
 Build flavors separate sideload updates and Play distribution. The installer permission exists only in sideload. Release assets are documented in [RELEASE.md](RELEASE.md). Every site has its own address, so the app cannot claim desk links by itself. Links are shared to it instead.

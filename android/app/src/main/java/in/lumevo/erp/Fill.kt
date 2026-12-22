@@ -58,11 +58,62 @@ suspend fun FormModel.fillParty(type: String, party: String) {
     rates()
 }
 
+/** How the desk narrows the search of a field: a server query and its filters. */
+class Narrow(val query: String, val filters: String)
+
+private const val QUERIES = "erpnext.controllers.queries."
+private fun rule(vararg r: Any): JSONArray = JSONArray().apply { r.forEach { put(it) } }
+
+/** [row] is the document or table row the field is in, [parent] the document itself. */
+fun narrow(dt: String, f: JSONObject, row: JSONObject, parent: JSONObject): Narrow? {
+    val target = f.str("options")
+    val key = f.str("fieldname")
+    val company = parent.str("company")
+    val customer = parent.str("customer").ifBlank { parent.str("party_name").takeIf { parent.str("quotation_to") == "Customer" }.orEmpty() }
+    val supplier = parent.str("supplier")
+    fun query(name: String, vararg filters: Pair<String, Any?>) = Narrow(name, obj(*filters.filter { it.second != "" }.toTypedArray()).toString())
+    fun only(vararg filters: Pair<String, Any?>) = query("", *filters)
+    /** Company fields are only worth filtering by when the document has a company. */
+    fun inCompany(vararg more: Pair<String, Any?>) = if (company.isBlank()) only(*more) else only("company" to company, *more)
+    fun linked(query: String, party: Pair<String, String>) = if (party.second.isBlank()) null else query(query, "link_doctype" to party.first, "link_name" to party.second)
+    val party = if (customer.isNotBlank()) "Customer" to customer else "Supplier" to supplier
+    val own = "company" in key || dt in buying && key in listOf("billing_address", "shipping_address")
+    return when (target) {
+        "Item" -> when {
+            dt in selling -> query(QUERIES + "item_query", "is_sales_item" to 1, "customer" to customer, "has_variants" to 0)
+            dt in buying -> query(QUERIES + "item_query", "is_purchase_item" to 1, "supplier" to supplier, "has_variants" to 0)
+            dt in setOf("Stock Entry", "Stock Reconciliation", "Work Order", "Pick List", "Quality Inspection") -> query(QUERIES + "item_query", "is_stock_item" to 1)
+            dt in setOf("Material Request", "BOM") -> query(QUERIES + "item_query", "has_variants" to 0)
+            else -> null
+        }
+        "Warehouse" -> if (company.isBlank() || dt == "Warehouse") null else Narrow("", rule(rule("Warehouse", "company", "in", rule("", company)), rule("Warehouse", "is_group", "=", 0)).toString())
+        "BOM" -> only("is_active" to 1, "docstatus" to 1, "item" to row.str("production_item").ifBlank { row.str("item_code") })
+        "Batch" -> if (row.str("item_code").isBlank()) null else query(QUERIES + "get_batch_no", "item_code" to row.str("item_code"), "warehouse" to row.str("s_warehouse").ifBlank { row.str("warehouse") }, "posting_date" to parent.str("posting_date"))
+        "UOM" -> if (key == "uom" && row.str("item_code").isNotBlank()) query(QUERIES + "get_item_uom_query", "item_code" to row.str("item_code")) else null
+        "Customer", "Supplier" -> if (dt in trade) query(QUERIES + "party_query", "disabled" to 0, "company" to company) else null
+        "Employee" -> Narrow(QUERIES + "employee_query", "")
+        "Lead" -> Narrow(QUERIES + "lead_query", "")
+        "Address" -> linked("frappe.contacts.doctype.address.address.address_query", if (own) "Company" to company else party)
+        "Contact" -> linked("frappe.contacts.doctype.contact.contact.contact_query", if (own) "Company" to company else party)
+        "Account" -> when (key) {
+            "debit_to" -> inCompany("is_group" to 0, "account_type" to "Receivable")
+            "credit_to" -> inCompany("is_group" to 0, "account_type" to "Payable")
+            "income_account" -> query(QUERIES + "get_income_account", "company" to company)
+            "expense_account" -> query(QUERIES + "get_expense_account", "company" to company)
+            else -> if (dt == "Account") null else inCompany("is_group" to 0)
+        }
+        "Cost Center" -> if (dt == "Cost Center") null else inCompany("is_group" to 0)
+        "Sales Taxes and Charges Template", "Purchase Taxes and Charges Template" -> inCompany("disabled" to 0)
+        "Price List" -> only("enabled" to 1, (if ("buying" in key) "buying" else "selling") to 1)
+        else -> null
+    }
+}
+
 /** Exchange rates. The server works out a rate of its own only where this one is missing. */
 suspend fun FormModel.rates() {
     val keys = meta.rows("fields").mapTo(HashSet()) { it.str("fieldname") }
     if (dt !in selling + buying || "conversion_rate" !in keys) return
-    val own = app.get("frappe.client.get_value", obj("doctype" to "Company", "filters" to obj("name" to doc.str("company")).toString(), "fieldname" to "default_currency"), true)
+    val own = app.settled("frappe.client.get_value", obj("doctype" to "Company", "filters" to obj("name" to doc.str("company")).toString(), "fieldname" to "default_currency"))
         .optJSONObject("message")?.str("default_currency").orEmpty().ifBlank { app.defaults.str("currency") }
     if (doc.str("currency").isBlank()) doc.put("currency", own)
     if (doc.str("price_list_currency").isBlank() && "price_list_currency" in keys) doc.put("price_list_currency", doc.str("currency"))

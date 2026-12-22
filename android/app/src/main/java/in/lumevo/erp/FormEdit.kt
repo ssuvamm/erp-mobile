@@ -212,9 +212,11 @@ fun EditField(app: App, m: FormModel, f: JSONObject, doc: JSONObject, text: JSON
                 Txt(f.label(), Type.body, if (locked) erp.faint else erp.ink, Modifier.weight(1f))
                 Switch(doc.flag(key), null, enabled = !locked, colors = SwitchDefaults.colors(checkedTrackColor = erp.action, checkedThumbColor = erp.onAction, uncheckedTrackColor = erp.field, uncheckedThumbColor = erp.faint, uncheckedBorderColor = erp.line))
             }
-            "Select" -> {
+            "Select", "Autocomplete" -> {
                 val options = f.str("options").lines().map { it.trim() }.filter { it.isNotBlank() }.distinct()
-                if (options.size in 2..3 && options.sumOf { it.length } < 30) Column {
+                // Some lists are filled by a script on the web. Those are typed here.
+                if (kind == "Autocomplete" && options.isEmpty()) TextInput(app, f, label, value, wrong, doc, set)
+                else if (options.size in 2..3 && options.sumOf { it.length } < 30) Column {
                     FieldLabel(label)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (o in options) Choice(o, o == value) { set(key, if (o == value && !required) "" else o) } }
                 } else {
@@ -226,7 +228,7 @@ fun EditField(app: App, m: FormModel, f: JSONObject, doc: JSONObject, text: JSON
                 val target = if (kind == "Link") f.str("options") else doc.str(f.str("options"))
                 val named = nameField(siblings, f, doc.str("doctype"))?.let { doc.str(it.str("fieldname")) }.orEmpty().takeIf { it.isNotBlank() && it != value && value.isNotBlank() }
                 PickField(label, named ?: value, if (target.isBlank()) "Choose ${f.str("options").replace('_', ' ')} first" else "Find ${target.lowercase()}", "search", target.isNotBlank(), if (required) null else ({ link(target, "", "") }), note = if (named != null) value else "", wrong = wrong) { sheet = true }
-                if (sheet) LinkSheet(app, target, f.label(), linkFilters(f, doc, m.doc), m.dt, key, { sheet = false }, value) { v, l -> link(target, v, l) }
+                if (sheet) LinkSheet(app, target, f.label(), linkFilters(f, doc, m.doc), if (kind == "Link") narrow(m.dt, f, doc, m.doc) else null, m.dt, key, { sheet = false }, value) { v, l -> link(target, v, l) }
             }
             "Date" -> PickField(label, text.str(key).ifBlank { value }, "Pick a date", "calendar", wrong = wrong, onClear = if (required) null else ({ set(key, "") })) { app.pickDate(value) { set(key, it) } }
             "Time" -> PickField(label, value.take(5), "Pick a time", "clock", onClear = if (required) null else ({ set(key, "") })) { app.pickTime(value) { set(key, it) } }
@@ -315,7 +317,7 @@ private fun linkFilters(f: JSONObject, doc: JSONObject, parent: JSONObject): Str
 
 /** Search as you type for a document of one kind. */
 @Composable
-fun LinkSheet(app: App, dt: String, title: String, filters: String = "", from: String = "", field: String = "", onClose: () -> Unit, current: String = "", onPick: (String, String) -> Unit) {
+fun LinkSheet(app: App, dt: String, title: String, filters: String = "", narrow: Narrow? = null, from: String = "", field: String = "", onClose: () -> Unit, current: String = "", onPick: (String, String) -> Unit) {
     var query by remember { mutableStateOf("") }
     var hits by remember { mutableStateOf<List<JSONObject>?>(null) }
     var error by remember { mutableStateOf("") }
@@ -324,10 +326,16 @@ fun LinkSheet(app: App, dt: String, title: String, filters: String = "", from: S
         error = ""
         try {
             val args = obj("doctype" to dt, "txt" to query.trim(), "page_length" to 25)
-            if (filters.isNotBlank()) args.put("filters", filters)
+            // The site's own filters for this field win over the usual ones.
+            if (filters.isNotBlank()) args.put("filters", filters) else if (narrow != null) { if (narrow.query.isNotBlank()) args.put("query", narrow.query); if (narrow.filters.isNotBlank()) args.put("filters", narrow.filters) }
             if (from.isNotBlank()) args.put("reference_doctype", from)
             if (field.isNotBlank()) args.put("link_fieldname", field)
-            hits = app.get("frappe.desk.search.search_link", args).rows("message")
+            hits = try { app.get("frappe.desk.search.search_link", args).rows("message") } catch (e: ErpError) {
+                // A site without that query, or one that changed it, still gets a plain search.
+                if (!args.has("query") || e.kind in listOf("offline", "timeout", "auth_expired")) throw e
+                args.remove("query"); args.remove("filters")
+                app.get("frappe.desk.search.search_link", args).rows("message")
+            }
         } catch (e: ErpError) { error = e.message.orEmpty(); hits = emptyList() }
     }
     Sheet(title, onClose, scroll = false) {

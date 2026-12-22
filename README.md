@@ -21,13 +21,13 @@
 - **Everything on your site.** Lists, documents and reports are built from your own DocTypes, so custom fields, custom DocTypes and permissions carry over. The home screen follows your site's modules.
 - **Made for the shop floor.** Start and pause job timers, record output, move materials, check stock, scan barcodes and QR codes.
 - **Forms that help.** Choosing a customer or an item fills in the name, unit, price list, price and taxes, as the web desk does. Saving with gaps shows you the first one.
-- **Quick, and useful without a signal.** What you opened before appears at once and stays readable offline. Drafts saved offline wait on the phone until you send them.
+- **Quick, and useful without a signal.** What you opened before appears at once and stays readable offline. Drafts saved offline are sent when the connection is back.
 - **The rest of the work too.** Submit, cancel, amend, workflows, comments, files, assignments, PDF printing, approvals, attendance, leads and alerts.
 - **Private.** The app talks only to your site. There is no account with us, no tracking and no server in between. Sign-ins are encrypted with a key that never leaves the phone.
 
 ## Status
 
-This is an early preview, version 0.1. Reading has been tried against a real ERPNext v16 site. Creating, changing and submitting have been tried only in the sample workshop and in automated tests, **not yet against a real site**. The preview build is therefore read-only on real sites, on purpose. [What has been tested and what has not](docs/VERIFICATION.md) is written down in full.
+This is an early preview, version 0.1. Selling, buying, making, stock and offline work have been tested with real saves on a throwaway ERPNext v16 server, and reading on a live one. **It has not yet run anyone's business.** The preview build is read-only on real sites, on purpose. [What has been tested and what has not](docs/VERIFICATION.md) is written down in full.
 
 ## Try it
 

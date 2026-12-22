@@ -106,11 +106,31 @@ pub(crate) fn list(store: Store) -> Result<Value> {
     Ok(json!({"data":{"items":items}}))
 }
 
-pub(crate) fn discard(store: Store, id: &Value) -> Result<Value> {
-    let id = id
-        .as_i64()
+fn number(id: &Value) -> Result<i64> {
+    id.as_i64()
         .or_else(|| id.as_str()?.parse().ok())
-        .ok_or_else(|| ApiError::new(ErrorKind::Validation, "Missing draft ID."))?;
+        .ok_or_else(|| ApiError::new(ErrorKind::Validation, "Missing draft ID."))
+}
+
+/// One waiting document in full, to look at it or to go on editing.
+pub(crate) fn read(store: Store, id: &Value) -> Result<Value> {
+    let body: Option<String> = store
+        .db
+        .query_row(
+            "SELECT doc FROM drafts WHERE account=?1 AND id=?2",
+            params![store.account, number(id)?],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(ApiError::storage)?;
+    let body =
+        body.ok_or_else(|| ApiError::new(ErrorKind::NotFound, "This draft is already gone."))?;
+    let doc: Value = serde_json::from_str(&body).map_err(ApiError::storage)?;
+    Ok(json!({"data":doc}))
+}
+
+pub(crate) fn discard(store: Store, id: &Value) -> Result<Value> {
+    let id = number(id)?;
     let removed = store
         .db
         .execute(

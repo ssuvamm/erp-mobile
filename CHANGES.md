@@ -1,5 +1,21 @@
 # Changes
 
+## 0.1.0 preview 3 • 2026-12-23
+
+No new design. This one is about doing everything the desk does, quickly, without falling over. Everything below was tried against a throwaway ERPNext v16 server.
+
+- **New in a document's menu**: send by email with the PDF attached, tags, rename, hold, stop, close and reopen orders, share with a colleague, take people off a document, delete a file, mark your part as done.
+- **New**: payments from invoices and orders, a work order from a bill of materials, saving the filters of a list under a name, quality inspections from delivery notes and invoices.
+- **Offline drafts** are sent as soon as the connection is back. Open one again to go on editing. If someone changed the document meanwhile, choose between their copy and yours.
+- **Nothing typed is lost** when Android closes the app: it is there again when you come back.
+- **Searches are narrowed like in the desk**: only warehouses of the company, items that can be sold, batches of the item, and so on.
+- **After an update**, the app says once what is new.
+- **Faster**: form definitions are kept in the engine and documents load their parts side by side.
+- **Fixed**: on a fresh sign-in, no quotation, order or invoice could be saved, because the exchange rate stayed empty.
+- **Fixed**: reports read a filter that was off as on, and missed the shared filters of the "Trends" reports, the fiscal year and hidden defaults. All 195 reports of ERPNext v16 that need no special country or choice now run.
+- **Fixed**: exporting a report that the server prepares in the background gave a broken Excel file.
+- **Fixed**: a crash in Leads and deals for people without access to them.
+
 ## 0.1.0 preview 2 • 2026-12-22
 
 A new design, a new name and forms that fill themselves in. The app is now **ERP Mobile**, for any ERPNext site.

@@ -48,7 +48,16 @@ private class UpdateCheck(private val app: MainActivity) {
         return data
     }
 
+    /** After an update, once: what changed. The notes were kept when the update was offered. */
+    private fun welcome() {
+        val notes = prefs.getString("notes", null) ?: return
+        if (prefs.getLong("notesFor", 0) > BuildConfig.VERSION_CODE) return
+        prefs.edit().remove("notes").remove("notesFor").apply()
+        AlertDialog.Builder(app).setTitle("ERP Mobile is now ${BuildConfig.VERSION_NAME}").setMessage("What’s new\n$notes").setPositiveButton("OK", null).show()
+    }
+
     fun start(manual: Boolean) {
+        welcome()
         // Enforce a previously verified minimum immediately, including on offline restarts.
         val saved = prefs.getString("body", null)?.let {
             runCatching { verified(it, prefs.getString("signature", null).orEmpty()) }.getOrNull()
@@ -110,6 +119,7 @@ private class UpdateCheck(private val app: MainActivity) {
         val mandatory = required(data)
         val version = data.getString("version_name")
         val notes = data.getString("notes").ifBlank { "No release notes provided." }
+        prefs.edit().putString("notes", notes).putLong("notesFor", data.getLong("version_code")).apply()
         val introduction = if (mandatory) "Update to continue using ERP Mobile." else "An update is available."
         val message = "$introduction\n\nWhat’s new\n$notes"
         val builder = AlertDialog.Builder(app)

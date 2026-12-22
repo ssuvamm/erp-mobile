@@ -143,10 +143,12 @@ private fun Shortcuts(app: App) {
     if (mine.isEmpty()) return
     var more by remember { mutableStateOf(false) }
     // Four always fit. With more than that, the last place opens the rest.
-    val shown = if (mine.size > 4) mine.take(3) else mine
-    Row(Modifier.padding(horizontal = gutter).padding(top = 12.dp), Arrangement.spacedBy(8.dp)) {
-        shown.forEach { t -> Shortcut(t.icon, t.label, Modifier.weight(1f)) { app.go(Screen.Tool(t.name)) } }
-        if (mine.size > 4) Shortcut("ellipsis", "More", Modifier.weight(1f)) { more = true }
+    val places = (if (mine.size > 4) mine.take(3) else mine).map { t -> Triple(t.icon, t.label) { app.go(Screen.Tool(t.name)) } } +
+        if (mine.size > 4) listOf(Triple("ellipsis", "More") { more = true }) else emptyList()
+    Column(Modifier.padding(horizontal = gutter).padding(top = 12.dp), Arrangement.spacedBy(8.dp)) {
+        for (row in places.chunked(if (roomy) 2 else 4)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            row.forEach { (icon, label, go) -> Shortcut(icon, label, Modifier.weight(1f), go) }
+        }
     }
     if (more) OptionSheet("Shortcuts", mine.drop(3).map { t -> Option(t.label, t.icon, t.detail) { app.go(Screen.Tool(t.name)) } }) { more = false }
 }
@@ -228,7 +230,7 @@ fun ModuleScreen(app: App, entry: Entry, name: String) {
     val open = remember { mutableStateMapOf<String, Boolean>() }
     val tone = erp.tone(moduleTone(name))
     Page(app, module.title(), actions = {
-        if (workspace.isNotBlank()) IconBtn("external-link", "Open in browser") { app.desk(app.deskPath(workspace, "")) }
+        if (workspace.isNotBlank()) TextAction("Web", "external-link", "Open in browser") { app.desk(app.deskPath(workspace, "")) }
     }) { pad ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = pad) {
             if (workspace.isNotBlank()) item("figures") { Figures(app, entry, workspace) }
@@ -249,7 +251,7 @@ fun ModuleScreen(app: App, entry: Entry, name: String) {
                             }
                             if (shown) b.items.forEachIndexed { n, it ->
                                 if (n > 0 || !main) Divider(if (main) 64.dp else 48.dp)
-                                val canAdd = main && app.writable && it.kind == "List" && it.dt.isNotBlank() && app.can("create", it.dt) && it.dt !in (app.boot?.list("singles") ?: emptyList())
+                                val canAdd = main && app.writable && it.kind == "List" && it.dt.isNotBlank() && app.can("create", it.dt) && !app.isSingle(it.dt)
                                 NavRow(it.label, icon = it.icon, tone = if (main) tone else null, trailing = {
                                     when {
                                         canAdd -> Row(verticalAlignment = Alignment.CenterVertically) {
@@ -312,7 +314,7 @@ private fun FirstChart(app: App, entry: Entry, workspace: String) {
 @Composable
 fun WorkspaceScreen(app: App, entry: Entry, name: String) {
     val load = workspaceLoad(app, entry, name)
-    Page(app, name, actions = { IconBtn("external-link", "Open in browser") { app.desk(app.deskPath(name, "")) } }) { pad ->
+    Page(app, name, actions = { TextAction("Web", "external-link", "Open in browser") { app.desk(app.deskPath(name, "")) } }) { pad ->
         val page = load.data
         when {
             page != null -> LazyColumn(Modifier.fillMaxSize().padding(horizontal = gutter), contentPadding = pad, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -323,7 +325,7 @@ fun WorkspaceScreen(app: App, entry: Entry, name: String) {
                 items(page.widgets("cards")) { LinkCard(app, it.str("label"), it.rows("links")) }
                 item("end") { Spacer(Modifier.height(16.dp)) }
             }
-            load.error != null -> Box(Modifier.padding(pad)) { Failure(load.error!!) { load.reload() } }
+            load.error != null -> Box(Modifier.padding(pad)) { Failure(load.error) { load.reload() } }
             else -> Skeleton(6, Modifier.padding(pad).padding(gutter))
         }
     }

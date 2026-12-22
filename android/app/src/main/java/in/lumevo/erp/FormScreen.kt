@@ -43,9 +43,10 @@ fun AskDialog(ask: Ask, onClose: () -> Unit) = AlertDialog(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FormScreen(app: App, entry: Entry, dt: String, name: String, initial: JSONObject?) {
-    val m = entry.model("form") { FormModel(app, entry.scope, dt, name, initial) }
+    val m = entry.model("form") { FormModel(app, entry.scope, dt, name, initial, entry.unsaved).also { entry.unsaved = null } }
     var ask by remember { mutableStateOf<Ask?>(null) }
     var sheet by remember { mutableStateOf("") }
+    var colleague by remember { mutableStateOf("") }
     fun leave() {
         val blank = m.fresh && !m.dirty
         when {
@@ -71,7 +72,7 @@ fun FormScreen(app: App, entry: Entry, dt: String, name: String, initial: JSONOb
         when {
             ready && m.editing -> EditForm(app, m, pad)
             ready -> PullToRefreshBox(m.busy, { m.load() }, Modifier.fillMaxSize().padding(pad)) { ViewForm(app, entry, m, list) }
-            m.error != null -> Box(Modifier.padding(pad)) { Failure(m.error!!) { m.load() } }
+            m.error != null -> Box(Modifier.padding(pad)) { Failure(m.error) { m.load() } }
             else -> Skeleton(8, Modifier.padding(pad).padding(gutter, 4.dp))
         }
     }
@@ -82,11 +83,17 @@ fun FormScreen(app: App, entry: Entry, dt: String, name: String, initial: JSONOb
         "print" -> PrintSheet(app, m) { sheet = "" }
         "more" -> MoreSheet(app, m, { ask = it }, { sheet = it }) { if (sheet == "more") sheet = "" }
         "assign" -> LinkSheet(app, "User", "Assign to", onClose = { sheet = "" }) { user, _ -> m.assign(user) }
+        "share" -> LinkSheet(app, "User", "Share with", onClose = { if (sheet == "share") sheet = "" }) { user, _ -> colleague = user; sheet = "rights" }
+        "rights" -> OptionSheet("Share with $colleague", listOf(Option("Can read", "eye") { m.share(colleague, false) }, Option("Can read and change", "pencil") { m.share(colleague, true) })) { sheet = "" }
         "next" -> OptionSheet("Create from ${m.name}", nextDocuments(app, dt, m.doc).map { (label, method) -> Option(label, "file-plus") { m.make(method, label) } }) { sheet = "" }
         "workflow" -> OptionSheet("Move ${m.name}", m.transitions.map { t ->
             Option(t.str("action"), "arrow-right", "Becomes ${t.str("next_state")}") { m.move(t.str("action")) }
         }) { sheet = "" }
         "comment" -> CommentSheet(m) { sheet = "" }
+        "email" -> EmailSheet(m) { sheet = "" }
+        "rename" -> RenameSheet(m) { sheet = "" }
+        "tags" -> TagSheet(m) { sheet = "" }
+        "remove" -> OptionSheet("People and files", removals(m)) { sheet = "" }
     }
 }
 
@@ -117,7 +124,7 @@ private fun FormActions(app: App, m: FormModel, ask: (Ask) -> Unit, open: (Strin
         if (move) Btn(if (m.transitions.size == 1) m.transitions[0].str("action") else "Next step", side, icon = "arrow-right", busy = m.busy) { open("workflow") }
         else if (next) nextDocuments(app, m.dt, m.doc).let { ways ->
             if (ways.size == 1) Btn(ways[0].first, side, icon = "file-plus", busy = m.busy) { m.make(ways[0].second, ways[0].first) }
-            else Btn("Create next…", Modifier.weight(1.5f), icon = "file-plus", busy = m.busy) { open("next") }
+            else Btn("Create", Modifier.weight(1.5f), icon = "file-plus", busy = m.busy) { open("next") }
         }
         if (amend) Btn("Amend", side, icon = "copy", busy = m.busy) { m.copy(true) }
     }
@@ -155,7 +162,10 @@ private fun ViewForm(app: App, entry: Entry, m: FormModel, list: LazyListState) 
                 }
                 item("empty") {
                     Box(Modifier.fillMaxWidth().padding(top = 6.dp), Alignment.Center) {
-                        Btn(if (empty) "Hide empty fields" else "Show empty fields", look = Look.Quiet, icon = if (empty) "eye-off" else "eye") { empty = !empty }
+                        Row(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).clickable { empty = !empty }.padding(horizontal = 14.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                            ErpIcon(if (empty) "eye-off" else "eye", erp.faint, 17.dp)
+                            Txt(if (empty) "Hide empty fields" else "Show empty fields", Type.smallStrong, erp.faint)
+                        }
                     }
                 }
             }
@@ -193,14 +203,14 @@ private fun Summary(app: App, m: FormModel, full: Boolean) {
                 .filter { it.isNotBlank() }.joinToString("  ·  "), Type.small, erp.faint, lines = 1)
         }
         if (!full) return@Column
-        if (totals.isNotEmpty()) Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(24.dp)) {
-            for (f in totals) Column { Txt(round(m.text.str(f.str("fieldname"))), Type.amount, lines = 1); Txt(f.label(), Type.tiny, erp.faint) }
-        }
         val people = m.info.rows("assignments").map { it.str("owner") }.filter { it.isNotBlank() }
-        if (people.isNotEmpty()) Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(Modifier.fillMaxWidth().padding(top = if (totals.isEmpty() && people.isEmpty()) 0.dp else 8.dp), Arrangement.spacedBy(24.dp), Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+            for (f in totals) Column { Txt(round(m.text.str(f.str("fieldname"))), Type.amount, lines = 1); Txt(f.label(), Type.tiny, erp.faint) }
+        if (people.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
             fun called(id: String) = m.info.optJSONObject("user_info")?.optJSONObject(id)?.str("fullname").orEmpty().ifBlank { id.substringBefore('@') }
             people.take(4).forEach { Avatar(called(it), 24.dp); Spacer(Modifier.width(4.dp)) }
             Txt("Assigned to " + people.joinToString { if (it == app.user) "you" else called(it) }, Type.small, erp.faint, Modifier.padding(start = 4.dp), 1)
+        }
         }
     }
 }
@@ -418,8 +428,7 @@ private fun CommentSheet(m: FormModel, onClose: () -> Unit) {
 
 @Composable
 private fun PrintSheet(app: App, m: FormModel, onClose: () -> Unit) {
-    val formats = listOf("Standard") + m.meta.rows("__print_formats").filterNot { it.flag("disabled") }.map { it.str("name") }.filter { it.isNotBlank() && it != "Standard" }
-    OptionSheet("Print as PDF", formats.map { f ->
+    OptionSheet("Print as PDF", m.printFormats.map { f ->
         Option(f, "file-text") { app.media.download("/api/method/frappe.utils.print_format.download_pdf", obj("doctype" to m.dt, "name" to m.name, "format" to f), "${m.name}.pdf") }
     }, onClose)
 }
@@ -436,10 +445,16 @@ private fun MoreSheet(app: App, m: FormModel, ask: (Ask) -> Unit, open: (String)
     if (app.writable && !m.single) {
         list += Option("Comment", "message-square") { open("comment") }
         list += Option("Assign to someone", "user-plus") { open("assign") }
+        if (m.rights.flag("share")) list += Option("Share with a colleague", "users") { open("share") }
         if (m.canWrite) list += Option("Attach a file or photo", "paperclip") { app.media.attach(m.dt, m.name) { m.load() } }
+        if (m.rights.flag("email")) list += Option("Send by email", "mail") { open("email") }
+        list += Option("Tags", "tag", m.tags.joinToString()) { open("tags") }
+        if (removals(m).isNotEmpty()) list += Option("Remove people or files", "user-minus") { open("remove") }
         val following = m.info.flag("is_document_followed")
         list += Option(if (following) "Stop following" else "Follow", if (following) "bell-off" else "bell") { m.follow(!following) }
         if (app.can("create", m.dt)) list += Option("Duplicate", "copy") { m.copy(false) }
+        if (m.meta.flag("allow_rename") && m.canWrite) list += Option("Rename", "text-cursor-input") { open("rename") }
+        list += statusChanges(m, ask)
     }
     if (!m.single) list += Option("Share link", "share-2") { app.media.shareText(app.site + app.deskPath(m.dt, m.name)) }
     list += Option("Open in browser", "external-link") { app.desk(app.deskPath(m.dt, m.name)) }

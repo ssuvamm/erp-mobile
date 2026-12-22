@@ -1,7 +1,10 @@
 package `in`.lumevo.erp
 
 import androidx.compose.runtime.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -34,7 +37,7 @@ fun formTabs(meta: JSONObject): List<FormTab> {
 /** One row of a child table being edited, kept apart from the document until it is accepted. */
 class RowEdit(val table: JSONObject, val child: JSONObject, val index: Int, val row: JSONObject, val isNew: Boolean)
 
-class FormModel(val app: App, val scope: CoroutineScope, val dt: String, name: String, private val initial: JSONObject?) {
+class FormModel(val app: App, val scope: CoroutineScope, val dt: String, name: String, private val initial: JSONObject?, private var unsaved: JSONObject? = null) {
     var name by mutableStateOf(name)
     var bundle by mutableStateOf<JSONObject?>(null)
         private set
@@ -87,9 +90,21 @@ class FormModel(val app: App, val scope: CoroutineScope, val dt: String, name: S
         busy = true
         scope.launch {
             if (saved && !fresh) try { read(true) } catch (_: ErpError) { /* Not opened on this phone before. */ }
-            try { if (fresh) begin() else read(false) } catch (e: ErpError) { if (bundle == null || doc.length() == 0) error = e else if (e.kind != "offline") app.say(e.message.orEmpty()) }
+            try { if (fresh) begin() else read(false); restore() } catch (e: CancellationException) { throw e } catch (caught: Exception) {
+                val e = caught.readable()
+                if (bundle == null || doc.length() == 0) error = e else if (e.kind != "offline") app.say(e.message.orEmpty())
+            }
             busy = false
         }
+    }
+
+    /** Put back what was typed before Android closed the app. Its old timestamp still guards against overwriting. */
+    private suspend fun restore() {
+        doc = unsaved ?: return
+        unsaved = null
+        dirty = true
+        editing = true
+        apply(evaluate())
     }
 
     private suspend fun begin() {
@@ -103,6 +118,7 @@ class FormModel(val app: App, val scope: CoroutineScope, val dt: String, name: S
         doc = start
         try {
             rates()
+            if (doc.str("production_item").isNotBlank() && doc.rows("required_items").isEmpty()) fillOrder(if (doc.str("bom_no").isBlank()) "production_item" else "bom_no")
             // Rows from a scan carry only an item code.
             for (t in meta.rows("fields").filter { it.str("fieldtype") == "Table" }) for (r in doc.rows(t.str("fieldname"))) if (r.str("item_code").isNotBlank() && r.str("item_name").isBlank())
                 fillItem(r, child(t)?.rows("fields").orEmpty(), setOf("uom", "batch_no", "serial_no").filter { r.str(it).isNotBlank() }.toSet())
@@ -118,10 +134,16 @@ class FormModel(val app: App, val scope: CoroutineScope, val dt: String, name: S
     }
 
     private suspend fun read(saved: Boolean) {
-        val definition = app.meta(dt, saved)
-        val record = app.record(dt, name, saved)
-        val details = try { app.get("frappe.desk.form.load.get_docinfo", obj("doctype" to dt, "name" to name), saved).optJSONObject("docinfo") }
-            catch (e: ErpError) { if (saved || e.kind == "auth_expired") throw e else null }
+        // Three separate questions, so they go out together.
+        val (definition, record, details) = coroutineScope {
+            val definition = async { app.meta(dt, saved) }
+            val record = async { app.record(dt, name, saved) }
+            val details = async {
+                try { app.get("frappe.desk.form.load.get_docinfo", obj("doctype" to dt, "name" to name), saved).optJSONObject("docinfo") }
+                catch (e: ErpError) { if (saved || e.kind == "auth_expired") throw e else null }
+            }
+            Triple(definition.await(), record.await(), details.await())
+        }
         if (dirty) return
         bundle = definition
         info = details ?: JSONObject()
@@ -140,7 +162,7 @@ class FormModel(val app: App, val scope: CoroutineScope, val dt: String, name: S
     // Rules ---------------------------------------------------------------------------------------
 
     suspend fun evaluate(mode: String = "state", data: JSONObject = doc, definition: JSONObject? = bundle): JSONObject =
-        app.rust("form", obj("meta" to definition, "doc" to data, "boot" to app.lite, "rights" to rights, "mode" to mode, "now" to app.now))
+        app.rust("form", obj("meta" to definition, "doc" to data.toString(), "boot" to app.lite, "rights" to rights, "mode" to mode, "now" to app.now))
 
     private fun apply(result: JSONObject) {
         childStates = result.optJSONObject("children") ?: JSONObject()
@@ -303,7 +325,11 @@ class FormModel(val app: App, val scope: CoroutineScope, val dt: String, name: S
 
     /** Start the next document, for example a Delivery Note from a Sales Order, with the desk's own mapping. */
     fun make(method: String, target: String) = work {
-        val draft = app.post("frappe.model.mapper.make_mapped_doc", obj("method" to method, "source_name" to name)).optJSONObject("message")
+        if (method == ORDER_FROM_BOM) return@work app.create("Work Order", obj("production_item" to doc.str("item"), "bom_no" to name, "company" to doc.str("company")))
+        // Payments are prepared by a method of their own.
+        val draft = (if (method.endsWith("get_payment_entry")) app.get(method, obj("dt" to dt, "dn" to name))
+            else if (method.endsWith("get_payment_entry_for_employee")) app.get(method, obj("dt" to dt, "dn" to name))
+            else app.post("frappe.model.mapper.make_mapped_doc", obj("method" to method, "source_name" to name))).optJSONObject("message")
         if (draft == null || draft.str("doctype").isBlank()) throw ErpError("server", "The server did not return a draft $target.")
         app.create(draft.str("doctype"), draft)
     }
@@ -319,6 +345,31 @@ class FormModel(val app: App, val scope: CoroutineScope, val dt: String, name: S
         read(false)
     }
 
+    fun share(user: String, edit: Boolean) = work {
+        app.post("frappe.share.add", obj("doctype" to dt, "name" to name, "user" to user, "read" to 1, "write" to if (edit) 1 else 0, "notify" to 1))
+        app.say("Shared with $user")
+        read(false)
+    }
+
+    /** Tags are one text in the document. The summary beside it can lag behind on the server. */
+    val tags get() = doc.str("_user_tags").ifBlank { info.str("tags") }.split(',').map { it.trim() }.filter { it.isNotBlank() }
+    val printFormats get() = (listOf(meta.str("default_print_format"), "Standard") + meta.rows("__print_formats").filterNot { it.flag("disabled") }.map { it.str("name") }).filter { it.isNotBlank() }.distinct()
+
+    fun rename(to: String, done: () -> Unit) = work(done) {
+        val now = app.post("frappe.model.rename_doc.update_document_title", obj("doctype" to dt, "docname" to name, "name" to to)).str("message").ifBlank { to }
+        app.say("Renamed to $now")
+        name = now
+        app.replace(Screen.Doc(dt, now))
+    }
+
+    fun email(to: String, subject: String, text: String, format: String, done: () -> Unit) = work(done) {
+        val args = obj("doctype" to dt, "name" to name, "recipients" to to.replace(';', ','), "subject" to subject, "content" to android.text.Html.escapeHtml(text).replace("&#10;", "<br>").replace("\n", "<br>"), "send_email" to 1)
+        if (format.isNotBlank()) args.put("print_format", format)
+        app.post("frappe.core.doctype.communication.email.make", args)
+        app.say("Email on its way")
+        read(false)
+    }
+
     fun follow(on: Boolean) = work {
         app.post("frappe.desk.form.document_follow.update_follow", obj("doctype" to dt, "doc_name" to name, "following" to on))
         read(false)
@@ -331,11 +382,27 @@ class FormModel(val app: App, val scope: CoroutineScope, val dt: String, name: S
 
 /** Documents that can follow from this one: target, and the method the desk calls to prepare it. */
 fun nextDocuments(app: App, dt: String, doc: JSONObject): List<Pair<String, String>> {
-    val (module, targets) = mappings[dt] ?: return emptyList()
+    if (dt == "BOM") return if (app.can("create", "Work Order") && doc.optInt("docstatus") == 1) listOf("Work Order" to ORDER_FROM_BOM) else emptyList()
+    val (module, targets) = mappings[dt] ?: return payment(app, dt, doc)
     if (doc.flag("is_return")) return emptyList()
     val source = dt.lowercase().replace(' ', '_')
-    return targets.filter { (label, target) -> app.can("create", target) && label.isNotBlank() }
+    val own = targets.filter { (label, target) -> app.can("create", target) && label.isNotBlank() }
         .map { (label, _) -> label to "erpnext.$module.doctype.$source.$source.make_" + label.lowercase().replace(' ', '_') }
+    return own + payment(app, dt, doc)
+}
+
+private const val ORDER_FROM_BOM = "work order from bom"
+
+/** Paying what is still open, as the desk offers it. */
+private fun payment(app: App, dt: String, doc: JSONObject): List<Pair<String, String>> {
+    if (!app.can("create", "Payment Entry") || doc.optInt("docstatus") != 1) return emptyList()
+    val open = when (dt) {
+        "Sales Invoice", "Purchase Invoice" -> doc.num("outstanding_amount") != 0.0
+        "Sales Order", "Purchase Order" -> doc.num("per_billed") < 100 && doc.str("status") !in listOf("Closed", "On Hold")
+        "Expense Claim" -> doc.str("approval_status") == "Approved" && doc.str("status") != "Paid"
+        else -> false
+    }
+    return if (!open) emptyList() else listOf("Payment" to if (dt == "Expense Claim") "hrms.overrides.employee_payment_entry.get_payment_entry_for_employee" else "erpnext.accounts.doctype.payment_entry.payment_entry.get_payment_entry")
 }
 
 private fun same(vararg names: String) = names.map { it to it }

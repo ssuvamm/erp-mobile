@@ -377,7 +377,8 @@ fun Empty(icon: String, title: String, hint: String = "", action: String = "", o
 }
 
 @Composable
-fun Failure(error: ErpError, retry: () -> Unit) {
+fun Failure(error: ErpError?, retry: () -> Unit) {
+    if (error == null) return
     val icon = when (error.kind) { "offline", "timeout" -> "wifi-off"; "permission", "read_only" -> "lock"; else -> "circle-alert" }
     val title = when (error.kind) {
         "offline" -> "No connection"

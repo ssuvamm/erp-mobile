@@ -98,7 +98,7 @@ fun SearchScreen(app: App, entry: Entry) {
                     Block(plural(dt), same) { h ->
                         val title = spoken(h)
                         val face = faces[dt]?.get(h.str("name")) ?: ListRow(h.str("name"), title, h.str("name").takeIf { it != title }.orEmpty(), "", "", "", "")
-                        Row(Modifier.clickable { app.openDoc(dt, face.name) }.padding(start = gutter), verticalAlignment = Alignment.CenterVertically) { IconTile(icon, erp.tone(tone), 34.dp); RecordRow(face, 12.dp) }
+                        Row(Modifier.clickable { app.openDoc(dt, face.name) }.padding(start = gutter), verticalAlignment = Alignment.CenterVertically) { IconTile(icon, erp.tone(tone), 34.dp); RecordRow(if (face.status.isBlank()) ListRow(face.name, face.title, face.detail, face.figure, "", "", "") else face, 12.dp) }
                     }
                 }
             } else if (hits != null && lists.isEmpty() && others.isEmpty() && reports.isEmpty()) item("none") { Empty("search-x", "Nothing found for “$q”", "Try a document number, a customer or an item code.") }
@@ -121,6 +121,12 @@ private fun <T> Block(title: String, rows: List<T>, row: @Composable (T) -> Unit
 
 // Alerts --------------------------------------------------------------------------------------------
 
+/** Who caused an alert, when its own words leave that out. */
+private fun actor(n: JSONObject): String {
+    val name = n.str("from_user").substringBefore('@').split('.', '_', '-').filter { it.isNotBlank() }.joinToString(" ") { it.replaceFirstChar { c -> c.uppercase() } }
+    return if (name.isBlank() || plain(n.str("subject")).contains(name.substringBefore(' '), true)) "" else name
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AlertsScreen(app: App, entry: Entry) {
@@ -139,7 +145,7 @@ fun AlertsScreen(app: App, entry: Entry) {
         PullToRefreshBox(load.busy && list != null, { load.reload() }, Modifier.fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(gutter, 4.dp, gutter, 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 when {
-                    list == null && load.error != null -> item { Failure(load.error!!) { load.reload() } }
+                    list == null && load.error != null -> item { Failure(load.error) { load.reload() } }
                     list == null -> item { Skeleton(6) }
                     list.isEmpty() -> item { Empty("bell", "You are all caught up", "Mentions, assignments and shared documents show up here.") }
                     else -> for ((title, rows) in list.groupBy { if (it.str("creation").take(10) == app.today) "Today" else "Earlier" }) item(title) {
@@ -152,7 +158,7 @@ fun AlertsScreen(app: App, entry: Entry) {
                                 Avatar(n.str("from_user").substringBefore('@').ifBlank { "ERP" }, 36.dp)
                                 Column(Modifier.weight(1f)) {
                                     Txt(plain(n.str("subject")), if (fresh) Type.strong else Type.body, lines = 3)
-                                    Txt(listOf(n.str("document_type"), app.ago(n.str("creation"))).filter { it.isNotBlank() }.joinToString("  ·  "), Type.small, erp.faint)
+                                    Txt(listOf(actor(n), n.str("document_type"), app.ago(n.str("creation"))).filter { it.isNotBlank() }.joinToString("  ·  "), Type.small, erp.faint)
                                 }
                                 if (fresh) Box(Modifier.padding(top = 6.dp).size(9.dp).background(erp.accent, CircleShape))
                             }
@@ -187,11 +193,11 @@ fun ProfileScreen(app: App) {
                     ErpIcon("pencil", erp.soft)
                     Column(Modifier.weight(1f)) {
                         Txt("Allow changes", Type.body)
-                        Txt(if (BuildConfig.DEBUG) "Off in this preview build. It can only read." else if (app.writable) "You can create, edit and submit." else "Read only. Turn on to create and edit.", Type.small, erp.faint)
+                        Txt(if (!app.account.mayWrite) "Off in this preview build. It can only read." else if (app.writable) "You can create, edit and submit." else "Read only. Turn on to create and edit.", Type.small, erp.faint)
                     }
                     Switch(app.writable, { on ->
                         if (on) ask = Ask("Allow changes to ${app.host}?", "You will be able to create, edit, submit and delete whatever your ERPNext account permits.", "Allow") { app.allowWrites(true) } else app.allowWrites(false)
-                    }, enabled = !BuildConfig.DEBUG, colors = SwitchDefaults.colors(checkedTrackColor = erp.action, checkedThumbColor = erp.onAction, uncheckedTrackColor = erp.field, uncheckedThumbColor = erp.faint, uncheckedBorderColor = erp.line))
+                    }, enabled = app.account.mayWrite, colors = SwitchDefaults.colors(checkedTrackColor = erp.action, checkedThumbColor = erp.onAction, uncheckedTrackColor = erp.field, uncheckedThumbColor = erp.faint, uncheckedBorderColor = erp.line))
                 }
                 Divider(48.dp)
                 NavRow("Waiting to send", "Drafts saved while offline", "cloud-upload") { app.go(Screen.Drafts) }
@@ -203,13 +209,18 @@ fun ProfileScreen(app: App) {
                 Divider(48.dp)
                 val muted = Build.VERSION.SDK_INT >= 33 && activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 if (muted) {
-                    NavRow("Turn on notifications", "Checks for new alerts about every 15 minutes", "bell") { activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 85) }
+                    NavRow("Notifications", "Off. Turn on to hear about new alerts.", "bell") { activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 85) }
                     Divider(48.dp)
                 }
                 if (!app.demo) { NavRow("My settings", "Password and preferences, in the browser", "settings") { app.desk("/desk/user/" + enc(app.user)) }; Divider(48.dp) }
                 NavRow("Check for updates", "Version " + BuildConfig.VERSION_NAME, "download") { activity.checkUpdates(true) }
                 Divider(48.dp)
                 if (!app.demo) { NavRow("Try the sample workshop", "Made-up data you can change freely", "sparkles") { app.openSample() }; Divider(48.dp) }
+                val report = remember { Crash.read(activity) }
+                if (report.isNotBlank()) {
+                    NavRow("The app stopped unexpectedly", "Share where it happened, so it can be fixed. It holds no business data.", "bug") { app.media.shareText(report); Crash.forget(activity) }
+                    Divider(48.dp)
+                }
                 NavRow("Source code and help", "Free and open source. Try it, change it, send it back.", "code") { activity.openWeb("https://github.com/ssuvamm/lumevo-erp-app") }
             }
             Card {
@@ -246,6 +257,7 @@ private fun TextSizeSheet(app: App, onClose: () -> Unit) = Sheet("Text size", on
 fun DraftsScreen(app: App, entry: Entry) {
     val load = entry.model("queue") { Load(entry.scope) { (app.call("queue") as JSONObject).rows("items") } }
     var ask by remember { mutableStateOf<Ask?>(null) }
+    var chosen by remember { mutableStateOf<JSONObject?>(null) }
     var busy by remember { mutableStateOf(false) }
     val list = load.data.orEmpty()
     Page(app, "Waiting to send", bottom = {
@@ -253,9 +265,7 @@ fun DraftsScreen(app: App, entry: Entry) {
             Btn("Send now", Modifier.fillMaxWidth(), icon = "cloud-upload", busy = busy) {
                 busy = true
                 app.run(entry.scope, { busy = false; load.reload() }) {
-                    val done = app.call("sync") as JSONObject
-                    val issues = done.list("issues").size
-                    app.say(if (issues == 0) "${done.optInt("synced")} sent" else "${done.optInt("synced")} sent, $issues need a look")
+                    app.sendWaiting(true)
                 }
             }
         }
@@ -266,15 +276,27 @@ fun DraftsScreen(app: App, entry: Entry) {
             else Card {
                 list.forEachIndexed { i, d ->
                     if (i > 0) Divider(48.dp)
-                    val state = when (d.str("status")) { "conflict" -> "Changed on the server" to "orange"; "uncertain" -> "Check the server" to "red"; else -> "Waiting" to "gray" }
+                    val state = when (d.str("status")) { "conflict" -> "Changed on the server" to "orange"; "uncertain" -> "Check the server" to "red"; "failed" -> "Needs a fix" to "orange"; else -> "Waiting" to "gray" }
                     NavRow(d.str("doctype"), d.str("error").ifBlank { d.str("name").takeUnless { it.startsWith("new-") }.orEmpty() }, "file-text", trailing = { Pill(state.first, state.second) }) {
-                        ask = Ask("Remove this draft?", "Only the copy on this phone is removed. Anything already on the server stays.", "Remove", true) {
-                            app.run(entry.scope, { load.reload() }) { app.call("discard", obj("id" to d.opt("id"))) }
-                        }
+                        chosen = d
                     }
                 }
             }
         }
+    }
+    chosen?.let { d ->
+        val fresh = d.str("name").startsWith("new-")
+        val stale = d.str("status") == "conflict"
+        fun open(over: Boolean) { app.run(app.scope) { app.reopen(d, over) } }
+        OptionSheet(d.str("doctype"), listOfNotNull(
+            if (stale && !fresh) Option("Put my version over the newest", "file-text", "You can check it before saving") { open(true) } else Option("Continue editing", "file-text") { open(false) },
+            if (fresh) null else Option("See the copy on the server", "eye") { app.openDoc(d.str("doctype"), d.str("name")) },
+            Option("Remove my version", "trash", danger = true) {
+                ask = Ask("Remove this draft?", "Only the copy on this phone is removed. Anything already on the server stays.", "Remove", true) {
+                    app.run(entry.scope, { load.reload() }) { app.call("discard", obj("id" to d.opt("id"))) }
+                }
+            }
+        )) { chosen = null }
     }
     ask?.let { AskDialog(it) { ask = null } }
 }

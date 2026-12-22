@@ -30,6 +30,9 @@ class Media(private val app: App) {
     private var photo: Uri? = null
     private var choices by mutableStateOf<Pair<String, List<Option>>?>(null)
 
+    /** A question of this class is on screen. */
+    val waiting get() = choices != null
+
     /** Sheets this class opens itself. Drawn once, above every screen. */
     @Composable
     fun Dialogs() { choices?.let { (title, list) -> OptionSheet(title, list) { choices = null } } }
@@ -139,8 +142,14 @@ class Media(private val app: App) {
 
     fun download(path: String, params: JSONObject, filename: String) = app.run(app.scope) {
         app.say("Getting $filename…")
-        val body = app.call("download", obj("path" to path, "params" to params)).toString()
-        val f = withContext(Dispatchers.IO) { file(filename).apply { writeBytes(Base64.decode(body, Base64.DEFAULT)) } }
+        offer(filename, fetch(path, params))
+    }
+
+    suspend fun fetch(path: String, params: JSONObject): ByteArray = app.call("download", obj("path" to path, "params" to params)).toString().let { withContext(Dispatchers.IO) { Base64.decode(it, Base64.DEFAULT) } }
+
+    /** Open or share a file that is ready. */
+    suspend fun offer(filename: String, bytes: ByteArray) {
+        val f = withContext(Dispatchers.IO) { file(filename).apply { writeBytes(bytes) } }
         app.snack.currentSnackbarData?.dismiss()
         val type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(f.extension.lowercase()) ?: "application/octet-stream"
         val uri = shared(f)

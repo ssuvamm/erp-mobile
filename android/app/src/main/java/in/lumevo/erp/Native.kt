@@ -40,7 +40,10 @@ class Account(val context:Context) {
     val prefs=context.getSharedPreferences("account", Context.MODE_PRIVATE)
     val site get()=prefs.getString("site","").orEmpty()
     val user get()=prefs.getString("user","").orEmpty()
-    val writable get()=!BuildConfig.DEBUG && prefs.getBoolean("writes",false)
+    /** Preview builds never change a real site. The one exception is a server at the phone's own address,
+        which only a throwaway test site connected with `adb reverse` can have. */
+    val mayWrite get()=!BuildConfig.DEBUG || throwaway(site)
+    val writable get()=mayWrite && prefs.getBoolean("writes",false)
     private fun key():SecretKey {
         val alias="erp.session.1"
         val store=KeyStore.getInstance("AndroidKeyStore").apply{load(null)}
@@ -122,7 +125,10 @@ class Account(val context:Context) {
         val params=obj("filters" to obj("read" to 0,"for_user" to user),"fields" to JSONArray().put("name"),"limit_page_length" to 100,"order_by" to "creation desc")
         return invoke("request",obj("method" to "GET","path" to "/api/resource/Notification%20Log","params" to params)).optJSONObject("data")?.optJSONArray("data")
     }
-    companion object { private val lock=ReentrantReadWriteLock() }
+    companion object {
+        private val lock=ReentrantReadWriteLock()
+        fun throwaway(site:String)=Regex("http://(127\\.0\\.0\\.1|localhost)(:\\d+)?").matches(site)
+    }
 }
 
 class SyncWorker(context:Context,params:WorkerParameters):Worker(context,params) {

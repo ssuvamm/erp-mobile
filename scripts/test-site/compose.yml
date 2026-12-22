@@ -1,0 +1,60 @@
+# A throwaway ERPNext v16 site for trying changes that write. It listens on this computer only.
+#   docker compose -p erp-mobile-test -f scripts/test-site/compose.yml up -d
+#   bash scripts/test-site/seed.sh
+#   adb reverse tcp:8099 tcp:8099        then sign in on the phone at http://127.0.0.1:8099
+#   docker compose -p erp-mobile-test -f scripts/test-site/compose.yml down -v
+# User Administrator, password admin. Never expose it, and never load real data into it.
+x-app: &app
+  image: frappe/erpnext:${ERPNEXT_VERSION:-v16.64.0}
+  volumes: [sites:/home/frappe/frappe-bench/sites]
+  depends_on: [db, redis]
+
+services:
+  db:
+    image: mariadb:11.8
+    command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci, --skip-character-set-client-handshake, --innodb-buffer-pool-size=192M, --performance-schema=OFF, --max-connections=40]
+    environment: {MARIADB_ROOT_PASSWORD: admin}
+    volumes: [db:/var/lib/mysql]
+    healthcheck: {test: healthcheck.sh --connect --innodb_initialized, interval: 3s, retries: 60}
+  redis:
+    image: redis:7-alpine
+    command: [redis-server, --save, "", --maxmemory, 96mb, --maxmemory-policy, allkeys-lru]
+
+  setup:
+    <<: *app
+    depends_on: {db: {condition: service_healthy}, redis: {condition: service_started}}
+    entrypoint: [bash, -c]
+    command:
+      - |
+        ls -1 apps > sites/apps.txt
+        bench set-config -g db_host db
+        bench set-config -gp db_port 3306
+        bench set-config -g redis_cache redis://redis:6379
+        bench set-config -g redis_queue redis://redis:6379
+        bench set-config -g redis_socketio redis://redis:6379
+        bench set-config -gp socketio_port 9000
+        [ -d sites/test.localhost ] || bench new-site test.localhost --mariadb-user-host-login-scope='%' --admin-password=admin --db-root-username=root --db-root-password=admin --install-app erpnext --set-default
+        touch sites/ready
+
+  web:
+    <<: *app
+    entrypoint: [bash, -c]
+    command: ["until [ -f sites/ready ]; do sleep 2; done; exec env/bin/gunicorn --chdir=sites --bind=0.0.0.0:8000 --workers=1 --threads=6 --worker-class=gthread --worker-tmp-dir=/dev/shm --timeout=120 --preload frappe.app:application"]
+  worker:
+    <<: *app
+    entrypoint: [bash, -c]
+    command: ["until [ -f sites/ready ]; do sleep 2; done; exec bench worker --queue long,default,short"]
+  live:
+    <<: *app
+    entrypoint: [bash, -c]
+    command: ["until [ -f sites/ready ]; do sleep 2; done; exec node apps/frappe/socketio.js"]
+  front:
+    <<: *app
+    command: [nginx-entrypoint.sh]
+    depends_on: [web, live]
+    environment: {BACKEND: web:8000, SOCKETIO: live:9000, FRAPPE_SITE_NAME_HEADER: test.localhost, UPSTREAM_REAL_IP_ADDRESS: 127.0.0.1, UPSTREAM_REAL_IP_HEADER: X-Forwarded-For, PROXY_READ_TIMEOUT: "120", CLIENT_MAX_BODY_SIZE: 50m}
+    ports: ["127.0.0.1:8099:8080"]
+
+volumes:
+  db:
+  sites:

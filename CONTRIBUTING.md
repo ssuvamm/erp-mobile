@@ -36,7 +36,7 @@ bash scripts/phone.sh install        # build and install on a connected arm64 ph
 
 ## House rules
 
-**Never test writes on a real site.** Use the sample workshop or a throwaway site. Debug builds refuse to change anything on a server, and that guard stays.
+**Never test writes on a real site.** Use the sample workshop, or the throwaway ERPNext server below. Debug builds refuse to change anything on any other server, and that guard stays.
 
 **It must work for any site.** No company names, site addresses or client IDs in the code. Anything about a DocType should come from its metadata. Hand-made screens are for flows many companies share.
 
@@ -52,6 +52,19 @@ bash scripts/phone.sh install        # build and install on a connected arm64 ph
 **Keep it safe.** Tokens stay in the Android Keystore. Do not log responses. Do not run scripts that come from a server.
 
 **Keep it small.** Prefer the platform over a new dependency, and explain any you add. Icons come from Lucide (`scripts/icons.py`). ERPNext's own icon artwork is GPL and must not be copied in.
+
+## A throwaway ERPNext server
+
+With Docker, about 8 GB of disk and a phone connected by adb:
+
+```bash
+docker compose -p erp-mobile-test -f scripts/test-site/compose.yml up -d
+bash scripts/test-site/seed.sh                       # made-up customers, items, a bill of materials, a workflow
+adb reverse tcp:8099 tcp:8099
+ID_SUFFIX=.look bash scripts/phone.sh install        # a second copy with its own data
+```
+
+Sign in on the phone at `http://127.0.0.1:8099` as Administrator, password `admin`. Then `bash scripts/test-site/test.sh` saves, submits and posts through the app's own screens, and `test.sh offline` does it with the connection cut. The tests refuse any other site. `docker compose -p erp-mobile-test -f scripts/test-site/compose.yml down -v` removes everything.
 
 ## Before you open a pull request
 

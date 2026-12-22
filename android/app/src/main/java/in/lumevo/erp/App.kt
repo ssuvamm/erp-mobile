@@ -34,11 +34,29 @@ sealed interface Screen {
     data class Tool(val name: String) : Screen
 }
 
+/** Last resort for background work: an answer nobody expected becomes a message, not a crash. */
+object Trouble {
+    var tell: (String) -> Unit = {}
+    val guard = CoroutineExceptionHandler { _, e ->
+        if (BuildConfig.DEBUG) android.util.Log.e("erp", "Unexpected", e)
+        tell(sentence)
+    }
+    const val sentence = "Something in the answer was not as expected. Try again."
+}
+
+fun Exception.readable(): ErpError {
+    if (this !is ErpError && BuildConfig.DEBUG) android.util.Log.w("erp", "Unexpected", this)
+    return this as? ErpError ?: ErpError("client", Trouble.sentence)
+}
+
 /** A place in the back stack. Its state lives here, so going back finds the screen as it was left. */
 class Entry(val screen: Screen) {
     val id = next++
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + Trouble.guard)
     private val models = HashMap<String, Any>()
+    /** Typed before Android closed the app, and not saved. */
+    var unsaved: JSONObject? = null
+    val form get() = models["form"] as? FormModel
 
     @Suppress("UNCHECKED_CAST")
     fun <T : Any> model(key: String, make: () -> T): T = models.getOrPut(key, make) as T
@@ -60,10 +78,10 @@ class Load<T : Any>(private val scope: CoroutineScope, private val fetch: suspen
         busy = true
         error = null
         job = scope.launch {
-            if (saved) try { data = fetch(true) } catch (_: ErpError) { /* Nothing saved yet. The server copy follows. */ }
-            try { data = fetch(false) } catch (e: ErpError) {
-                error = e
-                if (BuildConfig.DEBUG) android.util.Log.w("erp", "${e.kind}: ${e.message}")
+            if (saved) try { data = fetch(true) } catch (e: CancellationException) { throw e } catch (_: Exception) { /* Nothing usable saved. The server copy follows. */ }
+            try { data = fetch(false) } catch (e: CancellationException) { throw e } catch (e: Exception) {
+                error = e.readable()
+                if (BuildConfig.DEBUG) android.util.Log.w("erp", "${error?.kind}", if (e is ErpError) null else e)
             }
             busy = false
         }
@@ -74,7 +92,7 @@ class Load<T : Any>(private val scope: CoroutineScope, private val fetch: suspen
 class App(val activity: MainActivity) {
     val account = Account(activity.applicationContext)
     val media = Media(this)
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + Trouble.guard)
     val snack = SnackbarHostState()
     var demo by mutableStateOf(false)
         private set
@@ -106,12 +124,55 @@ class App(val activity: MainActivity) {
     var lite = JSONObject()
         private set
 
+    // Coming back ---------------------------------------------------------------------------------
+
+    /** Android may close an app in the background at any time. What was open, and above all what was typed, is kept. */
+    fun keep() {
+        if (demo || boot == null) return
+        val open = JSONArray()
+        for (e in stack) {
+            val (kind, a, b) = when (val s = e.screen) {
+                is Screen.Module -> Triple("Module", s.name, "")
+                is Screen.Workspace -> Triple("Workspace", s.name, "")
+                is Screen.Listing -> Triple("Listing", s.dt, s.filters)
+                is Screen.Doc -> Triple("Doc", s.dt, s.name)
+                is Screen.Draft -> Triple("Draft", s.dt, s.initial)
+                is Screen.Report -> Triple("Report", s.name, s.filters)
+                is Screen.Dashboard -> Triple("Dashboard", s.name, "")
+                is Screen.Tool -> Triple("Tool", s.name, "")
+                else -> continue
+            }
+            open.put(obj("kind" to kind, "a" to a, "b" to b, "doc" to (e.unsaved ?: e.form?.takeIf { it.dirty }?.doc)))
+        }
+        // Encrypted like the session, because it can hold anything that was being written.
+        if (open.length() == 0) account.prefs.edit().remove("open").apply()
+        else runCatching { account.seal("open", obj("who" to account.identity, "screens" to open)) }
+    }
+
+    private fun comeBack(whole: Boolean) {
+        val kept = account.read("open") ?: return
+        account.prefs.edit().remove("open").apply()
+        if (kept.str("who") != account.identity) return
+        val screens = kept.rows("screens").filter { whole || it.optJSONObject("doc") != null }
+        for (k in screens) {
+            go(when (k.str("kind")) {
+                "Module" -> Screen.Module(k.str("a")); "Workspace" -> Screen.Workspace(k.str("a")); "Listing" -> Screen.Listing(k.str("a"), k.str("b"))
+                "Doc" -> Screen.Doc(k.str("a"), k.str("b")); "Draft" -> Screen.Draft(k.str("a"), k.str("b")); "Report" -> Screen.Report(k.str("a"), k.str("b"))
+                "Dashboard" -> Screen.Dashboard(k.str("a")); "Tool" -> Screen.Tool(k.str("a")); else -> continue
+            })
+            stack.last().unsaved = k.optJSONObject("doc")
+        }
+        if (screens.any { it.optJSONObject("doc") != null }) say("What you had not saved is still here.")
+    }
+
     // Accounts ------------------------------------------------------------------------------------
 
-    fun start() {
+    fun start(restored: Boolean = false, crashed: Boolean = false) {
         val saved = account.read("boot")
         if (saved != null && saved.str("user") == account.user && account.prefs.contains("session")) {
             signedIn(saved)
+            // After a crash, opening the same screens could crash again. Only what was typed comes back.
+            comeBack(restored && !crashed)
             scope.launch { refreshBoot() }
         }
     }
@@ -119,6 +180,7 @@ class App(val activity: MainActivity) {
     private fun signedIn(profile: JSONObject) {
         lite = JSONObject()
         for (key in listOf("user", "roles", "defaults", "formats", "time_zone")) lite.put(key, profile.opt(key))
+        rights.clear()
         boot = profile
         writes = account.writable
         if (!demo) account.rememberClient()
@@ -166,7 +228,9 @@ class App(val activity: MainActivity) {
         writes = account.writable
     }
 
-    fun can(right: String, dt: String) = user == "Administrator" || dt in (boot?.list("can_$right") ?: emptyList())
+    /** Asked for every row on screen, so the lists of the profile become sets once. */
+    private val rights = HashMap<String, Set<String>>()
+    fun can(right: String, dt: String) = user == "Administrator" || dt in rights.getOrPut(right) { boot?.list("can_$right")?.toHashSet() ?: emptySet() }
 
     // Navigation ----------------------------------------------------------------------------------
 
@@ -207,8 +271,10 @@ class App(val activity: MainActivity) {
         }
     }
 
+    fun isSingle(dt: String) = dt in rights.getOrPut("singles") { boot?.list("singles")?.toHashSet() ?: emptySet() }
+
     fun openList(dt: String, filters: JSONArray = JSONArray()) =
-        if (dt in (boot?.list("singles") ?: emptyList())) openDoc(dt, dt) else go(Screen.Listing(dt, filters.toString()))
+        if (isSingle(dt)) openDoc(dt, dt) else go(Screen.Listing(dt, filters.toString()))
 
     fun create(dt: String, values: JSONObject = JSONObject()) = go(Screen.Draft(dt, values.toString()))
 
@@ -278,7 +344,7 @@ class App(val activity: MainActivity) {
 
     fun launch(scope: CoroutineScope, onDone: (Boolean) -> Unit, onError: (ErpError) -> Unit, block: suspend () -> Unit) {
         scope.launch {
-            val ok = try { block(); true } catch (e: ErpError) { onError(e); false }
+            val ok = try { block(); true } catch (e: CancellationException) { throw e } catch (e: Exception) { onError(e.readable()); false }
             onDone(ok)
         }
     }
@@ -286,9 +352,24 @@ class App(val activity: MainActivity) {
     // Server --------------------------------------------------------------------------------------
 
     /** Pure work in the Rust core: rules, formatting, parsing. Never touches the network. */
-    suspend fun rust(op: String, args: JSONObject): JSONObject = withContext(Dispatchers.Default) { answer(Native.invoke(op, args)) as? JSONObject ?: JSONObject() }
+    suspend fun rust(op: String, args: JSONObject): JSONObject = pure(op, args) as? JSONObject ?: JSONObject()
 
-    suspend fun rustRows(args: JSONObject): List<JSONObject> = withContext(Dispatchers.Default) { (answer(Native.invoke("rows", args)) as? JSONArray).objects() }
+    /** The engine keeps form definitions it has parsed, so they are named here and sent only if it lost them. */
+    private suspend fun pure(op: String, args: JSONObject): Any {
+        val definition = args.optJSONObject("meta")
+        val key = (definition?.optJSONObject("meta") ?: definition)?.str("__ref").orEmpty()
+        if (key.isBlank()) return withContext(Dispatchers.Default) { answer(Native.invoke(op, args)) }
+        args.remove("meta")
+        args.put("meta_ref", key)
+        return try { withContext(Dispatchers.Default) { answer(Native.invoke(op, args)) } } catch (e: ErpError) {
+            if (e.kind != "not_found") throw e
+            args.remove("meta_ref")
+            args.put("meta", definition)
+            withContext(Dispatchers.Default) { answer(Native.invoke(op, args)) }
+        }
+    }
+
+    suspend fun rustRows(args: JSONObject): List<JSONObject> = (pure("rows", args) as? JSONArray).objects()
 
     private fun answer(result: JSONObject): Any {
         result.optJSONObject("error")?.let { throw ErpError(it.str("kind"), it.str("message").ifBlank { "Please try again." }) }
@@ -303,7 +384,7 @@ class App(val activity: MainActivity) {
         if (error?.str("kind") == "auth_expired" && !sample && op !in setOf("password", "otp", "oauth_finish")) boot = null
         if (!args.has("cache")) {
             if (result.optBoolean("cached") || error?.str("kind") == "offline") offline = true
-            else if (error == null && op in setOf("request", "boot", "save")) offline = false
+            else if (error == null && op in setOf("request", "boot", "save")) { if (offline && writable && !sample) scope.launch { sendWaiting() }; offline = false }
         }
         return answer(result)
     }
@@ -316,6 +397,9 @@ class App(val activity: MainActivity) {
 
     /** Read a whitelisted method. GET never changes anything: Frappe rolls it back. */
     suspend fun get(method: String, params: JSONObject = JSONObject(), saved: Boolean = false) = request("GET", "/api/method/$method", params, saved)
+
+    /** For answers that practically never change: the saved copy will do, and the server is asked only without one. */
+    suspend fun settled(method: String, params: JSONObject): JSONObject = try { get(method, params, true) } catch (_: ErpError) { get(method, params) }
 
     suspend fun post(method: String, params: JSONObject) = request("POST", "/api/method/$method", params)
 
@@ -344,6 +428,27 @@ class App(val activity: MainActivity) {
         if (saved?.flag("queued") == true) { say("Saved on this phone. It will be sent when you are online."); return null }
         if (saved == null || saved.str("name").isBlank()) throw ErpError("server", "The server did not confirm this. Check the list before trying again.")
         return saved
+    }
+
+    // Saved without a connection ------------------------------------------------------------------
+
+    /** Send what was saved offline. On its own account it only speaks when something was sent. */
+    suspend fun sendWaiting(asked: Boolean = false) {
+        val done = try { call("sync") as? JSONObject } catch (e: ErpError) { if (asked) throw e else null } ?: return
+        val sent = done.optInt("synced")
+        val issues = done.list("issues").size
+        if (sent + issues > 0) say(listOfNotNull("$sent saved on the server".takeIf { sent > 0 }, "$issues need a look in Profile".takeIf { issues > 0 }).joinToString(", ") + ".")
+    }
+
+    /** Go on with a waiting document. It leaves the queue, and the form keeps it as unsaved work. */
+    suspend fun reopen(item: JSONObject, overNewest: Boolean) {
+        val doc = call("queued", obj("id" to item.opt("id"))) as? JSONObject ?: return
+        val dt = item.str("doctype")
+        // Frappe refuses a save over a newer copy. The user has just decided to do exactly that.
+        if (overNewest) doc.put("modified", record(dt, item.str("name")).opt("modified"))
+        go(if (doc.flag("__islocal")) Screen.Draft(dt) else Screen.Doc(dt, item.str("name")))
+        stack.last().unsaved = doc
+        call("discard", obj("id" to item.opt("id")))
     }
 
     // Site time -----------------------------------------------------------------------------------
@@ -398,6 +503,8 @@ class App(val activity: MainActivity) {
 
     /** Names of employees seen so far. Job cards keep only their numbers. */
     val people = androidx.compose.runtime.mutableStateMapOf<String, String>()
+
+    val units = androidx.compose.runtime.mutableStateMapOf<String, String>()
 
     suspend fun learn(employees: Collection<String>) {
         val unknown = employees.filter { it.isNotBlank() && it !in people }.distinct()

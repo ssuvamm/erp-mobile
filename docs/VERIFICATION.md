@@ -2,28 +2,40 @@
 
 This is a preview. It is not a 1.0, and no production use is claimed.
 
-## Checked on 22 December 2026
+## Checked on 22 and 23 December 2026
+
+Phone: realme RMX3031, Android 13. Test site: ERPNext v16.64.0 in Docker on a desktop, made by [scripts/test-site](../scripts/test-site/compose.yml), with 1,200 items. It has no HR or CRM app.
 
 | What | How | Result |
 | --- | --- | --- |
-| Rust engine | `cargo test --workspace --locked` on the desktop: six upstream DocTypes, field expressions, formats, reports, routes, filters, PKCE, token refresh, OTP, sessions, cache isolation, offline drafts, update signatures | 35 passed, 1 optional test skipped |
-| Bridge and sample | `BridgeTest` on a realme RMX3031, Android 13: Keystore, the write barrier, loopback sign-in, offline reading, every sample list and document, names of links, row totals, icons, links | 8 passed |
-| Reading a real site | Read-only use against a live Frappe and ERPNext v16 site: home, modules, number cards, charts, lists, documents, linked documents, activity, a stock report and search | Displayed correctly. The server's change log showed no writes |
-| Auto-fill answers | The item and party lookups were called on the same live site and compared with what the app expects | Matched |
-| Creating and changing | In the sample workshop on the phone: new order with a customer and an item, save, submit, create a delivery note, comment, cancel, job timer, output, production entry | Worked |
-| Release build | The minified build, signed with a local debug key, used with sample data on the phone: home, a new order, a report | Worked. Cold start 0.3 seconds |
-| Appearance | The main screens in light, in dark and with the largest text | Reviewed |
+| Rust engine | `cargo test --workspace --locked` on the desktop | 38 passed, 1 optional test skipped |
+| Bridge and sample | `BridgeTest` on the phone: Keystore, the write barrier, loopback sign-in, offline reading, every sample list and document | 8 passed |
+| Selling | Real saves through the app's screens: order with auto-fill, submit, delivery note, invoice, payment. Stock, totals, outstanding amount and status compared on the server | Passed |
+| Buying | Purchase order, receipt, inspection, invoice, payment draft, stock compared | Passed |
+| Making | Work order from a bill of materials, materials moved, job started, paused, resumed, finished, product into stock | Passed |
+| Document actions | Submit, cancel, amend, duplicate, delete, comment, assign, share, follow, tags, rename, email into the queue, hold, close, reopen, and approval by a workflow | Passed |
+| Files | A 300 KB upload read back byte for byte, a PDF, Excel and CSV exports | Passed |
+| Everything there is | Every DocType of the site: definition, list and newest document. Every report. Every narrowed search. Every module and dashboard | All open. 8 reports need a choice first or belong to one country and were left out |
+| Few permissions | A user with two shop floor roles: 128 lists, all screens, a stock transfer | Passed |
+| No connection | Two edits and a new draft saved offline, sent by themselves afterwards. One had changed on the server: kept as a conflict, nothing overwritten, then resolved | Passed |
+| Session ends | All sessions ended on the server: the app asks to sign in and returns to the same screen | Passed |
+| Rough handling | 300 screens opened faster than they load, 2,700 random touches, the app stopped with text typed | No crash, text kept |
+| Speed | Minified release build: start when signed in 0.41 to 0.48 s, 14 fast swipes through items with 2% late frames, 75 MB of memory. Local network | Good |
+| Reading a real site | Read-only use against a live Frappe and ERPNext v16 site. The server's change log showed no writes | Displayed correctly |
+
+`bash scripts/test-site/test.sh` repeats the saving tests, `test.sh offline` the connection and session tests.
 
 ## Not proven yet
 
-- **Writing to a real site.** Saving, submitting, cancelling, workflows, attachments, stock postings and the draft queue have only met the sample workshop and automated tests. Try them on a test site first.
-- **Auto-fill inside a real form.** The server's answers are checked. The filled form has not been saved to a real server.
-- **Sign-in variety.** Password with OTP, company single sign-on and restricted roles on real sites.
-- **Signed releases.** No production key exists in this repository, so the production-signed build, self-update and the upgrade from one version to the next are untested on a phone.
-- **Scale and speed.** Lists with thousands of rows, very large documents, slow networks.
-- **TalkBack**, tablets and landscape.
+- **HR and CRM on a server**: attendance, leave, expense claims, CRM leads and deals. They have only met the sample workshop.
+- **Sign-in variety.** Password with a code, company single sign-on.
+- **Signed releases.** No production key exists in this repository, so self-update from one version to the next is untested on a phone.
+- **Slow mobile networks**, and documents with hundreds of rows.
+- **Other phones.** Everything ran on one. TalkBack, tablets and landscape are untested.
 
 ## Known limits
+
+Left to the desk: selecting several documents in a list at once, changing the items of a submitted order, importing data, calendar, Kanban, Gantt and tree views, and building reports or print formats.
 
 The app does not run client scripts, custom buttons or web components from a site. Rich text is edited as plain paragraphs. Reports and dashboards that depend on their own JavaScript may show fewer filters, or need the desk. Insights opens in the browser.
 

@@ -1,5 +1,8 @@
 package `in`.lumevo.erp
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -48,14 +51,14 @@ fun ToolScreen(app: App, entry: Entry, name: String) {
 private fun Board(app: App, entry: Entry, title: String, dt: String, states: List<Pair<String, String>>, fields: List<String>, name: (JSONObject) -> String, detail: (JSONObject) -> List<String>, done: String, target: String) {
     var state by rememberSaveable { mutableStateOf(states[0].second) }
     val load = entry.model("board/$state") { Load(entry.scope) { saved -> app.rows(dt, fields, where("status" to state).put(JSONArray().put("docstatus").put("<").put(2)), "modified desc", 60, saved) } }
-    Page(app, title, actions = { IconBtn("list", "Full list") { app.openList(dt) } }) { pad ->
+    Page(app, title, actions = { TextAction("All", "list", "All ${plural(dt).lowercase()}") { app.openList(dt) } }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
             LazyRow(contentPadding = PaddingValues(horizontal = gutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) { items(states) { (label, value) -> Choice(label + if (value == state && load.data != null) "  ${load.data?.size}" else "", value == state) { state = value } } }
             PullToRefreshBox(load.busy && load.data != null, { load.reload() }, Modifier.weight(1f)) {
                 val rows = load.data
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(gutter, 6.dp, gutter, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     when {
-                        rows == null && load.error != null -> item { Failure(load.error!!) { load.reload() } }
+                        rows == null && load.error != null -> item { Failure(load.error) { load.reload() } }
                         rows == null -> item { Skeleton(5) }
                         rows.isEmpty() -> item { Empty("circle-check", "Nothing here", "No ${dt.lowercase()} is ${states.first { it.second == state }.first.lowercase()}.", "See all") { app.openList(dt) } }
                         else -> items(rows, key = { it.str("name") }) { r ->
@@ -101,7 +104,7 @@ fun FlowPanel(app: App, m: FormModel, modifier: Modifier) {
         "Item" -> Row(modifier.padding(bottom = 8.dp), Arrangement.spacedBy(10.dp)) { Btn("Stock balance", Modifier.weight(1f), Look.Plain, "package-search") { app.go(Screen.Tool("stock")); app.stockItem = m.name } }
         "BOM" -> Row(modifier.padding(bottom = 8.dp)) { Btn("Exploded materials", Modifier.weight(1f), Look.Plain, "list-tree") { app.go(Screen.Report("BOM Explorer", obj("bom" to m.name).toString())) } }
         "Lead", "Opportunity", "CRM Lead", "CRM Deal", "Contact", "Customer", "Supplier" -> ContactPanel(app, m.doc, modifier)
-        "Purchase Receipt", "Stock Entry" -> InspectPanel(app, m, modifier)
+        in inspections -> InspectPanel(app, m, modifier)
     }
 }
 
@@ -164,11 +167,7 @@ private fun RowScope.OrderActions(app: App, m: FormModel) {
     }
     step?.let { (purpose, qty) ->
         AmountSheet(if (purpose == "Manufacture") "Record production" else "Move materials", (if (purpose == "Manufacture") "Good pieces made: " else "Enough materials for this many: ") + "${d.str("item_name").ifBlank { d.str("production_item") }}", qty, unit, "Prepare stock entry", { step = null }) { n ->
-            app.run(m.scope) {
-                val draft = app.post(ORDER + "make_stock_entry", obj("work_order_id" to m.name, "purpose" to purpose, "qty" to n)).optJSONObject("message")
-                if (draft == null || draft.str("work_order") != m.name) throw ErpError("server", "The server did not return a stock entry.")
-                app.create("Stock Entry", draft)
-            }
+            m.stockFor(purpose, n)
         }
     }
 }
@@ -182,7 +181,7 @@ fun AmountSheet(title: String, question: String, start: Double, unit: String, ac
         if (left != null) Row(Modifier.padding(start = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Txt(if (n == null) "Done so far" else "After saving", Type.small, erp.faint)
-                Txt("${neat(made + (n ?: 0.0))} of ${neat(made + left)}", Type.strong)
+                Txt("${neat(made + (n ?: 0.0))} of ${neat(made + left)} $unit".trim(), Type.strong)
             }
             if (left > 0) Choice("Use remaining ${neat(left)}", n == left) { text = neat(left) }
         }
@@ -222,8 +221,19 @@ private fun JobPanel(app: App, m: FormModel, modifier: Modifier) {
         val earlier = if (open.isNotEmpty() && before > 0) (if (before >= 60) "${(before / 60).toInt()}h " else "") + "${(before % 60).toInt()}m logged before" else ""
         val line = listOf(names.joinToString { app.called(it) }, earlier).filter { it.isNotBlank() }.joinToString("  ·  ")
         if (line.isNotBlank()) Txt(line, Type.small, erp.soft)
-        Progress(s.finished, s.target, Modifier.padding(top = 10.dp))
+        Progress(s.finished, s.target, Modifier.padding(top = 10.dp), app.unitOf(m.doc.str("production_item")))
     }
+}
+
+/** Job cards leave out the unit, so it comes from the item. */
+@Composable
+private fun App.unitOf(item: String): String {
+    LaunchedEffect(item) {
+        if (item.isNotBlank() && item !in units) try {
+            units[item] = get("frappe.client.get_value", obj("doctype" to "Item", "filters" to obj("name" to item).toString(), "fieldname" to "stock_uom")).optJSONObject("message")?.str("stock_uom").orEmpty()
+        } catch (_: ErpError) { /* The number stands alone. */ }
+    }
+    return units[item].orEmpty()
 }
 
 private fun App.called(id: String) = people[id]?.ifBlank { null } ?: id
@@ -231,6 +241,25 @@ private fun App.called(id: String) = people[id]?.ifBlank { null } ?: id
 /** The part of the operation that is being worked on, where a job has parts. */
 private fun subStep(m: FormModel, s: JobSteps) = s.open.firstOrNull()?.str("operation").orEmpty()
     .ifBlank { m.doc.rows("sub_operations").firstOrNull { it.num("completed_qty") + it.num("process_loss_qty") < s.target }?.str("sub_operation").orEmpty() }
+
+/** Start, pause or finish a run of a job card. */
+fun FormModel.timeLog(args: JSONObject, said: String) = app.run(scope) {
+    // The server closes every running log at once. Someone else's change must be seen first.
+    val now = app.get("frappe.client.get_value", obj("doctype" to "Job Card", "filters" to obj("name" to name).toString(), "fieldname" to "modified")).optJSONObject("message")?.str("modified")
+    if (now != doc.str("modified")) { load(); throw ErpError("conflict", "Someone else just changed this job. Look again before you continue.") }
+    args.put("job_card_id", name).put(if (args.has("employees")) "start_time" else "complete_time", app.now)
+    subStep(this, JobSteps(this)).let { if (it.isNotBlank()) args.put("sub_operation", it) }
+    serverMethod(said, JOB + "make_time_log", obj("kwargs" to args.toString()))
+}
+
+fun FormModel.resumeJob() = serverMethod("Running again", "run_doc_method", obj("dt" to "Job Card", "dn" to name, "method" to "resume_job", "args" to "{}"))
+
+/** The stock entry that moves materials to, or brings products from, a work order. */
+fun FormModel.stockFor(purpose: String, qty: Double) = app.run(scope) {
+    val draft = app.post(ORDER + "make_stock_entry", obj("work_order_id" to name, "purpose" to purpose, "qty" to qty)).optJSONObject("message")
+    if (draft == null || draft.str("work_order") != name) throw ErpError("server", "The server did not return a stock entry.")
+    app.create("Stock Entry", draft)
+}
 
 @Composable
 private fun RowScope.JobActions(app: App, m: FormModel) {
@@ -240,24 +269,17 @@ private fun RowScope.JobActions(app: App, m: FormModel) {
     var people by remember(m.name) { mutableStateOf(d.rows("employee").map { it.str("employee") }.filter { it.isNotBlank() }) }
     LaunchedEffect(people) { try { app.learn(people) } catch (_: ErpError) { /* The number stays. */ } }
 
-    fun log(args: JSONObject, said: String) = app.run(m.scope) {
-        // The server closes every running log at once. Someone else's change must be seen first.
-        val now = app.get("frappe.client.get_value", obj("doctype" to "Job Card", "filters" to obj("name" to m.name).toString(), "fieldname" to "modified")).optJSONObject("message")?.str("modified")
-        if (now != d.str("modified")) { m.load(); throw ErpError("conflict", "Someone else just changed this job. Look again before you continue.") }
-        args.put("job_card_id", m.name).put(if (args.has("employees")) "start_time" else "complete_time", app.now)
-        subStep(m, s).let { if (it.isNotBlank()) args.put("sub_operation", it) }
-        m.serverMethod(said, JOB + "make_time_log", obj("kwargs" to args.toString()))
-    }
+    fun log(args: JSONObject, said: String) = m.timeLog(args, said)
     val side = Modifier.weight(1f)
     when {
         s.open.isNotEmpty() -> {
             Btn("Pause", side, Look.Plain, "pause", busy = m.busy) { log(obj("completed_qty" to 0), "Paused. Time saved.") }
             Btn("Record output", Modifier.weight(1.4f), busy = m.busy) { sheet = "qty" }
         }
-        s.paused -> Btn("Resume", side, icon = "play", busy = m.busy) { m.serverMethod("Running again", "run_doc_method", obj("dt" to "Job Card", "dn" to m.name, "method" to "resume_job", "args" to "{}")) }
+        s.paused -> Btn("Resume", side, icon = "play", busy = m.busy) { m.resumeJob() }
         else -> Btn(if (s.logs.isEmpty()) "Start" else "Start again", side, icon = "play", busy = m.busy) { sheet = "start" }
     }
-    if (sheet == "qty") AmountSheet("Record output", "How many good pieces since this run started?", 0.0, "", "Save and stop timer", { sheet = "" }, s.finished, s.left.takeIf { s.target > 0 }) { log(obj("completed_qty" to it), "Output saved") }
+    if (sheet == "qty") AmountSheet("Record output", "How many good pieces since this run started?", 0.0, app.unitOf(d.str("production_item")), "Save and stop timer", { sheet = "" }, s.finished, s.left.takeIf { s.target > 0 }) { log(obj("completed_qty" to it), "Output saved") }
     if (sheet == "start") Sheet("Who is working on this?", { sheet = "" }, footer = {
         Row(Modifier.padding(gutter, 10.dp)) { Btn("Start", Modifier.fillMaxWidth(), icon = "play") { sheet = ""; log(obj("employees" to JSONArray(people.map { obj("employee" to it) })), "Started") } }
     }) {
@@ -270,17 +292,29 @@ private fun RowScope.JobActions(app: App, m: FormModel) {
     if (sheet == "person") LinkSheet(app, "Employee", "Add person", onClose = { sheet = "start" }) { v, name -> app.people[v] = name; people = (people + v).distinct() }
 }
 
+private val inspections = mapOf("Purchase Receipt" to "Incoming", "Purchase Invoice" to "Incoming", "Subcontracting Receipt" to "Incoming", "Delivery Note" to "Outgoing", "Sales Invoice" to "Outgoing", "Stock Entry" to "In Process")
+
 @Composable
 private fun InspectPanel(app: App, m: FormModel, modifier: Modifier) {
-    val receipt = m.dt == "Purchase Receipt"
-    val lines = m.doc.rows("items").filter { (receipt || it.flag("is_finished_item")) && it.str("quality_inspection").isBlank() }
-    if (m.stage == 2 || lines.isEmpty() || !app.writable || !app.can("create", "Quality Inspection")) return
+    val type = inspections[m.dt] ?: return
+    val moves = m.dt !in setOf("Sales Invoice", "Purchase Invoice") || m.doc.flag("update_stock")
+    val all = m.doc.rows("items").filter { (m.dt != "Stock Entry" || it.flag("is_finished_item")) && it.str("quality_inspection").isBlank() }
+    if (m.fresh || m.stage == 2 || !moves || all.isEmpty() || !app.writable || !app.can("create", "Quality Inspection")) return
+    // ERPNext refuses an inspection of an item that is not marked for it.
+    var wanted by remember { mutableStateOf(emptySet<String>()) }
+    LaunchedEffect(m.version) {
+        val asked = JSONArray(all.map { obj("item_code" to it.str("item_code")) })
+        wanted = try { app.get("erpnext.controllers.stock_controller.check_item_quality_inspection", obj("doctype" to m.dt, "docstatus" to m.stage, "items" to asked.toString())).rows("message").map { it.str("item_code") }.toSet() }
+            catch (e: ErpError) { if (e.kind == "offline") emptySet() else all.map { it.str("item_code") }.toSet() }
+    }
+    val lines = all.filter { it.str("item_code") in wanted }
+    if (lines.isEmpty()) return
     var open by remember { mutableStateOf(false) }
     Row(modifier.padding(bottom = 8.dp)) { Btn("Inspect quality", Modifier.weight(1f), Look.Plain, "badge-check") { open = true } }
     if (open) OptionSheet("Inspect which item?", lines.map { l ->
         Option(l.str("item_name").ifBlank { l.str("item_code") }, "package", listOf(l.str("item_code"), l.str("batch_no")).filter { it.isNotBlank() }.joinToString("  ·  ")) {
             val start = obj("reference_type" to m.dt, "reference_name" to m.name, "item_code" to l.str("item_code"), "company" to m.doc.str("company"), "inspected_by" to app.user,
-                "report_date" to app.today, "inspection_type" to if (receipt) "Incoming" else "In Process", "child_row_reference" to l.str("name"))
+                "report_date" to app.today, "inspection_type" to type, "child_row_reference" to l.str("name"))
             for (k in listOf("batch_no", "item_name", "quality_inspection_template", "bom_no")) if (l.str(k).isNotBlank()) start.put(k, l.str(k))
             app.create("Quality Inspection", start)
         }
@@ -369,7 +403,7 @@ private fun Balances(app: App, entry: Entry, item: String, title: String) {
     Column {
         if (title.isBlank()) Heading("Stock")
         when {
-            rows == null && load.error != null -> Failure(load.error!!) { load.reload() }
+            rows == null && load.error != null -> Failure(load.error) { load.reload() }
             rows == null -> Skeleton(3)
             else -> {
                 val held = rows.filter { it.num("actual_qty") != 0.0 || it.num("projected_qty") != 0.0 }
@@ -403,10 +437,23 @@ private fun StockScreen(app: App, entry: Entry) {
     var item by rememberSaveable { mutableStateOf(app.stockItem.also { app.stockItem = "" }) }
     var title by rememberSaveable { mutableStateOf("") }
     var pick by remember { mutableStateOf(false) }
+    // Search results and links from other screens often carry only the code.
+    LaunchedEffect(item) {
+        if (item.isNotBlank() && title.isBlank() || title == item) try {
+            val asked = item
+            val name = app.settled("frappe.client.get_value", obj("doctype" to "Item", "filters" to obj("name" to asked).toString(), "fieldname" to "item_name")).optJSONObject("message")?.str("item_name").orEmpty()
+            if (asked == item && name.isNotBlank()) title = name
+        } catch (_: ErpError) { /* The code is enough. */ }
+    }
     Page(app, "Stock check") { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = gutter), Arrangement.spacedBy(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { PickField("", title.ifBlank { item }, "Which item?", "search", onClear = { item = ""; title = "" }) { pick = true } }
+                Row(Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(15.dp)).background(erp.card).clickable(onClickLabel = "Choose an item", role = Role.Button) { pick = true }.padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ErpIcon("search", erp.faint, 20.dp)
+                    val shown = title.ifBlank { item }
+                    Txt(shown.ifBlank { "Which item?" }, Type.body, if (shown.isBlank()) erp.faint else erp.ink, Modifier.weight(1f).padding(horizontal = 10.dp), 1)
+                    if (item.isNotBlank()) IconBtn("x", "Clear", erp.faint) { item = ""; title = "" }
+                }
                 IconBtn("scan-barcode", "Scan an item") { app.media.scan { raw -> app.run(entry.scope) { app.lookUp(raw)?.let { if (it.str("item_code").isBlank()) app.say("That is a warehouse. Scan an item.") else { item = it.str("item_code"); title = it.str("item_name") } } } } }
             }
             if (item.isBlank()) Empty("package-search", "Look up what is in stock", "Choose or scan an item to see each warehouse.")
@@ -441,7 +488,7 @@ private fun ApprovalsScreen(app: App, entry: Entry) {
         PullToRefreshBox(load.busy && list != null, { load.reload() }, Modifier.fillMaxSize().padding(pad)) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(gutter, 4.dp, gutter, 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 when {
-                    list == null && load.error != null -> item { Failure(load.error!!) { load.reload() } }
+                    list == null && load.error != null -> item { Failure(load.error) { load.reload() } }
                     list == null -> item { Skeleton(5) }
                     list.isEmpty() -> item { Empty("circle-check", "Nothing waiting for you", "Draft orders and workflow requests show here.") }
                     else -> list.groupBy { it.dt }.forEach { (dt, rows) -> item(dt) {
@@ -480,7 +527,7 @@ private fun PeopleScreen(app: App, entry: Entry) {
             if (app.can("read", "Employee Checkin")) Card(pad = 18.dp) {
                 Txt(me.data?.str("employee_name").orEmpty(), Type.small, erp.faint)
                 Txt(if (last.isNullOrEmpty()) "Not checked in yet" else if (inside) "You are checked in" else "You are checked out", Type.title)
-                last?.firstOrNull()?.let { Txt((if (inside) "Since " else "At ") + it.str("time").substring(11, 16) + ", " + app.ago(it.str("time")).let { a -> if (a.last() in "mhd") "$a ago" else a }, Type.small, erp.faint) }
+                last?.firstOrNull()?.let { Txt((if (inside) "Since " else "At ") + it.str("time").drop(11).take(5) + ", " + app.agoWords(it.str("time")), Type.small, erp.faint) }
                 if (app.writable && app.can("create", "Employee Checkin")) {
                     Btn(if (inside) "Check out" else "Check in", Modifier.fillMaxWidth().padding(top = 14.dp), icon = if (inside) "log-out" else "log-in", busy = busy) { check(if (inside) "OUT" else "IN") }
                     Txt("Your location is saved with it.", Type.small, erp.faint, Modifier.padding(top = 6.dp))
@@ -506,14 +553,15 @@ private fun PeopleScreen(app: App, entry: Entry) {
 @Composable
 private fun LeadsScreen(app: App, entry: Entry) {
     val kinds = listOf("CRM Lead" to "Leads", "CRM Deal" to "Deals", "Lead" to "ERPNext leads", "Opportunity" to "Opportunities").filter { app.can("read", it.first) }
-    var kind by rememberSaveable { mutableStateOf(kinds.first().first) }
+    var kind by rememberSaveable { mutableStateOf(kinds.firstOrNull()?.first.orEmpty()) }
+    if (kinds.isEmpty()) return Page(app, "Leads and deals") { pad -> Box(Modifier.padding(pad)) { Empty("lock", "Not part of your account", "Your ERP administrator can give you access to leads.") } }
     Page(app, "Leads and deals", actions = { IconBtn("list", "Full list") { app.openList(kind) } }) { pad ->
         val model = entry.model("leads/$kind") { ListModel(app, entry.scope, kind, JSONArray()) }
         Column(Modifier.fillMaxSize().padding(pad)) {
             LazyRow(contentPadding = PaddingValues(horizontal = gutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) { items(kinds) { (dt, label) -> Choice(label, dt == kind) { kind = dt } } }
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(gutter, 6.dp, gutter, 24.dp)) {
                 when {
-                    model.rows.isEmpty() && model.error != null -> item { Failure(model.error!!) { model.reload() } }
+                    model.rows.isEmpty() && model.error != null -> item { Failure(model.error) { model.reload() } }
                     model.rows.isEmpty() && model.busy -> item { Skeleton(6) }
                     model.rows.isEmpty() -> item { Empty("handshake", "None yet", if (app.writable) "New ones will show here." else "") }
                     else -> item { Card { model.rows.forEachIndexed { i, r -> if (i > 0) Divider(); Box(Modifier.clickable { app.openDoc(kind, r.name) }) { RecordRow(r) } } } }

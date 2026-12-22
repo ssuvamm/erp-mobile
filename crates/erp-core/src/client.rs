@@ -177,6 +177,12 @@ async fn desk(site: &str, session: &mut Session) -> Result<Value> {
     Ok(json!(Boot::from_value(&raw)?))
 }
 
+fn is_page(bytes: &[u8]) -> bool {
+    let head = String::from_utf8_lossy(&bytes[..bytes.len().min(64)]).to_ascii_lowercase();
+    let head = head.trim_start();
+    head.starts_with("<!doctype html") || head.starts_with("<html")
+}
+
 fn endpoint(site: &str, path: &str, download: bool) -> Result<Url> {
     let bad = || invalid("Use a path on this ERP site.");
     if !(path.starts_with("/api/")
@@ -299,6 +305,16 @@ pub async fn dispatch(input: &Value) -> Result<Value> {
             session.refresh().await?;
             let bytes = authenticated(&mut session, request, write).await?;
             if op == "download" {
+                // Frappe answers "nothing to export" and the like with a page. It must not end up in a file.
+                let api = input["path"]
+                    .as_str()
+                    .is_some_and(|p| p.starts_with("/api/"));
+                if api && is_page(&bytes) {
+                    return Err(ApiError::new(
+                        ErrorKind::NotFound,
+                        "The server had nothing to put in that file.",
+                    ));
+                }
                 Value::String(STANDARD.encode(bytes))
             } else {
                 json_body(&bytes)?

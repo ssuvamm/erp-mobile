@@ -14,7 +14,8 @@ use jni::{
     sys::jstring,
 };
 use serde_json::{Value, json};
-use std::sync::OnceLock;
+use std::collections::VecDeque;
+use std::sync::{Arc, Mutex, OnceLock};
 
 fn invalid(s: &str) -> ApiError {
     ApiError::new(ErrorKind::Validation, s)
@@ -50,9 +51,46 @@ fn docs(v: &Value) -> impl Iterator<Item = &Doc> {
         .flatten()
         .filter_map(Value::as_object)
 }
+/// Parsed definitions by the reference the `meta` operation hands out. A form asks for its rules on
+/// every change, and sending and parsing a few hundred fields each time is what makes typing lag.
+static BUNDLES: Mutex<VecDeque<(String, Arc<MetaBundle>)>> = Mutex::new(VecDeque::new());
+
+fn keep(bundle: MetaBundle) -> String {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    let id = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let key = format!("{}#{id}", bundle.meta.name);
+    let mut kept = BUNDLES.lock().unwrap_or_else(|e| e.into_inner());
+    kept.push_back((key.clone(), Arc::new(bundle)));
+    if kept.len() > 80 {
+        kept.pop_front();
+    }
+    key
+}
+
+/// The definition an operation is about: by reference, or in full. The app sends it in full when the
+/// reference is no longer known.
+fn bundle(i: &Value) -> Result<Arc<MetaBundle>> {
+    if let Some(key) = i["meta_ref"].as_str() {
+        let kept = BUNDLES.lock().unwrap_or_else(|e| e.into_inner());
+        return kept
+            .iter()
+            .find(|(k, _)| k == key)
+            .map(|(_, b)| b.clone())
+            .ok_or_else(|| ApiError::new(ErrorKind::NotFound, "Unknown definition."));
+    }
+    let v = &i["meta"];
+    let bundle = if v.get("meta").is_some() {
+        serde_json::from_value(v.clone())
+    } else {
+        serde_json::from_value(json!({"meta": v, "children": []}))
+    };
+    bundle
+        .map(Arc::new)
+        .map_err(|e| ApiError::parse("field definitions", e))
+}
+
 fn form_data(i: &Value) -> Result<Value> {
-    let bundle: MetaBundle =
-        serde_json::from_value(i["meta"].clone()).map_err(|e| ApiError::parse("metadata", e))?;
+    let bundle = bundle(i)?;
     let boot: Boot =
         serde_json::from_value(i["boot"].clone()).map_err(|e| ApiError::parse("profile", e))?;
     let now = i["now"].as_str().unwrap_or_default();
@@ -62,7 +100,13 @@ fn form_data(i: &Value) -> Result<Value> {
         rights: Rights::from_value(&i["rights"]),
         today: now.get(..10).unwrap_or_default(),
     };
-    let d = i["doc"].as_object().cloned().unwrap_or_default();
+    // As text, the document cannot change while it is being read.
+    let d = match i["doc"].as_str() {
+        Some(text) => {
+            serde_json::from_str(text).map_err(|e| ApiError::parse("this document", e))?
+        }
+        None => i["doc"].as_object().cloned().unwrap_or_default(),
+    };
     let doc = match i["mode"].as_str().unwrap_or_default() {
         "new" => {
             let mut doc = form::new_doc(&bundle.meta, &boot, now, "new-mobile");
@@ -117,7 +161,8 @@ fn run(i: &Value) -> Result<Value> {
     let data = match s("op") {
         "normalize" => {
             let site = route::normalize_site(s("value")).map_err(invalid)?;
-            if !site.starts_with("https://") {
+            // Plain HTTP exists only for a test server on the device itself, which nobody else can reach.
+            if !site.starts_with("https://") && !route::is_loopback(&site) {
                 return Err(invalid("Use a secure HTTPS site."));
             }
             json!({"site":site})
@@ -147,14 +192,18 @@ fn run(i: &Value) -> Result<Value> {
             {
                 return Err(invalid("Wrong document type."));
             }
-            json!(bundle)
+            let mut data = json!(bundle);
+            let key = keep(bundle);
+            data["meta"]["__ref"] = json!(key);
+            data
         }
         "form" => form_data(i)?,
         "rows" => {
-            let m: meta::Meta = serde_json::from_value(i["meta"].clone())
-                .map_err(|e| ApiError::parse("field definitions", e))?;
+            let bundle = bundle(i)?;
             let formats = formats(i);
-            docs(&i["docs"]).map(|d| cells(&m, d, &formats)).collect()
+            docs(&i["docs"])
+                .map(|d| cells(&bundle.meta, d, &formats))
+                .collect()
         }
         "report" => {
             let table = report::Table::from_response(&i["response"]);
@@ -185,8 +234,8 @@ fn run(i: &Value) -> Result<Value> {
             json!({"fields":report::parse_filters(s("script"),report::Now{today:s("today"),defaults:i["defaults"].as_object().unwrap_or(&Doc::new())})})
         }
         "list" => {
-            let m: meta::Meta = serde_json::from_value(i["meta"].clone())
-                .map_err(|e| ApiError::parse("field definitions", e))?;
+            let bundle = bundle(i)?;
+            let m = &bundle.meta;
             let (mut sort_field, mut sort_dir) = m.default_sort();
             if ["name", "modified", "creation"].contains(&s("sort"))
                 || m.field(s("sort")).is_some_and(|f| f.is_column())
@@ -304,5 +353,29 @@ mod tests {
             }
             assert!(run(&json!({"op":"list","meta":bundle["meta"]})).unwrap()["data"]["params"]["fields"].is_string());
         }
+    }
+
+    #[test]
+    fn a_definition_is_sent_once_and_the_document_as_text() {
+        let raw = include_str!("../../erp-core/tests/fixtures/sales_invoice.json");
+        let bundle = run(&json!({"op":"meta","doctype":"Sales Invoice","response":serde_json::from_str::<Value>(raw).unwrap()}))
+            .unwrap()["data"]
+            .take();
+        let key = &bundle["meta"]["__ref"];
+        assert!(key.as_str().unwrap().starts_with("Sales Invoice#"));
+        let doc =
+            json!({"doctype":"Sales Invoice","customer":"C-1","items":[{"item_code":"A","qty":2}]});
+        let ask = |mut args: Value| {
+            args["op"] = json!("form");
+            args["rights"] = json!({"write":true});
+            args["boot"] = json!({});
+            run(&args).map(|mut r| r["data"].take())
+        };
+        let full = ask(json!({"meta":bundle,"doc":doc})).unwrap();
+        let short = ask(json!({"meta_ref":key,"doc":doc.to_string()})).unwrap();
+        assert_eq!(full, short);
+        // The app answers this by sending the definition in full.
+        let gone = ask(json!({"meta_ref":"Sales Invoice#0","doc":doc})).unwrap_err();
+        assert_eq!(gone.kind, ErrorKind::NotFound);
     }
 }

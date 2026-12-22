@@ -188,6 +188,14 @@ impl SetupLink {
     }
 }
 
+/// Whether a normalized address is a server on this very device.
+pub fn is_loopback(site: &str) -> bool {
+    url::Url::parse(site)
+        .ok()
+        .and_then(|u| u.host_str().map(|h| matches!(h, "localhost" | "127.0.0.1")))
+        .unwrap_or(false)
+}
+
 /// `erp.example.com/desk` -> `https://erp.example.com`. Plain HTTP is refused, except for this
 /// device itself, which only developers use.
 pub fn normalize_site(input: &str) -> Result<String, &'static str> {

@@ -19,9 +19,12 @@ class BridgeTest {
             a.seal(key,sample)
             assertFalse(a.prefs.getString(key,"")!!.contains("synthetic"))
             assertEquals("synthetic session",a.read(key)?.getString("value"))
-            assertFalse(a.writable)
+            // This debug copy may only ever write to a server at the phone's own address.
+            assertEquals(Account.throwaway(a.site),a.mayWrite)
+            for(real in listOf("https://erp.example.com","https://127.0.0.1","http://127.0.0.1.example.com","http://localhost.example.com","http://192.168.0.2:8099",""))assertFalse(real,Account.throwaway(real))
+            assertTrue(Account.throwaway("http://127.0.0.1:8099"))
             for(op in listOf("upload","save","sync","request")){
-                val result=Native.invoke(op,obj("method" to "POST","writable" to a.writable))
+                val result=Native.invoke(op,obj("method" to "POST","writable" to false))
                 assertEquals("read_only",result.getJSONObject("error").getString("kind"))
             }
         } finally {a.prefs.edit().remove(key).commit()}

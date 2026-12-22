@@ -26,7 +26,9 @@ impl Store {
         }
         let db = Connection::open(path).map_err(ApiError::storage)?;
         db.execute_batch(
-            "PRAGMA secure_delete = ON;
+            "PRAGMA journal_mode = WAL;
+             PRAGMA synchronous = NORMAL;
+             PRAGMA secure_delete = ON;
              CREATE TABLE IF NOT EXISTS responses(
                 account TEXT NOT NULL, kind TEXT NOT NULL, key TEXT NOT NULL,
                 body TEXT NOT NULL, UNIQUE(account,kind,key)
@@ -112,6 +114,8 @@ fn cache_key(input: &Value) -> Option<(&'static str, String)> {
         GET_DOC | "/api/method/frappe.client.get" => "doc",
         "/api/method/frappe.desk.form.load.getdoctype" => "meta",
         "/api/method/frappe.desk.desktop.get_desktop_page" => "workspace",
+        // Choosing a customer or an item for a draft has to work without a connection too.
+        "/api/method/frappe.desk.search.search_link" => "search",
         "/api/method/frappe.desk.reportview.get"
         | "/api/method/frappe.desk.reportview.get_list"
         | "/api/method/frappe.client.get_list" => "page",
@@ -181,6 +185,7 @@ async fn dispatch_with(
     }
     match op {
         "queue" => queue::list(Store::open(input)?),
+        "queued" => queue::read(Store::open(input)?, &input["id"]),
         "discard" => queue::discard(Store::open(input)?, &input["id"]),
         "clear" => Store::open(input)?.clear(),
         "sync" => queue::sync(Store::open(input)?, input, send).await,
@@ -416,6 +421,10 @@ mod tests {
         assert_eq!(queue["items"][0]["status"], "conflict");
         assert_eq!(queue["items"][1]["status"], "uncertain");
         input["id"] = queue["items"][0]["id"].clone();
+        assert_eq!(
+            local(&input, "queued").await["name"],
+            queue["items"][0]["name"]
+        );
         assert_eq!(local(&input, "discard").await, true);
         assert_eq!(
             local(&input, "queue").await["items"]

@@ -47,10 +47,10 @@ pub fn strip_html(s: &str) -> String {
                         let at = rest.to_ascii_lowercase().find(&close);
                         rest = at.map_or("", |i| &rest[i..]);
                     }
-                    "br" | "p" | "div" | "li" | "tr" | "h1" | "h2" | "h3" | "h4" | "ul" | "ol" => {
-                        if !out.is_empty() && !out.ends_with('\n') {
-                            out.push('\n');
-                        }
+                    "br" | "p" | "div" | "li" | "tr" | "h1" | "h2" | "h3" | "h4" | "ul" | "ol"
+                        if !out.is_empty() && !out.ends_with('\n') =>
+                    {
+                        out.push('\n');
                     }
                     _ => {}
                 }

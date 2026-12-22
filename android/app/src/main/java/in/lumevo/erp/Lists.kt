@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -68,7 +69,7 @@ class ListModel(private val app: App, private val scope: CoroutineScope, val dt:
                 // The saved page is worth showing only for the list as it opens.
                 if (rows.isEmpty() && query.isBlank()) try { show(true) } catch (_: ErpError) { /* First visit. */ }
                 show(false)
-            } catch (e: ErpError) { error = e }
+            } catch (e: CancellationException) { throw e } catch (e: Exception) { error = e.readable() }
             busy = false
         }
     }
@@ -116,6 +117,12 @@ class ListModel(private val app: App, private val scope: CoroutineScope, val dt:
         filters = filters.filterNot { it.optString(0) == field } + if (value == null) emptyList() else listOf(JSONArray().put(field).put(op).put(value))
         reload()
     }
+    fun keepFilters(name: String, done: (Boolean) -> Unit) = app.run(scope, done) {
+        val list = JSONArray(filters.map { JSONArray().put(dt).put(it.opt(0)).put(it.opt(1)).put(it.opt(2)).put(false) })
+        app.post("frappe.client.insert", obj("doc" to obj("doctype" to "List Filter", "reference_doctype" to dt, "filter_name" to name, "for_user" to app.user, "filters" to list.toString()).toString()))
+        app.say("Filters saved as $name")
+    }
+
     fun value(field: String) = filters.firstOrNull { it.optString(0) == field }
     fun order(field: String, direction: String) { sort = field; dir = direction; reload() }
 
@@ -181,7 +188,7 @@ fun ListScreen(app: App, entry: Entry, dt: String, initial: JSONArray) {
                         }
                         if (model.busy) item("more") { Box(Modifier.fillMaxWidth().padding(16.dp), Alignment.Center) { CircularProgressIndicator(Modifier.size(22.dp), erp.faint, 2.dp) } }
                     }
-                    model.error != null -> Failure(model.error!!) { model.reload() }
+                    model.error != null -> Failure(model.error) { model.reload() }
                     model.busy -> Skeleton(9, Modifier.padding(gutter, 4.dp))
                     model.filters.isNotEmpty() || model.query.isNotBlank() -> Empty("search-x", "Nothing matches", "Try fewer filters or another word.", "Clear all") { model.query = ""; model.filters = emptyList(); model.reload() }
                     else -> Empty("inbox", "No ${plural(dt).lowercase()} yet", if (app.writable && app.can("create", dt)) "Tap + above to add the first one." else "")
@@ -261,7 +268,7 @@ private fun QuickFilters(model: ListModel, open: (String) -> Unit) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             val total = model.total
             Txt(if (total.isBlank()) " " else total + if (total == "1") " record" else " records", Type.small, erp.faint, Modifier.weight(1f), 1)
-            TextAction(if (roomy) "Order" else sortTitle(meta, model.sort), if (model.dir == "asc") "arrow-up" else "arrow-down", "Change the order") { open("sort") }
+            TextAction(sortTitle(meta, model.sort).let { if (roomy) it.removePrefix("Recently ").replaceFirstChar { c -> c.uppercase() } else it }, if (model.dir == "asc") "arrow-up" else "arrow-down", "Change the order") { open("sort") }
             val used = model.filters.count { it.optString(0) !in listOf("status", "docstatus") }
             TextAction(if (used > 0) "Filter ($used)" else "Filter", "list-filter", "Filters") { open("filters") }
         }
@@ -269,7 +276,7 @@ private fun QuickFilters(model: ListModel, open: (String) -> Unit) {
 }
 
 @Composable
-private fun TextAction(text: String, icon: String, label: String, onClick: () -> Unit) {
+fun TextAction(text: String, icon: String, label: String, onClick: () -> Unit) {
     Row(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = label, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(horizontal = 10.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         ErpIcon(icon, erp.accent, 17.dp)
         Txt(text, Type.smallStrong, erp.accent, lines = 1)
@@ -305,6 +312,7 @@ private fun FilterSheet(app: App, entry: Entry, model: ListModel, onClose: () ->
     val meta = model.meta ?: return
     var picking by remember { mutableStateOf<JSONObject?>(null) }
     var showAll by remember { mutableStateOf(false) }
+    var naming by remember { mutableStateOf(false) }
     val saved = entry.model("savedFilters") {
         Load(entry.scope) { s -> app.rows("List Filter", listOf("filter_name", "filters"), where("reference_doctype" to model.dt), limit = 50, saved = s) }
     }
@@ -340,8 +348,10 @@ private fun FilterSheet(app: App, entry: Entry, model: ListModel, onClose: () ->
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             for (f in fields) FilterField(app, model, f) { picking = f }
             if (!showAll) Btn("More fields", Modifier.fillMaxWidth(), Look.Quiet, "plus") { showAll = true }
+            if (model.filters.isNotEmpty() && app.writable) Btn("Save these filters", Modifier.fillMaxWidth(), Look.Quiet, "bookmark-plus") { naming = true }
         }
     }
+    if (naming) SaveFilterSheet(model, { naming = false }) { saved.reload() }
     picking?.let { f -> LinkSheet(app, f.str("options"), f.label(), onClose = { picking = null }) { value, _ -> model.set(f.str("fieldname"), "=", value) } }
 }
 

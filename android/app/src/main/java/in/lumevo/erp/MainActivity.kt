@@ -38,8 +38,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         Icons.load(applicationContext)
         app = App(this)
+        Trouble.tell = app::say
         app.scope.launch(Dispatchers.Default) { Icons.preload() }
-        app.start()
+        val crashed = Crash.watch(this)
+        app.start(savedInstanceState != null, crashed)
         setContent { ErpTheme { Root(app) } }
         handle(intent)
         checkUpdates()
@@ -66,6 +68,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onResume() { super.onResume(); watch() }
+    override fun onStop() { app.keep(); super.onStop() }
     override fun onPause() { watcher?.cancel(); super.onPause() }
 
     /** Keep the unread count current while the app is on screen. */
@@ -75,7 +78,7 @@ class MainActivity : ComponentActivity() {
         val account = app.account
         watcher = app.scope.launch {
             while (isActive) {
-                if (!app.demo) withContext(Dispatchers.IO) { account.unread() }?.let { app.unread = it.length() }
+                if (!app.demo) withContext(Dispatchers.IO) { account.unread() }?.let { app.unread = it.length(); if (app.offline) app.refreshBoot() }
                 val news = withContext(Dispatchers.IO) { Native.invoke("realtime", obj("site" to account.site, "session" to account.read("session"))) }
                 // Without a live connection, look again every minute.
                 delay(if (news.has("error")) 60_000 else 500)

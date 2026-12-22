@@ -63,6 +63,7 @@ class ReportModel(private val app: App, private val scope: CoroutineScope, val n
     var builder: String? = null
         private set
     private var settings = JSONObject()
+    private var types = emptyMap<String, String>()
     private var ready = false
     private var job: Job? = null
 
@@ -89,7 +90,7 @@ class ReportModel(private val app: App, private val scope: CoroutineScope, val n
             try {
                 if (!ready) prepare()
                 if (missing.isEmpty()) { if (builder != null) build() else query() }
-            } catch (e: ErpError) { error = e }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { error = e.readable() }
             busy = false
         }
     }
@@ -101,18 +102,37 @@ class ReportModel(private val app: App, private val scope: CoroutineScope, val n
         else {
             val source = app.get("frappe.desk.query_report.get_script", obj("report_name" to name)).optJSONObject("message") ?: JSONObject()
             val scripted = app.rust("filters", obj("script" to source.str("script"), "today" to app.today, "defaults" to app.defaults)).rows("fields")
-            fields = (source.rows("filters") + scripted).filter { it.str("fieldname").isNotBlank() && !it.flag("hidden") && it.str("fieldtype") !in setOf("Section Break", "Column Break", "Tab Break", "Fold", "Button", "HTML", "Heading") }.distinctBy { it.str("fieldname") }
+            val all = (source.rows("filters") + scripted).filter { it.str("fieldname").isNotBlank() && it.str("fieldtype") !in setOf("Section Break", "Column Break", "Tab Break", "Fold", "Button", "HTML", "Heading") }.distinctBy { it.str("fieldname") }
+            types = all.associate { it.str("fieldname") to it.str("fieldtype") }
+            fields = all.filter { !it.flag("hidden") }
             val start = settings.optJSONObject("filters")?.copy() ?: JSONObject()
-            fields.forEach { f -> val v = f.str("default"); if (start.str(f.str("fieldname")).isBlank() && v.isNotBlank()) start.put(f.str("fieldname"), v) }
+            // Hidden filters have no control, but the report still counts on their defaults.
+            all.forEach { f -> val v = f.str("default"); if (start.str(f.str("fieldname")).isBlank() && v.isNotBlank()) start.put(f.str("fieldname"), v) }
             values.keys().forEach { start.put(it, values.opt(it)) }
             values = start
         }
         ready = true
     }
 
+    /** Filters as the desk sends them: ticks and numbers as numbers, and nothing for what is empty or off. The text "0" would count as on. */
+    private fun sent(): JSONObject {
+        val out = JSONObject()
+        for (key in values.keys()) {
+            val v = values.opt(key)
+            val typed = when (types[key]) {
+                "Check" -> if (values.flag(key)) 1 else null
+                "Int" -> values.num(key).toLong().takeIf { it != 0L }
+                "Float", "Currency", "Percent" -> values.num(key).takeIf { it != 0.0 }
+                else -> v.takeIf { it != JSONObject.NULL && it != "" && !(it is JSONArray && it.length() == 0) }
+            }
+            if (typed != null) out.put(key, typed)
+        }
+        return out
+    }
+
     private suspend fun query() {
         val links = fields.filter { it.str("fieldtype") == "Link" && it.str("options").isNotBlank() }.map { obj("fieldname" to it.str("fieldname"), "fieldtype" to "Link", "options" to it.str("options")) }
-        val args = obj("report_name" to name, "filters" to values.toString(), "are_default_filters" to 0)
+        val args = obj("report_name" to name, "filters" to sent().toString(), "are_default_filters" to 0)
         if (links.isNotEmpty()) args.put("js_filters", JSONArray(links).toString())
         var result = app.get(RUN, args).optJSONObject("message") ?: JSONObject()
         // Heavy reports are normally prepared in the background. With no copy ready, run it now.
@@ -151,7 +171,10 @@ class ReportModel(private val app: App, private val scope: CoroutineScope, val n
         message = table.str("message")
         totals = table.flag("has_total_row")
         ran = true
-        by = -1
+        // Many reports arrive sorted by what matters. Saying so beats showing no order at all.
+        val body = raw.take(text.size - if (totals) 1 else 0)
+        by = if (!sortable || body.size < 2) -1 else columns.indices.lastOrNull { c -> rightAligned(columns[c]) && body.map { it.num(columns[c].str("fieldname")) }.let { v -> v.first() > v.last() && v.zipWithNext().all { (a, b) -> a >= b } } } ?: -1
+        down = true
         arrange()
     }
 
@@ -187,9 +210,23 @@ class ReportModel(private val app: App, private val scope: CoroutineScope, val n
     /** What a column adds up to, when the report itself says so. */
     fun total(label: String): Double? = if (!totals) null else columns.firstOrNull { it.label() == label }?.let { raw.lastOrNull()?.num(it.str("fieldname")) }
 
-    fun export(format: String) {
-        val file = name.replace(Regex("[^\\p{L}\\p{N} _.-]"), "_").take(70) + if (format == "CSV") ".csv" else ".xlsx"
-        app.media.download("/api/method/frappe.desk.query_report.export_query", obj("report_name" to name, "filters" to values.toString(), "file_format_type" to format), file)
+    fun export(format: String) = app.run(scope) {
+        val file = name.replace(Regex("[^\\p{L}\\p{N} _.-]"), "_").take(70)
+        app.say("Getting $file…")
+        val sheet = if (builder != null) null else try {
+            app.media.fetch("/api/method/frappe.desk.query_report.export_query", obj("report_name" to name, "filters" to sent().toString(), "file_format_type" to format))
+        } catch (e: ErpError) { if (e.kind != "not_found") throw e else null }
+        // The server has no file for reports it prepares in the background, or for saved lists. What is on screen is complete, so it becomes the file.
+        if (sheet != null) app.media.offer(file + if (format == "CSV") ".csv" else ".xlsx", sheet) else app.media.offer("$file.csv", csv().toByteArray())
+    }
+
+    /** What is shown, in the order it is shown. */
+    fun csv(): String {
+        fun cell(v: String) = if (v.any { it in ",\"\n\r" }) "\"" + v.replace("\"", "\"\"") + "\"" else v
+        val rows = rowOrder.mapNotNull { raw.getOrNull(it) } + listOfNotNull(raw.lastOrNull().takeIf { totals })
+        val head = columns.joinToString(",") { cell(it.label()) }
+        // The mark at the start tells spreadsheets that this is UTF-8.
+        return "\uFEFF" + (listOf(head) + rows.map { r -> columns.joinToString(",") { cell(plain(r.str(it.str("fieldname")))) } }).joinToString("\r\n")
     }
 }
 
@@ -207,7 +244,7 @@ fun ReportScreen(app: App, entry: Entry, name: String, preset: JSONObject) {
         IconBtn("ellipsis-vertical", "More") { sheet = "more" }
     }, bottom = { if (m.totals && m.text.isNotEmpty() && m.error == null) TotalRow(m, across, sizes) }) { pad ->
         when {
-            m.error != null -> Box(Modifier.padding(pad)) { Failure(m.error!!) { m.run() } }
+            m.error != null -> Box(Modifier.padding(pad)) { Failure(m.error) { m.run() } }
             m.busy && m.text.isEmpty() -> Skeleton(9, Modifier.padding(pad).padding(gutter, 4.dp))
             else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = pad) {
                 item("filters") { FilterChips(m) { sheet = "filters" } }
@@ -237,7 +274,7 @@ fun ReportScreen(app: App, entry: Entry, name: String, preset: JSONObject) {
         "more" -> OptionSheet(name, listOfNotNull(
             Option("Refresh", "refresh-cw") { m.run() },
             if (m.builder == null) Option("Export to Excel", "sheet") { m.export("Excel") } else null,
-            if (m.builder == null) Option("Export to CSV", "file-down") { m.export("CSV") } else null,
+            Option("Export to CSV", "file-down") { m.export("CSV") },
             Option("Open in browser", "external-link") { app.desk("/desk/query-report/" + enc(name)) }
         )) { sheet = "" }
     }
@@ -250,7 +287,7 @@ private fun FilterChips(m: ReportModel, onClick: () -> Unit) {
     LazyRow(contentPadding = PaddingValues(horizontal = gutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(set) { f ->
             val v = m.shown(f)
-            Choice(if (f.str("fieldtype") == "Check") f.label() else "${f.label()}: ${v.take(24)}", false, onClick = onClick)
+            Choice(if (f.str("fieldtype") == "Check") f.label() else "${f.label()}: ${v.take(24)}", false, if (f.str("fieldtype").startsWith("Date")) "calendar" else "", onClick)
         }
     }
 }
@@ -300,7 +337,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.reportTable(app: App,
             Divider(0.dp)
         }
     }
-    item("end") { Txt("${m.text.size - if (m.totals) 1 else 0} rows", Type.small, erp.faint, Modifier.padding(gutter)) }
+    item("end") { if (m.totals) Spacer(Modifier.height(4.dp)) else Txt("${m.text.size} rows", Type.small, erp.faint, Modifier.padding(gutter)) }
 }
 
 /** What it all adds up to stays in sight, and moves sideways with the table. */
@@ -463,9 +500,12 @@ fun NumberCard(app: App, entry: Entry, name: String, modifier: Modifier) {
     val load = entry.model("card/$name") { Load(entry.scope) { saved -> metric(app, name, saved) } }
     val data = load.data
     Column(modifier.clip(RoundedCornerShape(16.dp)).background(erp.card).clickable(data != null) { data?.open?.invoke() }.padding(14.dp, 12.dp)) {
-        Row { Txt(data?.label ?: name, Type.small, erp.faint, Modifier.weight(1f), 2); ErpIcon("arrow-up-right", erp.faint, 14.dp) }
+        Txt(data?.label ?: name, Type.small, erp.faint, lines = 2)
         Spacer(Modifier.weight(1f))
-        Txt(data?.value ?: if (load.error != null) "–" else " ", Type.figure, modifier = Modifier.padding(top = 4.dp), lines = 1)
+        Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Txt(data?.value ?: if (load.error != null) "–" else " ", Type.figure, modifier = Modifier.weight(1f), lines = 1)
+            if (data != null) ErpIcon("arrow-up-right", erp.faint, 16.dp)
+        }
     }
 }
 
@@ -598,7 +638,7 @@ private fun exact(app: App, v: Double, money: Boolean): String {
 @Composable
 private fun Shares(app: App, c: ChartData, colors: List<Color>, money: Boolean, by: String, total: Double?) {
     val rows = c.labels.zip(c.series[0].values).sortedByDescending { abs(it.second) }.take(6)
-    val top = rows.maxOf { abs(it.second) }.takeIf { it > 0 } ?: 1.0
+    val top = rows.maxOfOrNull { abs(it.second) }?.takeIf { it > 0 } ?: 1.0
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (by.isNotBlank()) Row(Modifier.padding(bottom = 4.dp), verticalAlignment = Alignment.Bottom) {
             Txt(by, Type.heading, modifier = Modifier.weight(1f), lines = 2)
