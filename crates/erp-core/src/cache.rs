@@ -115,6 +115,13 @@ fn cache_key(input: &Value) -> Option<(&'static str, String)> {
         "/api/method/frappe.desk.reportview.get"
         | "/api/method/frappe.desk.reportview.get_list"
         | "/api/method/frappe.client.get_list" => "page",
+        "/api/method/frappe.desk.doctype.number_card.number_card.get_result"
+        | "/api/method/frappe.desk.doctype.dashboard_chart.dashboard_chart.get"
+        | "/api/method/frappe.desk.query_report.run" => "metric",
+        "/api/method/frappe.desk.form.load.get_docinfo"
+        | "/api/method/frappe.desk.notifications.get_open_count" => "docinfo",
+        "/api/method/frappe.desk.doctype.notification_log.notification_log.get_notification_logs"
+        | "/api/method/frappe.client.get_value" => "small",
         p if p.starts_with("/api/resource/") || p.starts_with("/api/v2/document/") => "resource",
         p if p.starts_with("/api/v2/doctype/") => "meta",
         _ => return None,
@@ -164,6 +171,13 @@ async fn dispatch_with(
             ErrorKind::ReadOnly,
             "This site is read-only.",
         ));
+    }
+    // Screens show what is already on the phone first, then ask the server.
+    if input["cache"] == "only" {
+        let hit = cache_key(input).and_then(|(kind, key)| Store::open(input).ok()?.get(kind, &key));
+        return hit
+            .map(|data| json!({"data":data, "cached":true}))
+            .ok_or_else(|| ApiError::new(ErrorKind::NotFound, "Not saved on this phone."));
     }
     match op {
         "queue" => queue::list(Store::open(input)?),
@@ -248,6 +262,14 @@ mod tests {
                 ErrorKind::Offline
             );
         }
+        let mut saved = input.clone();
+        saved["cache"] = json!("only");
+        assert_eq!(
+            dispatch_with(&saved, unexpected).await.unwrap()["data"],
+            json!({"data":[1]})
+        );
+        saved["params"] = json!({"limit_start":7});
+        assert!(dispatch_with(&saved, unexpected).await.is_err());
         let denied = dispatch_with(&input, async |_| {
             Err(ApiError::new(ErrorKind::Permission, "denied"))
         })

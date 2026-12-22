@@ -1,35 +1,72 @@
-# Lumevo ERP for Android
+<p align="center"><img src="docs/images/logo.svg" width="96" alt=""></p>
+<h1 align="center">ERP Mobile</h1>
+<p align="center">A fast, calm Android app for your own ERPNext or Frappe v16 site.<br>Free, open source, and not tied to any company or hosting.</p>
 
-A native Android client for self-hosted ERPNext and Frappe. The Rust core handles authentication, metadata, field rules, queries, caching, draft sync and signed update manifests. Kotlin renders Android views. The app supports one HTTPS site and account at a time. Frappe v16 is the target.
+<p align="center">
+  <img src="docs/images/home.png" width="24%" alt="Home: shortcuts, modules and what is assigned to you">
+  <img src="docs/images/list.png" width="24%" alt="A list of sales orders with amounts and statuses">
+  <img src="docs/images/document.png" width="24%" alt="A sales order with its customer, items and actions">
+  <img src="docs/images/work-order.png" width="24%" alt="A work order with progress and shop-floor actions">
+</p>
+<p align="center">
+  <img src="docs/images/job.png" width="24%" alt="A job card with a running timer">
+  <img src="docs/images/item.png" width="24%" alt="Adding an item to a new sales order">
+  <img src="docs/images/report.png" width="24%" alt="A report with a chart, a sortable table and a total">
+  <img src="docs/images/home-dark.png" width="24%" alt="Home in dark mode">
+</p>
+<p align="center"><sub>Every picture shows the made-up workshop that comes with the app.</sub></p>
 
-**Preview status** — The debug APK blocks ERP changes. Choose **Explore sample data** on the sign-in page to browse synthetic records offline. Production signing, live interoperability, real workflows and performance acceptance are still pending. See [verification](docs/VERIFICATION.md) for tested scope and limits.
+## What it does
 
-## Connect
+- **Everything on your site.** Lists, documents and reports are built from your own DocTypes, so custom fields, custom DocTypes and permissions carry over. The home screen follows your site's modules.
+- **Made for the shop floor.** Start and pause job timers, record output, move materials, check stock, scan barcodes and QR codes.
+- **Forms that help.** Choosing a customer or an item fills in the name, unit, price list, price and taxes, as the web desk does. Saving with gaps shows you the first one.
+- **Quick, and useful without a signal.** What you opened before appears at once and stays readable offline. Drafts saved offline wait on the phone until you send them.
+- **The rest of the work too.** Submit, cancel, amend, workflows, comments, files, assignments, PDF printing, approvals, attendance, leads and alerts.
+- **Private.** The app talks only to your site. There is no account with us, no tracking and no server in between. Sign-ins are encrypted with a key that never leaves the phone.
 
-Enter a site URL, with no desk path or credentials. For a site with an OAuth public client, enter the client ID and choose **Continue with browser**. The app selects Lumevo's public ID only on its exact origin. Alternatively choose **Use a password** and complete OTP if required. Never send login details to the project maintainers.
+## Status
 
-For another site, create a public OAuth Client in Frappe Desk with Authorization Code, response type Code, scope `all` (or `openid all`), redirect and default redirect `in.lumevo.erp://oauth/callback`, and PKCE S256 support. Keep consent enabled. No client secret goes into the app. Share a setup QR containing e.g. `in.lumevo.erp://setup?site=https%3A%2F%2Ferp.example.org&client_id=PUBLIC_ID`. Confirm the site on screen before signing in. There is no automatic client registration.
+This is an early preview, version 0.1. Reading has been tried against a real ERPNext v16 site. Creating, changing and submitting have been tried only in the sample workshop and in automated tests, **not yet against a real site**. The preview build is therefore read-only on real sites, on purpose. [What has been tested and what has not](docs/VERIFICATION.md) is written down in full.
 
-## Build locally
+## Try it
 
-Install Git, Rust stable (tested with 1.100.0), JDK 17, Android SDK platform 36, build tools 35.0.0 and NDK 27.1.12297006. Set `JAVA_HOME`, `ANDROID_HOME` and `ANDROID_NDK_HOME`. Run from the checkout root.
+You need an arm64 phone with Android 8 or newer.
+
+1. Get the preview: open the latest run under [Actions](../../actions), sign in to GitHub, and download **read-only-preview** from its artifacts. Or [build it yourself](#build-it).
+2. Install it and tap **Look around with sample data**. You get a small pretend workshop that you can change freely.
+3. To see your own site, enter its address and sign in with your usual email and password.
+
+Your site must be reachable over HTTPS. If you prefer signing in through the browser, an administrator can [set it up once](docs/USER-GUIDE.md#for-administrators-sign-in-through-the-browser) and share a setup QR code.
+
+Then tell us what you think. [Open an issue](../../issues) for anything confusing, slow or missing.
+
+## Build it
+
+You need Git, stable Rust, JDK 17, and the Android SDK with platform 36, build tools 35.0.0 and NDK 27.1.12297006. Set `JAVA_HOME`, `ANDROID_HOME` and `ANDROID_NDK_HOME`.
 
 ```bash
 rustup target add aarch64-linux-android
 cargo install cargo-ndk --version 4.1.2 --locked
-cargo test --workspace --locked
-bash scripts/build-native.sh
-cd android
-bash gradlew :app:assembleSideloadDebug
-adb install -r app/build/outputs/apk/sideload/debug/app-sideload-debug.apk
+cargo test --workspace --locked      # the engine, no phone needed
+bash scripts/build-native.sh         # the Rust library for Android
+bash scripts/phone.sh install        # build and install on a connected phone
 ```
 
-On Windows use [scripts/build.ps1](scripts/build.ps1) in PowerShell. To run the Android integration tests, connect an arm64 device and run `./gradlew :app:connectedSideloadDebugAndroidTest` from android. The phone tests use a local socket and synthetic credentials. They do not require an ERP login. Always rebuild Rust before Gradle after a native change.
+On Windows, `scripts/build.ps1` does the same in PowerShell.
 
-## Distribution
+A build that can change data on a real site has to be signed with your own key. The [release guide](docs/RELEASE.md) explains how, including updates that install themselves.
 
-Pushes and PRs build both variants. On main, Actions provides a read-only preview artifact. CI runners use temporary debug signing identities. Reinstalling an APK signed by a different key requires removing the previous preview and loses local data. Use the same signing key throughout any production deployment.
+## Contribute, or make it yours
 
-Read the [owner release guide](docs/RELEASE.md) before creating a stable tag. The sideload channel checks a detached Ed25519 signature, APK SHA-256, Android identity, version and certificate before handing off to the system installer. A configured channel checks at launch when due. The Play flavor excludes self-installation. There are no production secrets in the source.
+Fixes, ideas, translations and bug reports are all welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). You may also fork it and ship your own version under your own name: the last section of that guide lists what to change.
 
-[Staff guide](docs/USER-GUIDE.md) · [Architecture](docs/ARCHITECTURE.md) · [Stack decision](docs/ADR-0001-stack.md) · [Privacy](docs/PRIVACY.md) · [Changes](CHANGES.md) · [Test plan](docs/VERIFICATION.md)
+## How it is built
+
+The engine is Rust: sign-in, API client, field rules, formatting, cache and the offline queue. The screens are Kotlin with Jetpack Compose. [Architecture](docs/ARCHITECTURE.md) · [Decisions](docs/DECISIONS.md) · [User guide](docs/USER-GUIDE.md) · [Privacy](docs/PRIVACY.md) · [Changes](CHANGES.md)
+
+## Licence
+
+[MIT](LICENSE). Fonts, icons and libraries keep their own licences, listed in [NOTICES](docs/NOTICES.md).
+
+ERP Mobile is an independent project. It works with ERPNext and Frappe and is not made or endorsed by Frappe Technologies.

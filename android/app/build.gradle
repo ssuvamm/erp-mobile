@@ -1,6 +1,7 @@
 plugins {
     id 'com.android.application' version '8.11.0'
     id 'org.jetbrains.kotlin.android' version '2.2.21'
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.2.21'
 }
 def env = System.getenv()
 android {
@@ -18,8 +19,7 @@ android {
         buildConfigField 'String','UPDATE_KEY',groovy.json.JsonOutput.toJson(env.UPDATE_KEY ?: '')
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
-    sourceSets { debug.assets.srcDir '../../crates/erp-core/tests/fixtures' }
-    buildFeatures { buildConfig true }
+    buildFeatures { buildConfig true; compose true }
     signingConfigs {
         if (env.KEYSTORE_FILE) {
             production {
@@ -31,7 +31,8 @@ android {
         }
     }
     buildTypes {
-        debug { applicationIdSuffix '.preview' }
+        // -PidSuffix=.other installs a second copy with its own data, to look at the first run.
+        debug { applicationIdSuffix project.findProperty('idSuffix') ?: '.preview' }
         release {
             if (env.KEYSTORE_FILE) signingConfig signingConfigs.production
             minifyEnabled true
@@ -50,7 +51,10 @@ android {
 dependencies {
     implementation 'androidx.core:core-ktx:1.16.0'
     implementation 'androidx.work:work-runtime:2.10.5'
-    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
+    implementation platform('androidx.compose:compose-bom:2026.01.00')
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.activity:activity-compose:1.12.4'
     implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
     androidTestImplementation 'androidx.test:runner:1.6.2'
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'

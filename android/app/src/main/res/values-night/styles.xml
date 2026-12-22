@@ -1,7 +1,7 @@
 <resources>
-<style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
-    <item name="android:fontFamily">sans</item>
-    <item name="android:colorAccent">#70DCC1</item>
-    <item name="android:windowBackground">#101817</item>
-</style>
+    <color name="canvas">#0D0F13</color>
+    <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/canvas</item>
+        <item name="android:colorAccent">#7BF2BC</item>
+    </style>
 </resources>

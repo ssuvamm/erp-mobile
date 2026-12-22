@@ -1,4 +1,4 @@
-//! Core of the Lumevo ERP app.
+//! Core of the ERP Mobile app.
 //!
 //! The modules without I/O (metadata, expressions, formatting, filters, routes) compile to
 //! WebAssembly and are shared with the UI. The `native` feature adds the API client, sign-in,

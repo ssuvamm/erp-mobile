@@ -10,6 +10,8 @@ import androidx.work.*
 import org.json.*
 import java.security.KeyStore
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.Lock
+import java.util.concurrent.locks.ReentrantReadWriteLock
 import javax.crypto.*
 import javax.crypto.spec.GCMParameterSpec
 
@@ -17,6 +19,14 @@ fun obj(vararg pairs:Pair<String,Any?>)=JSONObject().apply { pairs.forEach { put
 fun enc(s:String):String=Uri.encode(s)
 fun JSONArray?.objects()= (0 until (this?.length()?:0)).mapNotNull { this?.optJSONObject(it) }
 fun JSONArray?.strings()= (0 until (this?.length()?:0)).mapNotNull { this?.optString(it) }
+fun JSONObject.str(key:String)=if(isNull(key))"" else optString(key).trim()
+fun JSONObject.num(key:String)=optDouble(key,0.0).takeIf{it.isFinite()}?:0.0
+fun JSONObject.flag(key:String)=optBoolean(key)||num(key)==1.0
+fun JSONObject.rows(key:String)=optJSONArray(key).objects()
+fun JSONObject.list(key:String)=optJSONArray(key).strings()
+fun JSONObject.copy()=JSONObject(toString())
+/** Filters as Frappe takes them: `[[field, "=", value], …]`. */
+fun where(vararg c:Pair<String,Any>)=JSONArray().apply{c.forEach{put(JSONArray().put(it.first).put("=").put(it.second))}}
 
 object Native {
     init { System.loadLibrary("erp_app") }
@@ -56,34 +66,55 @@ class Account(val context:Context) {
         JSONObject(String(cipher.doFinal(bytes,12,bytes.size-12)))
     }.getOrNull()
 
-    // Serialize token rotation across foreground requests and WorkManager.
-    fun invoke(op:String,args:JSONObject=JSONObject(),expected:String=identity):JSONObject = synchronized(lock){
+    // Reads run side by side. Only signing in, clearing and renewing a token that is about to expire
+    // take the account alone: a refresh token works once, so two renewals at a time would sign out.
+    @Volatile private var held:Pair<String,JSONObject>?=null
+    private fun session():JSONObject? {
+        val stored=prefs.getString("session",null)?:return null
+        held?.let{if(it.first==stored)return it.second}
+        return read("session")?.also{held=stored to it}
+    }
+    fun invoke(op:String,args:JSONObject=JSONObject(),expected:String=identity):JSONObject {
+        val login=op in listOf("oauth_start","oauth_finish","password","otp")
+        val expiring=session()?.let{it.has("expires_at")&&it.optLong("expires_at")<=System.currentTimeMillis()/1000+90}?:false
+        val guard:Lock=if(login||expiring||op in listOf("clear","sync"))lock.writeLock() else lock.readLock()
+        guard.lock()
         try {
-            if(expected!=identity) return@synchronized obj("error" to obj("message" to "Account changed."))
-            val login=op in listOf("oauth_start","oauth_finish","password","otp")
+            if(expected!=identity) return obj("error" to obj("message" to "Account changed."))
             val target=if(login) args.getString("site") else site
             args.put("site",target).put("user",user).put("db",context.noBackupFilesDir.resolve("erp.sqlite").path)
-                .put("writable",writable).put("session",if(login)null else read("session"))
+                .put("writable",writable).put("session",if(login)null else session())
             val result=Native.invoke(op,args)
-            val session=result.optJSONObject("session")
-            if(session!=null) {
+            val renewed=result.optJSONObject("session")
+            if(renewed!=null) synchronized(prefs) {
                 val data=result.optJSONObject("data")
                 if(login && data!=null && data.has("user")) {
                     if(site!=target || user!=data.getString("user")) prefs.edit().remove("recent").remove("writes").remove("lastAlert").remove("boot").commit()
                     prefs.edit().putString("site",target).putString("user",data.getString("user")).commit()
                     seal("boot",data)
                 }
-                seal("session",session)
+                seal("session",renewed)
             }
-            if(op=="boot")result.optJSONObject("data")?.let{seal("boot",it)}
+            if(op=="boot"&&!args.has("cache"))result.optJSONObject("data")?.let{seal("boot",it)}
             result.remove("session")
-            result
-        } catch(_:Exception) { obj("error" to obj("message" to "Secure storage is unavailable. Unlock your phone and sign in again.")) }
+            return result
+        } catch(_:Exception) { return obj("error" to obj("message" to "Secure storage is unavailable. Unlock your phone and sign in again.")) }
+        finally { guard.unlock() }
+    }
+    /** Public client IDs by site, so signing in again takes one tap. */
+    fun client(origin:String)=clients().str(origin)
+    val lastSite get()=clients().keys().asSequence().lastOrNull().orEmpty()
+    private fun clients()=runCatching{JSONObject(prefs.getString("clients","{}")!!)}.getOrDefault(JSONObject())
+    fun rememberClient() {
+        val id=session()?.str("client_id").orEmpty()
+        if(site.isNotBlank())prefs.edit().putString("clients",clients().apply{remove(site);put(site,id.ifBlank{str(site)})}.toString()).apply()
     }
     val identity get()=site+"|"+user
-    fun forget()=synchronized(lock) {
+    fun forget() {
         if(user.isNotEmpty())invoke("clear")
-        prefs.edit().clear().commit()
+        // The address and its public client ID are no secret, and typing them again is a chore.
+        val known=prefs.getString("clients",null)
+        prefs.edit().clear().putString("clients",known).commit()
         context.cacheDir.resolve("shared").listFiles()?.forEach{it.delete()}
         WorkManager.getInstance(context).cancelUniqueWork("erp")
     }
@@ -91,7 +122,7 @@ class Account(val context:Context) {
         val params=obj("filters" to obj("read" to 0,"for_user" to user),"fields" to JSONArray().put("name"),"limit_page_length" to 100,"order_by" to "creation desc")
         return invoke("request",obj("method" to "GET","path" to "/api/resource/Notification%20Log","params" to params)).optJSONObject("data")?.optJSONArray("data")
     }
-    companion object { private val lock=Any() }
+    companion object { private val lock=ReentrantReadWriteLock() }
 }
 
 class SyncWorker(context:Context,params:WorkerParameters):Worker(context,params) {
@@ -110,8 +141,8 @@ class SyncWorker(context:Context,params:WorkerParameters):Worker(context,params)
         manager.createNotificationChannel(NotificationChannel("erp","ERP updates",NotificationManager.IMPORTANCE_DEFAULT))
         val intent=PendingIntent.getActivity(c,0,Intent(c,MainActivity::class.java).putExtra("alerts",true),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val text=if(issues>0)"Review offline changes in Profile" else "You have unread ERP notifications"
-        manager.notify(1,Notification.Builder(c,"erp").setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("Lumevo ERP").setContentText(text).setContentIntent(intent).setAutoCancel(true).build())
+        manager.notify(1,Notification.Builder(c,"erp").setSmallIcon(R.drawable.ic_notify)
+            .setContentTitle("ERP Mobile").setContentText(text).setContentIntent(intent).setAutoCancel(true).build())
         a.prefs.edit().putString("lastAlert",latest).apply()
         return Result.success()
     }

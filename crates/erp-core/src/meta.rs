@@ -330,7 +330,8 @@ pub fn indicator(meta: &Meta, doc: &Doc) -> Option<(String, Tone)> {
     }
     // Job Card is worked on while it is a draft, so its status says more than "Draft".
     if meta.is_submittable && docstatus == 0 && state_field.is_none() && meta.name != "Job Card" {
-        return Some(("Draft".into(), Tone::Red));
+        // The desk paints drafts red. Here red is kept for things that need attention.
+        return Some(("Draft".into(), Tone::Gray));
     }
     let status = [state_field.unwrap_or(""), "status"]
         .map(|f| get_text(doc, f))
@@ -382,7 +383,7 @@ fn status_tone(s: &str) -> Tone {
         | "Submitted"
         | "Stock Partially Reserved" => Tone::Orange,
         "Overdue" | "Rejected" | "Stopped" | "Not Started" | "Cancelled" | "Expired" | "Lost"
-        | "Absent" | "Failed" | "Error" | "Draft" => Tone::Red,
+        | "Absent" | "Failed" | "Error" => Tone::Red,
         "Partially Transferred" => Tone::Yellow,
         "Material Transferred"
         | "Replied"

@@ -1,8 +1,13 @@
 # Decisions
 
-- Android first. Minimum API 26 and arm64. One account, any HTTPS origin. Default site is editable. Lumevo branding uses a provisional geometric mark and green palette.
-- Source and public release destination are ssuvamm/lumevo-erp-app. One integrated preview combines the planned milestones. There are no historical milestone releases.
-- Kotlin Android Views with a Rust core via JNI. The native app module replaces src-tauri. See ADR-0001.
-- The production site is read-only during development. The only approved setup record was created through Frappe's Create Document operation, OAuth Client **Lumevo ERP Mobile**, public ID `tkhc28a9bi`, scopes `openid all`, Authorization Code, redirect `in.lumevo.erp://oauth/callback`. The app requests `all` with PKCE. Check the record in Desk by searching OAuth Client. No automatic setup writes. Sites that do not support the custom redirect can use password and OTP.
-- Session blobs are encrypted with a nonexportable Android Keystore key. WorkManager provides periodic local alerts without a push-service account. Android may delay its 15-minute period.
-- User chose the existing server for read-only validation. No second server was deployed. No site account or production secrets are required for offline samples or automated local tests.
+- **For every site, not one company.** The app is named ERP Mobile and carries no company's name, address or client ID. Any HTTPS site works. The package name `in.lumevo.erp` and its address scheme stay as internal identifiers, because changing them breaks OAuth clients that are already registered.
+- **Android first.** Android 8 and newer, arm64, one site and account at a time.
+- **Rust engine, Compose screens.** See [ADR-0001](ADR-0001-stack.md) and [ADR-0002](ADR-0002-compose.md).
+- **Metadata first.** Every DocType gets a list, a document view and a form from its own definition. Hand-made screens exist only for flows many companies share: jobs, work orders, stock, scanning, approvals, attendance and leads.
+- **The desk's scripts are not run.** The few that decide what a document says (party, item, price, exchange rate, bill of materials) are repeated in `Fill.kt` with the same server methods. The server still checks everything when it saves.
+- **Preview builds cannot write.** Debug builds refuse every change to a real site, in Kotlin and again in Rust. Release builds start read-only and ask before allowing changes.
+- **Password or browser sign-in.** A password works everywhere. OAuth with PKCE is used when the site has a public client, whose ID can come from a setup QR code. The app never creates that client itself.
+- **No push service.** Alerts come from periodic background checks, so nothing passes through a third party. Android may delay them beyond 15 minutes.
+- **Quantities of finished work are never suggested.** The field starts empty, since a filled-in number is too easy to accept in a hurry.
+- **One accent colour.** Pine in light mode, mint in dark. It marks what can be tapped. Status colours are kept for statuses.
+- **The logo is a stock bin.** Three candidates were drawn and compared. `design/logo/make.py` writes every version of it.

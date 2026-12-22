@@ -31,8 +31,16 @@ pub struct Boot {
     pub formats: Formats,
     pub time_zone: String,
     pub spaces: Vec<Space>,
+    /// Titles of the apps that own spaces, in the order the desk lists them.
+    pub apps: Vec<AppInfo>,
     /// Installed apps and their versions.
     pub versions: std::collections::BTreeMap<String, String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct AppInfo {
+    pub name: String,
+    pub title: String,
 }
 
 /// One entry of the desk's app rail: a module with its sidebar.
@@ -43,12 +51,16 @@ pub struct Space {
     pub label: String,
     pub icon: String,
     pub app: String,
+    /// On its app's rail. The desk leaves the rest off, and so should a home screen.
+    pub docked: bool,
     pub items: Vec<SpaceItem>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SpaceItem {
     pub label: String,
+    #[serde(default)]
+    pub icon: String,
     /// `None` for a heading.
     pub target: Option<Target>,
 }
@@ -181,6 +193,7 @@ impl Boot {
             time_zone: get_text(&defaults, "time_zone"),
             defaults,
             spaces: spaces(b),
+            apps: apps(b),
             versions: versions
                 .map(|v| v.iter().map(|(k, v)| (k.clone(), text(v))).collect())
                 .unwrap_or_default(),
@@ -240,6 +253,22 @@ fn formats(b: &Value, defaults: &Doc) -> Formats {
     f
 }
 
+fn apps(b: &Value) -> Vec<AppInfo> {
+    let mut rows: Vec<&Value> = b
+        .get("app_data")
+        .and_then(Value::as_array)
+        .map(|a| a.iter().collect())
+        .unwrap_or_default();
+    // The apps screen sorts by the order each app declares. The framework declares the last place.
+    rows.sort_by_key(|a| a.get("sequence_id").map_or(100, cint));
+    rows.iter()
+        .map(|a| AppInfo {
+            name: str_at(a, "app_name"),
+            title: str_at(a, "app_title"),
+        })
+        .collect()
+}
+
 fn spaces(b: &Value) -> Vec<Space> {
     if let Some(sidebars) = b
         .get("module_sidebars")
@@ -258,8 +287,10 @@ fn spaces(b: &Value) -> Vec<Space> {
         .map(|p| {
             let (name, label) = (str_at(p, "name"), str_at(p, "title"));
             Space {
+                docked: true,
                 items: vec![SpaceItem {
                     label: label.clone(),
+                    icon: str_at(p, "icon"),
                     target: Target::new("Workspace", &name, "", &Value::Null),
                 }],
                 icon: str_at(p, "icon"),
@@ -294,6 +325,7 @@ fn v16_spaces(b: &Value, sidebars: &Doc) -> Vec<Space> {
             }
         }
     }
+    let docked = order.len();
     order.extend(
         sidebars
             .keys()
@@ -304,7 +336,8 @@ fn v16_spaces(b: &Value, sidebars: &Doc) -> Vec<Space> {
 
     order
         .iter()
-        .filter_map(|key| {
+        .enumerate()
+        .filter_map(|(at, key)| {
             let s = sidebars.get(key)?;
             let rows = s.get("items").and_then(Value::as_array)?;
             let items: Vec<SpaceItem> = rows
@@ -320,7 +353,11 @@ fn v16_spaces(b: &Value, sidebars: &Doc) -> Vec<Space> {
                         filters,
                     );
                     let heading = str_at(i, "type") == "Section Break" && !label.is_empty();
-                    (target.is_some() || heading).then_some(SpaceItem { label, target })
+                    (target.is_some() || heading).then(|| SpaceItem {
+                        label,
+                        icon: str_at(i, "icon"),
+                        target,
+                    })
                 })
                 .collect();
             let useful = items.iter().any(|i| i.target.is_some());
@@ -331,6 +368,7 @@ fn v16_spaces(b: &Value, sidebars: &Doc) -> Vec<Space> {
                     .unwrap_or_else(|| key.clone()),
                 icon: str_at(s, "header_icon"),
                 app: str_at(s, "app"),
+                docked: at < docked,
                 items,
             })
         })
@@ -356,7 +394,7 @@ mod tests {
             "sysdefaults": {"number_format": "#,###.##", "currency": "USD", "float_precision": "2", "time_zone": "Asia/Kolkata"},
             "versions": {"erpnext": "16.64.0"},
             "docs": [{"doctype": ":Currency", "name": "USD", "symbol": "$"}],
-            "app_data": [{"app_name": "erpnext", "dock": [{"link_to": "Stock"}]}],
+            "app_data": [{"app_name": "frappe", "app_title": "Framework", "sequence_id": 1000}, {"app_name": "erpnext", "app_title": "ERPNext", "dock": [{"link_to": "Stock"}]}],
             "module_sidebars": {
                 "Assets": {"label": "Assets", "items": [{"type": "Link", "label": "Asset", "link_type": "DocType", "link_to": "Asset"}]},
                 "Empty": {"label": "Empty", "items": [{"type": "Section Break", "label": "x"}]},
@@ -381,6 +419,17 @@ mod tests {
         );
         assert_eq!(boot.spaces[0].items.len(), 4);
         assert_eq!(boot.workspaces(), ["Stock"]);
+        assert_eq!(
+            (boot.spaces[0].docked, boot.spaces[1].docked),
+            (true, false)
+        );
+        assert_eq!(
+            boot.apps
+                .iter()
+                .map(|a| a.title.as_str())
+                .collect::<Vec<_>>(),
+            ["ERPNext", "Framework"]
+        );
         assert_eq!(
             (boot.full_name.as_str(), boot.formats.float_precision),
             ("A B", 2)

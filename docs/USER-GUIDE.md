@@ -1,11 +1,27 @@
-# Staff quick start
+# Quick guide
 
-1. **Connect.** Check the address, choose **Continue with browser**, and sign in on your company site. If your administrator has not configured mobile OAuth, choose **Use a password**. Enter your one-time code on the phone only.
-2. **Find work.** Home shows your workspaces. Open a module, pick a document type and tap a row. Use **Search** for names and **Filters and sort** for your own or assigned records. Pull down to refresh.
-3. **Shop floor.** Open **Quick actions** for production, stock, attendance, orders and CRM. To look up an item, choose **Scan & stock** and scan its code. Check the item and warehouse before using any quantity.
-4. **Review.** Use the tabs on a form. Tap a linked record to inspect it. **Print PDF** offers available formats. Share only with the intended recipient.
-5. **Changes.** Read-only previews cannot save. On an authorized production build, review every quantity and date before saving. Submit and cancel need a live connection. Keep the original record ID if a request times out. Check the server before trying again.
-6. **Offline.** A saved copy can be stale. Check **Profile → Offline drafts** after reconnecting. If a document has changed, the server copy wins. Review discrepancies with your supervisor. Signing out clears unsynced drafts.
-7. **Alerts and updates.** Allow notifications in Profile if needed. Choose **Check for updates** in supported sideload builds. Review the version and notes before approving Android’s installer.
+1. **Sign in.** Type the address you use for ERPNext in a browser and tap **Continue**. If your administrator gave you a setup code, tap the QR icon and scan it. Codes from an authenticator app work too.
+2. **Find things.** Home shows your modules by app, like the desk. Tap a module for its lists and reports. The search bar finds documents, lists and reports as you type.
+3. **Lists.** Tap a status above the list to narrow it. **Filter** has the rest, and the arrow next to it changes the order. Tap the title to jump to another list in the same module.
+4. **Documents.** You see what is filled in; **Show empty fields** reveals the rest. **Linked** shows related documents, **Activity** shows comments, files and changes. The arrow at the end of the tabs lists all of them. Print and share are at the top.
+5. **Changes.** The app starts read only. Turn on **Profile → Allow changes** to create and edit with your own ERPNext permissions. **Edit** opens the form, **Submit** posts it. A line above the buttons counts the required fields that are still empty; tap it to go to the first one.
+6. **Shop floor.** The shortcuts on Home open job cards with a timer, work orders, stock by warehouse, approvals and attendance. The buttons for the work itself are at the bottom; editing and submitting are in the menu. The barcode icon in the search bar scans items, batches, serial numbers and warehouses.
+7. **No connection.** What you opened before is still readable, and a yellow line tells you it is a saved copy. New drafts wait under **Profile → Waiting to send**. Submitting always needs a connection. If someone changed the document meanwhile, their version stays and you are told.
+8. **Comfort.** **Profile** has **Text size**, from small to largest, and **Appearance**, for light, dark or the same as the phone.
+9. **Links.** Share a desk link from a chat or browser and choose **Open in ERP Mobile**.
 
-To try the preview without credentials, choose **Explore sample data → Manufacturing → Work Order → AUX-12**. Use **Profile → Exit sample** to return.
+**Just looking?** Choose **Look around with sample data** on the sign-in screen, or **Try the sample workshop** in Profile. Everything there is made up and you can change it freely.
+
+## For administrators: sign-in through the browser
+
+A password works on every site, so this is optional. To let people sign in through the browser, which also covers company single sign-on, create one public OAuth client on your site. The app never creates it for you.
+
+1. In the desk, search for **OAuth Client** and add one. Give it any name.
+2. Set **Grant Type** to Authorization Code, **Response Type** to Code, and **Scopes** to `all openid`.
+3. Put `in.lumevo.erp://oauth/callback` in both **Redirect URIs** and **Default Redirect URI**. Leave **Skip Authorization** off.
+4. Save and copy the **Client ID**. The app uses PKCE and needs no secret. Never share the client secret.
+5. Make a QR code of this address, with your own site and client ID, and let people scan it on the sign-in screen:
+
+```
+in.lumevo.erp://setup?site=https%3A%2F%2Ferp.example.org&client_id=YOUR_CLIENT_ID
+```

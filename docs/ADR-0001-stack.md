@@ -1,6 +1,6 @@
 # ADR 0001 — Native Android shell with portable Rust core
 
-Accepted for the Android preview, 2026-12-21.
+Accepted for the Android preview, 2026-12-21. The interface part was replaced by [ADR 0002](ADR-0002-compose.md).
 
 The initial survey considered Tauri 2 with Leptos WASM, Dioxus mobile, and native Android views. Tauri and Leptos provide a Rust UI and shared browser rendering. They add a second compilation target, WebView lifecycle, and plugin boundaries for secure storage, document intents, the package installer, jobs and camera access. Dioxus mobile has a WebView path, while its alternative native renderer was experimental at evaluation. Forms and plugin maturity matter more than sharing Android presentation with a future platform.
 

@@ -1,8 +1,10 @@
 <resources>
-<style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
-    <item name="android:fontFamily">sans</item>
-    <item name="android:colorAccent">#006757</item>
-    <item name="android:windowLightStatusBar">true</item>
-    <item name="android:windowBackground">#F3F5F4</item>
-</style>
+    <color name="brand">#073832</color>
+    <color name="canvas">#F5F5F3</color>
+    <string name="open_link">Open in ERP Mobile</string>
+    <string name="sample_file">This is a sample file from ERP Mobile.</string>
+    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/canvas</item>
+        <item name="android:colorAccent">#191919</item>
+    </style>
 </resources>

@@ -98,7 +98,7 @@ private class UpdateCheck(private val app: MainActivity) {
                 } else if (data.getLong("version_code") <= BuildConfig.VERSION_CODE) {
                     current?.dismiss()
                     checking.remove(app)
-                    if (manual) app.toast("Lumevo ERP is up to date.")
+                    if (manual) app.toast("ERP Mobile is up to date.")
                 } else {
                     show(data)
                 }
@@ -110,10 +110,10 @@ private class UpdateCheck(private val app: MainActivity) {
         val mandatory = required(data)
         val version = data.getString("version_name")
         val notes = data.getString("notes").ifBlank { "No release notes provided." }
-        val introduction = if (mandatory) "Update to continue using Lumevo ERP." else "An update is available."
+        val introduction = if (mandatory) "Update to continue using ERP Mobile." else "An update is available."
         val message = "$introduction\n\nWhat’s new\n$notes"
         val builder = AlertDialog.Builder(app)
-            .setTitle("Lumevo ERP $version")
+            .setTitle("ERP Mobile $version")
             .setMessage(message)
             .setCancelable(!mandatory)
             .setPositiveButton("Download", null)
@@ -147,7 +147,7 @@ private class UpdateCheck(private val app: MainActivity) {
                     }
                 }
                 !app.packageManager.canRequestPackageInstalls() -> {
-                    prompt.setMessage("Allow installs from Lumevo ERP, then return and tap Install again.")
+                    prompt.setMessage("Allow installs from ERP Mobile, then return and tap Install again.")
                     launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${app.packageName}")))
                 }
                 else -> {

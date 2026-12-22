@@ -18,3 +18,8 @@ screenshots/
 **/local.properties
 /.code-review-graph/
 /artifacts/
+/design/render-profile/
+/design/compare.*
+/design/logo-*/
+/design/LOGO-BRIEF.md
+__pycache__/

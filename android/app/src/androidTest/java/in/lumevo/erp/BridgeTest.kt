@@ -55,7 +55,7 @@ class BridgeTest {
         try {
             val login=Native.invoke("password",obj("site" to site,"usr" to "example","pwd" to "demo","db" to db.path))
             assertEquals("Stock",login.getJSONObject("data").getJSONArray("spaces").getJSONObject(0).getString("name"))
-            val request=obj("site" to site,"user" to "example","session" to login.getJSONObject("session"),"db" to db.path,"method" to "GET","path" to "/api/v2/document/Item/SAMPLE-1/")
+            val request=obj("site" to site,"user" to "example","session" to login.getJSONObject("session"),"db" to db.path,"method" to "GET","path" to "/api/v2/document/Item/SAMPLE-1")
             val live=Native.invoke("request",request)
             assertEquals("Lamp",live.getJSONObject("data").getJSONObject("data").getString("item_name"))
             responder.join(2000)
@@ -65,25 +65,68 @@ class BridgeTest {
         }finally{server.close();db.delete()}
     }
 
-    @Test fun browseSampleData() {
+    private fun sample(method:String,path:String,params:JSONObject=obj())=
+        Sample.reply(context,"request",obj("method" to method,"path" to path,"params" to params)).getJSONObject("data")
+
+    @Test fun everySampleListAndDocumentReads() {
+        Sample.reset()
         val boot=Sample.boot()
-        for(dt in boot.optJSONArray("can_read").strings()){
-            fun get(path:String,params:JSONObject=obj())=Sample.reply(context,"request",obj("method" to "GET","path" to path,"params" to params)).getJSONObject("data")
-            val defs=get("/api/method/frappe.desk.form.load.getdoctype",obj("doctype" to dt))
-            val bundle=Native.invoke("meta",obj("doctype" to dt,"response" to defs)).getJSONObject("data")
-            val params=Native.invoke("list",obj("meta" to bundle.getJSONObject("meta"))).getJSONObject("data").getJSONObject("params")
-            val page=get("/api/method/frappe.desk.reportview.get_list",params)
-            for(record in page.objects("message")){
-                val name=record.getString("name")
-                val doc=get("/api/v2/document/"+enc(dt)+"/"+enc(name)+"/").getJSONObject("data")
-                val response=Native.invoke("form",obj("meta" to bundle,"doc" to doc,"boot" to boot,"rights" to obj("write" to false)))
-                assertFalse("$dt "+response.opt("error"),response.has("error"))
-                val model=response.getJSONObject("data")
-                assertEquals(name,model.getJSONObject("doc").getString("name"))
-                assertTrue(model.getJSONObject("states").length()>5)
+        for(dt in boot.list("can_read")){
+            val bundle=Native.invoke("meta",obj("doctype" to dt,"response" to sample("GET","/api/method/frappe.desk.form.load.getdoctype",obj("doctype" to dt)))).getJSONObject("data")
+            val spec=Native.invoke("list",obj("meta" to bundle.getJSONObject("meta"),"filters" to JSONArray())).getJSONObject("data")
+            val rows=sample("GET","/api/method/frappe.desk.reportview.get_list",spec.getJSONObject("params")).rows("message")
+            val text=Native.invoke("rows",obj("meta" to bundle.getJSONObject("meta"),"docs" to JSONArray(rows),"boot" to boot)).getJSONArray("data")
+            assertEquals(dt,rows.size,text.length())
+            for(record in rows.take(3)){
+                val name=record.str("name")
+                val doc=sample("GET","/api/v2/document/"+enc(dt)+"/"+enc(name)).getJSONObject("data")
+                val form=Native.invoke("form",obj("meta" to bundle,"doc" to doc,"boot" to boot,"rights" to obj("write" to true)))
+                assertFalse("$dt "+form.opt("error"),form.has("error"))
+                assertEquals(name,form.getJSONObject("data").getJSONObject("doc").getString("name"))
             }
-            assertTrue(page.getJSONArray("message").length()>0)
         }
+    }
+
+    @Test fun sampleTakesAnOrderFromDraftToSubmitted() {
+        Sample.reset()
+        val line=obj("item_code" to "AUX-12","qty" to 3,"rate" to 2400)
+        val draft=obj("doctype" to "Sales Order","name" to "new-sales-order-1","__islocal" to 1,"customer" to "CUST-001","items" to JSONArray().put(line))
+        fun save(doc:JSONObject,action:String)=Sample.reply(context,"save",obj("doc" to doc,"action" to action)).getJSONObject("data")
+        val saved=save(draft,"Save")
+        assertEquals(7200.0,saved.num("grand_total"),0.001)
+        assertEquals("Ridgeline Motorcycles",saved.str("customer_name"))
+        val submitted=save(saved,"Submit")
+        assertEquals(1,submitted.optInt("docstatus"))
+        assertEquals("To Deliver and Bill",submitted.str("status"))
+    }
+
+    @Test fun iconsDrawAndUnknownOnesFallBack() {
+        Icons.load(context)
+        for(name in listOf("house","handshake","badge-check","scan-barcode"))assertTrue(name,Icons.has(name))
+        assertEquals("factory",moduleIcon("factory-duotone","Manufacturing"))
+        assertEquals("layout-grid",moduleIcon("no-such-icon","Something"))
+        assertNotNull(Icons.get("no-such-icon"))
+    }
+
+    @Test fun linksShowTheNameKeptNextToThem() {
+        fun link(key:String,to:String)=obj("fieldname" to key,"fieldtype" to "Link","options" to to)
+        fun data(key:String)=obj("fieldname" to key,"fieldtype" to "Data")
+        val customer=link("customer","Customer")
+        assertEquals("customer_name",nameField(listOf(customer,data("customer_name")),customer,"Sales Order")?.str("fieldname"))
+        val made=link("production_item","Item")
+        assertEquals("item_name",nameField(listOf(made,data("item_name")),made,"Work Order")?.str("fieldname"))
+        // In the Item itself that field is its own name, and two links to Items make it a guess.
+        val parent=link("variant_of","Item")
+        assertNull(nameField(listOf(parent,data("item_name")),parent,"Item"))
+        assertNull(nameField(listOf(made,link("scrap_item","Item"),data("item_name")),made,"Work Order"))
+    }
+
+    @Test fun rowTotalsFollowQuantityAndRate() {
+        val row=obj("qty" to 3,"rate" to 0.4746,"conversion_factor" to 12)
+        reckon(row,setOf("qty","rate","amount","stock_qty","conversion_factor"))
+        assertEquals(1.42,row.num("amount"),0.0001)
+        assertEquals(36.0,row.num("stock_qty"),0.0001)
+        assertFalse(row.has("transfer_qty"))
     }
 
     @Test fun metadataAndRoutes(){

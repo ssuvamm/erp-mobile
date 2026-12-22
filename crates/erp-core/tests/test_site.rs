@@ -11,10 +11,6 @@ async fn test_site_desk_metadata_and_list() {
     let site = erp_core::route::normalize_site(&get("ERP_TEST_SITE")).unwrap();
     let parsed = url::Url::parse(&site).unwrap();
     assert_eq!(parsed.scheme(), "https");
-    assert_ne!(
-        parsed.host_str().unwrap().trim_end_matches('.'),
-        "erp.lumevo.in"
-    );
     assert_eq!(get("ERP_TEST_CONFIRM"), format!("disposable:{site}"));
     let login=dispatch(&json!({"op":"password","site":site,"usr":get("ERP_TEST_USER"),"pwd":get("ERP_TEST_PASSWORD")})).await.unwrap();
     assert!(

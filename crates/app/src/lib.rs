@@ -4,6 +4,7 @@ use erp_core::{
     boot::Boot,
     filters::{Filter, ListQuery},
     form::{self, Context, Rights},
+    format::Formats,
     meta::{self, MetaBundle},
     report, route, update,
 };
@@ -17,6 +18,37 @@ use std::sync::OnceLock;
 
 fn invalid(s: &str) -> ApiError {
     ApiError::new(ErrorKind::Validation, s)
+}
+/// Everything on screen is formatted here, so lists, forms and reports agree with the site's
+/// number, currency and date settings.
+fn shown(f: &meta::DocField, doc: &Doc, formats: &Formats) -> String {
+    doc.get(&f.fieldname)
+        .map(|v| formats.field(f, v, doc))
+        .unwrap_or_default()
+}
+fn cells(meta: &meta::Meta, doc: &Doc, formats: &Formats) -> Value {
+    let columns = meta
+        .fields
+        .iter()
+        .filter(|f| !f.is_display_only() && !f.is_table());
+    let mut out: Doc = columns
+        .map(|f| (f.fieldname.clone(), Value::String(shown(f, doc, formats))))
+        .filter(|(_, v)| v != "")
+        .collect();
+    if let Some((text, tone)) = meta::indicator(meta, doc) {
+        out.insert("_status".into(), Value::String(text));
+        out.insert("_tone".into(), Value::String(tone.class().into()));
+    }
+    Value::Object(out)
+}
+fn formats(i: &Value) -> Formats {
+    serde_json::from_value(i["boot"]["formats"].clone()).unwrap_or_default()
+}
+fn docs(v: &Value) -> impl Iterator<Item = &Doc> {
+    v.as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_object)
 }
 fn form_data(i: &Value) -> Result<Value> {
     let bundle: MetaBundle =
@@ -54,9 +86,17 @@ fn form_data(i: &Value) -> Result<Value> {
         }
         fields
     };
+    let formats = formats(i);
     let mut children = Doc::new();
+    let mut child_text = Doc::new();
     for f in bundle.meta.fields.iter().filter(|f| f.is_table()) {
         if let Some(child) = bundle.child(&f.options) {
+            child_text.insert(
+                f.fieldname.clone(),
+                form::rows(&doc, &f.fieldname)
+                    .map(|r| cells(child, r, &formats))
+                    .collect(),
+            );
             children.insert(
                 f.fieldname.clone(),
                 json!(
@@ -68,7 +108,8 @@ fn form_data(i: &Value) -> Result<Value> {
         }
     }
     Ok(
-        json!({"doc":doc,"states":states(&bundle.meta,&doc,None),"children":children,"missing":ctx.missing(&bundle,&doc)}),
+        json!({"doc":doc,"states":states(&bundle.meta,&doc,None),"children":children,"missing":ctx.missing(&bundle,&doc),
+            "text":cells(&bundle.meta,&doc,&formats),"child_text":child_text}),
     )
 }
 fn run(i: &Value) -> Result<Value> {
@@ -109,7 +150,37 @@ fn run(i: &Value) -> Result<Value> {
             json!(bundle)
         }
         "form" => form_data(i)?,
-        "report" => json!(report::Table::from_response(&i["response"])),
+        "rows" => {
+            let m: meta::Meta = serde_json::from_value(i["meta"].clone())
+                .map_err(|e| ApiError::parse("field definitions", e))?;
+            let formats = formats(i);
+            docs(&i["docs"]).map(|d| cells(&m, d, &formats)).collect()
+        }
+        "report" => {
+            let table = report::Table::from_response(&i["response"]);
+            let formats = formats(i);
+            let text: Vec<Vec<String>> = table
+                .rows
+                .iter()
+                .map(|r| {
+                    table
+                        .columns
+                        .iter()
+                        .map(|c| shown(c, r, &formats))
+                        .collect()
+                })
+                .collect();
+            json!({"table":table,"text":text})
+        }
+        "value" => {
+            let f = meta::DocField {
+                fieldname: "value".into(),
+                fieldtype: s("fieldtype").into(),
+                ..Default::default()
+            };
+            let doc = Doc::from_iter([("value".to_string(), i["value"].clone())]);
+            json!({"text":shown(&f, &doc, &formats(i))})
+        }
         "filters" => {
             json!({"fields":report::parse_filters(s("script"),report::Now{today:s("today"),defaults:i["defaults"].as_object().unwrap_or(&Doc::new())})})
         }
@@ -143,7 +214,7 @@ fn run(i: &Value) -> Result<Value> {
                     .map(|(k, v)| (k.to_string(), Value::String(v)))
                     .collect::<Doc>()
             };
-            json!({"params":params(q.list_params()),"count":params(q.count_params()),"columns":m.list_columns(),"standard":m.standard_filters()})
+            json!({"params":params(q.list_params()),"count":params(q.count_params()),"columns":m.list_columns(),"standard":m.standard_filters(),"sort":m.default_sort()})
         }
         "realtime" => return runtime()?.block_on(erp_core::realtime::listen(i)),
         _ => return runtime()?.block_on(erp_core::cache::dispatch(i)),
@@ -224,6 +295,12 @@ mod tests {
             assert!(form["data"]["states"].as_object().unwrap().len() > 5);
             if dt == "Sales Invoice" {
                 assert!(form["data"]["children"]["items"].is_array())
+            }
+            let rows = run(&json!({"op":"rows","meta":bundle["meta"],"boot":{},"docs":[{"name":"A","docstatus":1,"status":"Completed","grand_total":1500}]})).unwrap();
+            assert_eq!(rows["data"].as_array().map(Vec::len), Some(1));
+            if dt == "Sales Invoice" {
+                assert_eq!(rows["data"][0]["grand_total"], "₹ 1,500.00");
+                assert_eq!(rows["data"][0]["_tone"], "green");
             }
             assert!(run(&json!({"op":"list","meta":bundle["meta"]})).unwrap()["data"]["params"]["fields"].is_string());
         }

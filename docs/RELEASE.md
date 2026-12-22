@@ -9,10 +9,10 @@ Pull requests and pushes to `main` run Rust tests, build the arm64 native librar
 
 ```bash
 umask 077
-keys="$HOME/lumevo-release"
+keys="$HOME/erp-mobile-release"
 mkdir -p "$keys"
 keytool -genkeypair -keystore "$keys/release.jks" -storetype JKS \
-  -alias lumevo -keyalg RSA -keysize 4096 -validity 10000
+  -alias erp-mobile -keyalg RSA -keysize 4096 -validity 10000
 cargo run --locked -p erp-core --bin manifest -- keygen "$keys/update.secret" > "$keys/update.public"
 ```
 
@@ -24,7 +24,7 @@ The manifest tool refuses to overwrite the secret. Keep the public file too. The
 repo=ssuvamm/lumevo-erp-app
 base64 < "$keys/release.jks" | tr -d '\r\n' | gh secret set KEYSTORE_BASE64 -R "$repo"
 gh secret set KEYSTORE_PASSWORD -R "$repo"
-gh secret set KEY_ALIAS -R "$repo" --body lumevo
+gh secret set KEY_ALIAS -R "$repo" --body erp-mobile
 gh secret set KEY_PASSWORD -R "$repo"
 gh secret set UPDATE_SIGNING_KEY -R "$repo" < "$keys/update.secret"
 gh variable set UPDATE_KEY -R "$repo" --body "$(cat "$keys/update.public")"
@@ -43,23 +43,23 @@ gh variable set PUBLISH_RELEASES -R "$repo" --body false
 4. Tag a reviewed commit and push the specific tag. Allow one release at a time. Never publish an older tag as latest.
 
 ```bash
-git tag -a v1.4.2 -m "Lumevo ERP 1.4.2"
+git tag -a v1.4.2 -m "ERP Mobile 1.4.2"
 git push origin refs/tags/v1.4.2
 ```
 
-5. Download **signed-android** from the Android Actions run. Inspect the APK certificate fingerprint printed in the log against `keytool -list -v -keystore "$keys/release.jks" -alias lumevo`. Smoke-test the APK on arm64 Android 8 or later. The Play bundle is `lumevo-erp.aab`. Upload it manually to the correct Play Console track using the registered upload key. Play builds rely on Google Play for updates and omit the install permission.
+5. Download **signed-android** from the Android Actions run. Inspect the APK certificate fingerprint printed in the log against `keytool -list -v -keystore "$keys/release.jks" -alias erp-mobile`. Smoke-test the APK on arm64 Android 8 or later. The Play bundle is `erp-mobile.aab`. Upload it manually to the correct Play Console track using the registered upload key. Play builds rely on Google Play for updates and omit the install permission.
 6. With `PUBLISH_RELEASES=false`, the workflow stops at the artifact. To publish the reviewed artifact manually, extract it, open a shell in that directory and run the following command. For automatic publication on future tags, set the repository variable `PUBLISH_RELEASES=true` and allow the publish job to use `contents: write`. Choose one publication method per tag.
 
 ```bash
 gh release create v1.4.2 --repo ssuvamm/lumevo-erp-app --verify-tag --latest \
-  --title "Lumevo ERP v1.4.2" --notes-file notes.txt \
-  lumevo-erp.apk manifest.json manifest.json.sig
+  --title "ERP Mobile v1.4.2" --notes-file notes.txt \
+  erp-mobile.apk manifest.json manifest.json.sig
 ```
 
 ## Verify distribution and recovery
 
 The sideload build checks `https://github.com/ssuvamm/lumevo-erp-app/releases/latest/download/manifest.json` and the same address with `.sig` appended. The detached Ed25519 signature covers the exact UTF-8 bytes. Upload the original files together without formatting, line-ending conversion or re-signing the APK. The signed APK URL points to the specific tag. The app checks on launch at most once per day after a successful check. A manual check bypasses the interval.
 
-Test an older signed sideload build against the published release. Confirm the notes match, tap **Download**, then **Install**. If Android opens the permission screen, allow installs from Lumevo ERP, return and tap **Install** again. The app checks size, SHA-256, package ID, newer version code, version name and current signing certificate set before offering installation. Android asks for confirmation. A debug build has a different package and signing identity.
+Test an older signed sideload build against the published release. Confirm the notes match, tap **Download**, then **Install**. If Android opens the permission screen, allow installs from ERP Mobile, return and tap **Install** again. The app checks size, SHA-256, package ID, newer version code, version name and current signing certificate set before offering installation. Android asks for confirmation. A debug build has a different package and signing identity.
 
 For a required update, cancelling the installer must leave the gate in place. If a release is faulty, publish a higher version containing the fix or reverted code with the same keys. Adjust the minimum as needed. **Check again** fetches the replacement even while the gate is active. An unavailable or invalid feed cannot remove a previously verified requirement.
