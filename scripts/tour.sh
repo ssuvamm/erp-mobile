@@ -35,4 +35,4 @@ start; p at 675 2230; sleep 2; snap 15-alerts
 start; p at 945 2230; sleep 2; snap 16-profile
 start; p tap Selling; sleep 2; p tap "New Sales Order"; sleep 3; snap 17-new
 p tap "Add item"; sleep 2; p tap "Find item"; sleep 2; p tap "Amber lens"; sleep 2; snap 18-row
-start; p tap "Job cards"; sleep 2; p tap "JC-26-0091"; sleep 2; p tap "Record output"; sleep 2; snap 19-output
+start; p tap "Job cards"; sleep 2; p tap "JC-26-0091"; sleep 2; p tap "Record output"; sleep 2; p tap "One more"; sleep 1; snap 19-output

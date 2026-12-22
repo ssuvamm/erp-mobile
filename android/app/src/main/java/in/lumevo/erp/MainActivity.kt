@@ -107,6 +107,7 @@ private val tabs = listOf(
     TabItem(Screen.Alerts, "Alerts", "bell"), TabItem(Screen.Profile, "Profile", "user")
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Root(app: App) {
     Box(Modifier.fillMaxSize().background(erp.canvas)) {
@@ -114,7 +115,8 @@ fun Root(app: App) {
             BackHandler { app.back() }
             Column(Modifier.fillMaxSize()) {
                 Stack(app, Modifier.weight(1f))
-                if (app.stack.size <= 1) TabBar(app)
+                // Typing needs the room more than the tabs do.
+                if (app.stack.size <= 1 && !WindowInsets.isImeVisible) TabBar(app)
             }
         }
         SnackbarHost(app.snack, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(bottom = 72.dp)) {

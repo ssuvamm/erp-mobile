@@ -94,10 +94,10 @@ fun SignInScreen(app: App) {
             Image(painterResource(R.drawable.mark), null, Modifier.size(52.dp))
         }
         Txt("ERP Mobile", Type.strong, erp.accent, Modifier.padding(top = 14.dp))
-        Txt(when (step) { "site" -> "Your ERP, in your pocket"; "password" -> "Welcome back"; else -> "Check it is you" },
+        Txt(when (step) { "site" -> "Connect to your site"; "password" -> "Welcome back"; else -> "Check it is you" },
             Type.display, modifier = Modifier.padding(top = 10.dp), align = TextAlign.Center)
         Txt(when (step) {
-            "site" -> "Connect to any ERPNext site you have an account on."
+            "site" -> "Enter the address you use to open ERPNext in a browser."
             "password" -> site.removePrefix("https://")
             else -> plain(challenge.str("message")).ifBlank { "Enter the code from your authenticator app or message." }
         }, Type.body, erp.soft, Modifier.padding(top = 6.dp, bottom = 26.dp), align = TextAlign.Center)
@@ -111,7 +111,7 @@ fun SignInScreen(app: App) {
                     if (askClient) Field("Client ID", client, hint = "From your administrator") { client = it }
                     Btn("Continue", Modifier.fillMaxWidth(), busy = busy, enabled = address.isNotBlank(), onClick = ::next)
                     if (askClient) Btn("Use a password instead", Modifier.fillMaxWidth(), Look.Quiet, enabled = address.isNotBlank() && !busy) { attempt { checked(); step = "password" } }
-                    else Btn("Sign in through the browser", Modifier.fillMaxWidth(), Look.Plain) { client = app.account.client("https://" + address.trim()); askClient = true }
+                    else Btn("Sign in through the browser instead", Modifier.fillMaxWidth(), Look.Quiet) { client = app.account.client("https://" + address.trim()); askClient = true }
                 }
                 "password" -> {
                     Field("Email or username", user, keyboard = KeyboardType.Email, ime = ImeAction.Next) { user = it; error = "" }

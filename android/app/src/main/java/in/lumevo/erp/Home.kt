@@ -118,7 +118,7 @@ private fun HomeHeader(app: App, boot: JSONObject) {
         Row(Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(15.dp)).background(erp.card), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).fillMaxHeight().clickable(role = Role.Button) { app.select(Screen.Search) }.padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 ErpIcon("search", erp.faint, 20.dp)
-                Txt("Find a document, list or report", Type.body, erp.faint, Modifier.padding(start = 10.dp), 1)
+                Txt("Search your ERP", Type.body, erp.faint, Modifier.padding(start = 10.dp), 1)
             }
             if (app.can("read", "Item")) IconBtn("scan-barcode", "Scan a code") { app.go(Screen.Tool("scan")) }
         }
@@ -182,7 +182,8 @@ private fun TodoRow(app: App, t: JSONObject) {
 @Composable
 private fun ModuleGrid(app: App, modules: List<JSONObject>) {
     Column(Modifier.padding(horizontal = 8.dp).padding(top = 8.dp)) {
-        modules.chunked(4).forEach { row ->
+        val across = if (roomy) 3 else 4
+        modules.chunked(across).forEach { row ->
             Row(Modifier.fillMaxWidth()) {
                 row.forEach { m ->
                     Column(
@@ -193,7 +194,7 @@ private fun ModuleGrid(app: App, modules: List<JSONObject>) {
                         Txt(m.title(), Type.tile, erp.ink, Modifier.padding(top = 7.dp), if (' ' in m.title()) 2 else 1, TextAlign.Center, fit = ' ' !in m.title())
                     }
                 }
-                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                repeat(across - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -252,8 +253,7 @@ fun ModuleScreen(app: App, entry: Entry, name: String) {
                                 NavRow(it.label, icon = it.icon, tone = if (main) tone else null, trailing = {
                                     when {
                                         canAdd -> Row(verticalAlignment = Alignment.CenterVertically) {
-                                            ErpIcon("chevron-right", erp.faint, 18.dp)
-                                            VerticalDivider(Modifier.padding(start = 12.dp).height(28.dp), 1.dp, erp.line)
+                                            VerticalDivider(Modifier.height(28.dp), 1.dp, erp.line)
                                             IconBtn("plus", "New ${it.dt}", erp.accent) { app.create(it.dt) }
                                         }
                                         it.kind == "Web" -> ErpIcon("arrow-up-right", erp.faint, 18.dp, "Opens in browser")

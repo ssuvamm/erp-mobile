@@ -198,11 +198,20 @@ fun ListScreen(app: App, entry: Entry, dt: String, initial: JSONArray) {
 
 @Composable
 fun RecordRow(r: ListRow, start: Dp = gutter) {
+    // With large text the name gets the full width, and status and amount a line of their own.
+    if (roomy) return Column(Modifier.fillMaxWidth().padding(start = start, end = gutter, top = 12.dp, bottom = 12.dp), Arrangement.spacedBy(4.dp)) {
+        Txt(r.title, Type.strong, lines = 2)
+        if (r.detail.isNotBlank()) Txt(r.detail, Type.small, erp.faint, lines = 2)
+        if (r.status.isNotBlank() || r.figure.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
+            if (r.status.isNotBlank()) Pill(r.status, r.tone)
+            Txt(round(r.figure), Type.strong, modifier = Modifier.weight(1f), lines = 1, align = TextAlign.End)
+        }
+    }
     Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = start, end = gutter, top = 11.dp, bottom = 11.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             // Document numbers differ at the end, so that is the part to keep.
             if (r.title == r.name && ' ' !in r.name) Txt(r.title, Type.strong, lines = 1, overflow = TextOverflow.MiddleEllipsis) else Txt(r.title, Type.strong, lines = 2)
-            if (r.detail.isNotBlank()) Txt(r.detail, Type.small, erp.faint, Modifier.padding(top = 2.dp), if (roomy) 2 else 1)
+            if (r.detail.isNotBlank()) Txt(r.detail, Type.small, erp.faint, Modifier.padding(top = 2.dp), 1)
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (r.figure.isNotBlank()) Txt(round(r.figure), Type.strong, lines = 1, align = TextAlign.End)
@@ -251,8 +260,8 @@ private fun QuickFilters(model: ListModel, open: (String) -> Unit) {
         // How many there are and in what order, with the two ways to change that.
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             val total = model.total
-            Txt(if (total.isBlank()) " " else total + if (roomy) "" else if (total == "1") " record" else " records", Type.small, erp.faint, Modifier.weight(1f), 1)
-            TextAction(sortTitle(meta, model.sort), if (model.dir == "asc") "arrow-up" else "arrow-down", "Change the order") { open("sort") }
+            Txt(if (total.isBlank()) " " else total + if (total == "1") " record" else " records", Type.small, erp.faint, Modifier.weight(1f), 1)
+            TextAction(if (roomy) "Order" else sortTitle(meta, model.sort), if (model.dir == "asc") "arrow-up" else "arrow-down", "Change the order") { open("sort") }
             val used = model.filters.count { it.optString(0) !in listOf("status", "docstatus") }
             TextAction(if (used > 0) "Filter ($used)" else "Filter", "list-filter", "Filters") { open("filters") }
         }
@@ -307,7 +316,7 @@ private fun FilterSheet(app: App, entry: Entry, model: ListModel, onClose: () ->
     val me = app.user
     Sheet("Filters", onClose, footer = {
         Row(Modifier.padding(gutter, 10.dp), Arrangement.spacedBy(10.dp)) {
-            Btn("Clear", Modifier.weight(1f), Look.Plain, enabled = model.filters.isNotEmpty()) { model.filters = emptyList(); model.reload() }
+            if (model.filters.isNotEmpty()) Btn("Clear", Modifier.weight(1f), Look.Plain) { model.filters = emptyList(); model.reload() }
             Btn(if (model.total.isBlank()) "Show" else "Show ${model.total} " + if (model.total == "1") "record" else "records", Modifier.weight(1f), onClick = onClose)
         }
     }) {

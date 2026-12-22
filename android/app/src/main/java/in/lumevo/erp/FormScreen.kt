@@ -97,7 +97,7 @@ private fun FormActions(app: App, m: FormModel, ask: (Ask) -> Unit, open: (Strin
     if (m.editing) return ActionBar {
         val gaps = m.gaps
         // Tapping what is missing leads to it.
-        val say = if (gaps > 0) "$gaps required ${if (gaps == 1) "field" else "fields"} left" else if (m.fresh) "Ready to save" else if (m.dirty) "Not saved yet" else "No changes"
+        val say = if (gaps > 0) "$gaps required ${if (gaps == 1) "field" else "fields"} left  ›" else if (m.fresh) "Ready to save" else if (m.dirty) "Not saved yet" else "No changes"
         Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp)).clickable(gaps > 0, "Show the first one") { m.tried++ }, Alignment.CenterStart) { Txt(say, if (gaps > 0) Type.smallStrong else Type.small, if (gaps > 0) erp.accent else erp.faint) }
         Btn(if (m.stage == 1) "Update" else "Save", busy = m.busy, enabled = m.dirty || m.fresh, icon = "check") { m.save(if (m.stage == 1) "Update" else "Save") }
     }
@@ -117,7 +117,7 @@ private fun FormActions(app: App, m: FormModel, ask: (Ask) -> Unit, open: (Strin
         if (move) Btn(if (m.transitions.size == 1) m.transitions[0].str("action") else "Next step", side, icon = "arrow-right", busy = m.busy) { open("workflow") }
         else if (next) nextDocuments(app, m.dt, m.doc).let { ways ->
             if (ways.size == 1) Btn(ways[0].first, side, icon = "file-plus", busy = m.busy) { m.make(ways[0].second, ways[0].first) }
-            else Btn("Create from this", Modifier.weight(1.5f), icon = "file-plus", busy = m.busy) { open("next") }
+            else Btn("Create next…", Modifier.weight(1.5f), icon = "file-plus", busy = m.busy) { open("next") }
         }
         if (amend) Btn("Amend", side, icon = "copy", busy = m.busy) { m.copy(true) }
     }
@@ -194,7 +194,7 @@ private fun Summary(app: App, m: FormModel, full: Boolean) {
         }
         if (!full) return@Column
         if (totals.isNotEmpty()) Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(24.dp)) {
-            for (f in totals) Column { Txt(m.text.str(f.str("fieldname")), Type.amount, lines = 1); Txt(f.label(), Type.tiny, erp.faint) }
+            for (f in totals) Column { Txt(round(m.text.str(f.str("fieldname"))), Type.amount, lines = 1); Txt(f.label(), Type.tiny, erp.faint) }
         }
         val people = m.info.rows("assignments").map { it.str("owner") }.filter { it.isNotBlank() }
         if (people.isNotEmpty()) Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -371,7 +371,7 @@ private fun LazyListScope.activity(app: App, m: FormModel) {
     itemsIndexed(moments(m)) { i, e ->
         val name = m.info.optJSONObject("user_info")?.optJSONObject(e.who)?.str("fullname").orEmpty().ifBlank { e.who.substringBefore('@') }
         Row(Modifier.padding(horizontal = 20.dp).padding(top = if (i == 0) 18.dp else 14.dp), Arrangement.spacedBy(12.dp)) {
-            if (e.said) Avatar(name, 32.dp) else Box(Modifier.size(32.dp).background(erp.field, androidx.compose.foundation.shape.CircleShape), Alignment.Center) { ErpIcon(e.icon, erp.faint, 16.dp) }
+            Avatar(name, 32.dp)
             Column(Modifier.weight(1f)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Txt(name, Type.smallStrong, lines = 1); Txt(app.ago(e.time), Type.small, erp.faint) }
                 Txt(e.text, if (e.said) Type.body else Type.small, if (e.said) erp.ink else erp.soft, Modifier.padding(top = 2.dp), 12)

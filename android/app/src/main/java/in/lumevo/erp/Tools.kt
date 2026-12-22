@@ -180,12 +180,14 @@ fun AmountSheet(title: String, question: String, start: Double, unit: String, ac
     Sheet(title, onClose, footer = { Row(Modifier.padding(gutter, 10.dp)) { Btn(action, Modifier.fillMaxWidth(), enabled = n != null) { onClose(); n?.let(done) } } }) {
         Txt(question, Type.body, erp.soft, Modifier.padding(start = 4.dp, bottom = 12.dp))
         if (left != null) Row(Modifier.padding(start = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            val after = if (n == null) "" else "  →  ${neat(made + n)} after this"
-            Txt("${neat(made)} made" + after, Type.strong, modifier = Modifier.weight(1f))
-            if (left > 0) Choice("All ${neat(left)} left", n == left) { text = neat(left) }
+            Column(Modifier.weight(1f)) {
+                Txt(if (n == null) "Done so far" else "After saving", Type.small, erp.faint)
+                Txt("${neat(made + (n ?: 0.0))} of ${neat(made + left)}", Type.strong)
+            }
+            if (left > 0) Choice("Use remaining ${neat(left)}", n == left) { text = neat(left) }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StepBtn("minus", "One less") { text = neat(((n ?: 0.0) - 1).coerceAtLeast(0.0)) }
+            StepBtn("minus", "One less", n != null) { text = neat(((n ?: 0.0) - 1).coerceAtLeast(0.0)) }
             Field("", text, Modifier.weight(1f), "0", KeyboardType.Decimal, trailing = { Txt(unit, Type.body, erp.faint, Modifier.padding(end = 12.dp)) }) { text = it }
             StepBtn("plus", "One more") { text = neat((n ?: 0.0) + 1) }
         }
@@ -207,11 +209,13 @@ private fun JobPanel(app: App, m: FormModel, modifier: Modifier) {
         if (what.isNotBlank()) Txt(what, Type.strong, modifier = Modifier.padding(bottom = 8.dp), lines = 2)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (open.isNotEmpty()) Box(Modifier.size(8.dp).background(erp.tone("green").fg, CircleShape))
                 Txt(if (open.isNotEmpty()) "Running" else if (s.paused) "Paused" else if (s.left <= 0 && s.target > 0) "Quantity done" else "Not running", Type.small, erp.faint)
+                }
                 val shown = if (open.isNotEmpty()) clock else (before * 60).toLong()
                 Txt("%02d:%02d:%02d".format(shown / 3600, shown % 3600 / 60, shown % 60), Type.display.copy(fontFeatureSettings = "tnum"))
             }
-            if (open.isNotEmpty()) Box(Modifier.size(12.dp).background(erp.tone("green").fg, CircleShape))
         }
         if (step.isNotBlank()) Txt(step, Type.small, erp.soft)
         val names = open.map { it.str("employee") }.filter { it.isNotBlank() }
@@ -253,7 +257,7 @@ private fun RowScope.JobActions(app: App, m: FormModel) {
         s.paused -> Btn("Resume", side, icon = "play", busy = m.busy) { m.serverMethod("Running again", "run_doc_method", obj("dt" to "Job Card", "dn" to m.name, "method" to "resume_job", "args" to "{}")) }
         else -> Btn(if (s.logs.isEmpty()) "Start" else "Start again", side, icon = "play", busy = m.busy) { sheet = "start" }
     }
-    if (sheet == "qty") AmountSheet("Record output", "How many good pieces since this run started?", 0.0, "", "Save and stop", { sheet = "" }, s.finished, s.left.takeIf { s.target > 0 }) { log(obj("completed_qty" to it), "Output saved") }
+    if (sheet == "qty") AmountSheet("Record output", "How many good pieces since this run started?", 0.0, "", "Save and stop timer", { sheet = "" }, s.finished, s.left.takeIf { s.target > 0 }) { log(obj("completed_qty" to it), "Output saved") }
     if (sheet == "start") Sheet("Who is working on this?", { sheet = "" }, footer = {
         Row(Modifier.padding(gutter, 10.dp)) { Btn("Start", Modifier.fillMaxWidth(), icon = "play") { sheet = ""; log(obj("employees" to JSONArray(people.map { obj("employee" to it) })), "Started") } }
     }) {
@@ -378,13 +382,15 @@ private fun Balances(app: App, entry: Entry, item: String, title: String) {
                         Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(gutter, 9.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Txt(b.str("warehouse"), Type.body, lines = 1)
-                                val more = listOf("reserved" to b.num("reserved_qty"), "on order" to b.num("ordered_qty")).filter { it.second != 0.0 }.joinToString("  ·  ") { "${neat(it.second)} ${it.first}" }
+                                val more = listOf("reserved" to b.num("reserved_qty"), "on order" to b.num("ordered_qty")).filter { it.second != 0.0 }.joinToString("  ·  ") { (neat(it.second) + " " + unit).trim() + " " + it.first }
                                 if (more.isNotBlank()) Txt(more, Type.small, erp.faint, lines = 1)
                             }
                             Txt((neat(b.num("actual_qty")) + " " + unit).trim(), Type.strong, if (b.num("actual_qty") < 0) erp.danger else erp.ink, align = TextAlign.End)
                         }
                     }
-                    Divider()
+                }
+                Spacer(Modifier.height(12.dp))
+                Card {
                     NavRow("Movements", icon = "history") { app.go(Screen.Report("Stock Ledger", obj("item_code" to JSONArray().put(item)).toString())) }
                 }
             }

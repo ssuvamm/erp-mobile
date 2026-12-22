@@ -71,7 +71,7 @@ fun EditForm(app: App, m: FormModel, pad: PaddingValues) {
     }
     LazyColumn(Modifier.fillMaxSize().padding(pad), list, PaddingValues(bottom = 28.dp)) {
         if (names.size > 1) stickyHeader("tabs") {
-            TextTabs(names, current, marked = useful.filter { (_, s) -> s.any { (_, f) -> f.any(m::empty) } }.map { it.first.title }.toSet(), alarm = m.tried > 0) { tab = it }
+            TextTabs(names, current, marked = useful.associate { (t, s) -> t.title to s.sumOf { (_, f) -> f.count(m::empty) } }.filterValues { it > 0 }, alarm = m.tried > 0) { tab = it }
         }
         if (m.fresh && m.meta.str("autoname").equals("prompt", true)) item("name") {
             Card(Modifier.padding(gutter, 6.dp), 14.dp) { Field("Name *", m.doc.str("__newname")) { m.set("__newname", it) } }
@@ -110,11 +110,12 @@ private fun EditTable(app: App, m: FormModel, table: JSONObject, labelled: Boole
         val rows = m.doc.rows(key)
         val child = m.child(table)
         val texts = m.childText.rows(key)
-        Column(Modifier.clip(RoundedCornerShape(12.dp)).border(1.dp, if (m.tried > 0 && m.empty(table)) erp.danger else erp.edge, RoundedCornerShape(12.dp))) {
+        val wrong = m.tried > 0 && m.empty(table)
+        Column(if (wrong) Modifier.clip(RoundedCornerShape(12.dp)).border(2.dp, erp.danger, RoundedCornerShape(12.dp)) else Modifier) {
             rows.forEachIndexed { i, _ ->
-                if (i > 0) Divider(14.dp)
+                if (i > 0) Divider(0.dp)
                 val face = if (child == null) RowFace("Row ${i + 1}", "", "") else rowFace(child, texts.getOrNull(i) ?: JSONObject())
-                Row(Modifier.fillMaxWidth().clickable { m.openRow(table, i) }.heightIn(min = 54.dp).padding(14.dp, 9.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().clickable { m.openRow(table, i) }.heightIn(min = 54.dp).padding(vertical = 9.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) { Txt(face.title.ifBlank { "Row ${i + 1}" }, Type.body, lines = 1); if (face.detail.isNotBlank()) Txt(face.detail, Type.small, erp.faint, lines = 1) }
                     Txt(round(face.figure), Type.strong, lines = 1)
                 }
@@ -293,7 +294,7 @@ private fun TextInput(app: App, f: JSONObject, label: String, value: String, wro
     fun step(by: Int) { val n = ((typed.replace(',', '.').toDoubleOrNull() ?: 0.0) + by).coerceAtLeast(0.0); typed = neat(n); sent = typed; set(key, if (n % 1.0 == 0.0) n.toLong() else n) }
     FieldLabel(label)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        StepBtn("minus", "One less") { step(-1) }
+        StepBtn("minus", "One less", (typed.replace(',', '.').toDoubleOrNull() ?: 0.0) > 0) { step(-1) }
         box(Modifier.weight(1f))
         StepBtn("plus", "One more") { step(1) }
     }

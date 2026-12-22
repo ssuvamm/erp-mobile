@@ -293,7 +293,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.reportTable(app: App,
         val total = (m.totals && i == m.text.lastIndex) || row.flag("bold") || row.str("is_total_row") == "1"
         val style = if (total) Type.smallStrong else Type.small
         Column(Modifier.background(if (total) erp.field else erp.card)) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                 Cell(app, first, row, plain(cells.getOrNull(0).orEmpty()), style, Modifier.width(sizes[0]).padding(start = gutter + 10.dp * row.optInt("indent"), end = 8.dp))
                 Row(Modifier.more().horizontalScroll(across)) { rest.forEachIndexed { n, c -> Cell(app, c, row, plain(cells.getOrNull(n + 1).orEmpty()), style, Modifier.width(sizes[n + 1]).padding(horizontal = 8.dp)) } }
             }
@@ -463,7 +463,7 @@ fun NumberCard(app: App, entry: Entry, name: String, modifier: Modifier) {
     val load = entry.model("card/$name") { Load(entry.scope) { saved -> metric(app, name, saved) } }
     val data = load.data
     Column(modifier.clip(RoundedCornerShape(16.dp)).background(erp.card).clickable(data != null) { data?.open?.invoke() }.padding(14.dp, 12.dp)) {
-        Txt(data?.label ?: name, Type.small, erp.faint, lines = 2)
+        Row { Txt(data?.label ?: name, Type.small, erp.faint, Modifier.weight(1f), 2); ErpIcon("arrow-up-right", erp.faint, 14.dp) }
         Spacer(Modifier.weight(1f))
         Txt(data?.value ?: if (load.error != null) "–" else " ", Type.figure, modifier = Modifier.padding(top = 4.dp), lines = 1)
     }
@@ -604,12 +604,15 @@ private fun Shares(app: App, c: ChartData, colors: List<Color>, money: Boolean, 
             Txt(by, Type.heading, modifier = Modifier.weight(1f), lines = 2)
             if (total != null) Txt(exact(app, total, money), Type.amount)
         }
-        rows.forEach { (label, v) ->
+        // In a report the table below has every row, so the chart starts with the three that matter most.
+        var all by remember(c) { mutableStateOf(by.isBlank() || rows.size < 5) }
+        rows.take(if (all) rows.size else 3).forEach { (label, v) ->
             Column {
                 Row { Txt(label, Type.small, erp.soft, Modifier.weight(1f), 1); Txt(exact(app, v, money), Type.smallStrong) }
                 Box(Modifier.padding(top = 5.dp).fillMaxWidth().height(7.dp).background(erp.track, CircleShape)) { Box(Modifier.fillMaxWidth((abs(v) / top).toFloat().coerceIn(0.01f, 1f)).fillMaxHeight().background(colors[0], CircleShape)) }
             }
         }
+        if (!all) Btn("Show all ${rows.size}", Modifier.fillMaxWidth(), Look.Quiet, "chevron-down") { all = true }
     }
 }
 

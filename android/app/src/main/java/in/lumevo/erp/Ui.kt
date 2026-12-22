@@ -113,8 +113,8 @@ fun Banner(icon: String, text: String, tone: String = "yellow") {
 
 /** One more or one less, big enough to hit with a gloved thumb. */
 @Composable
-fun StepBtn(icon: String, label: String, onClick: () -> Unit) {
-    Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(erp.chosen).clickable(role = Role.Button, onClick = onClick), Alignment.Center) { ErpIcon(icon, erp.accent, 22.dp, label) }
+fun StepBtn(icon: String, label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(if (enabled) erp.chosen else erp.field).clickable(enabled, role = Role.Button, onClick = onClick), Alignment.Center) { ErpIcon(icon, if (enabled) erp.accent else erp.faint, 22.dp, label) }
 }
 
 @Composable
@@ -158,7 +158,7 @@ fun NavRow(
     ) {
         if (icon.isNotBlank()) { if (tone != null) IconTile(icon, tone, 36.dp) else ErpIcon(icon, erp.soft, 20.dp) }
         Column(Modifier.weight(1f)) {
-            Txt(title, Type.body, lines = 2)
+            Txt(title, Type.body, lines = 3)
             if (subtitle.isNotBlank()) Txt(subtitle, Type.small, erp.faint, lines = 2)
         }
         trailing()
@@ -188,7 +188,7 @@ fun Choice(text: String, selected: Boolean, icon: String = "", onClick: () -> Un
 
 /** Tabs between parts of one thing. Pills are kept for filters, so the two never look alike. */
 @Composable
-fun TextTabs(names: List<String>, current: String, modifier: Modifier = Modifier, marked: Set<String> = emptySet(), alarm: Boolean = false, onPick: (String) -> Unit) {
+fun TextTabs(names: List<String>, current: String, modifier: Modifier = Modifier, marked: Map<String, Int> = emptyMap(), alarm: Boolean = false, onPick: (String) -> Unit) {
     val scroll = rememberScrollState()
     var all by remember { mutableStateOf(false) }
     Column(modifier.background(erp.canvas)) {
@@ -198,13 +198,14 @@ fun TextTabs(names: List<String>, current: String, modifier: Modifier = Modifier
                 val bar = erp.accent
                 val here = remember(n) { BringIntoViewRequester() }
                 LaunchedEffect(on) { if (on) here.bringIntoView() }
-                Box(
+                Row(
                     Modifier.bringIntoViewRequester(here).selectable(on, role = Role.Tab) { onPick(n) }.height(48.dp).padding(horizontal = 10.dp)
                         .drawBehind { if (on) drawRoundRect(bar, Offset(0f, size.height - 3.dp.toPx()), Size(size.width, 3.dp.toPx()), CornerRadius(2.dp.toPx())) },
-                    Alignment.Center
+                    Arrangement.spacedBy(5.dp), Alignment.CenterVertically
                 ) {
                     Txt(n, if (on) Type.strong else Type.body, if (on) erp.ink else erp.faint, lines = 1)
-                    if (n in marked) Box(Modifier.align(Alignment.TopEnd).padding(top = 12.dp).offset(x = 8.dp).size(6.dp).background(if (alarm) erp.danger else erp.faint, CircleShape).semantics { contentDescription = "Something to fill in" })
+                    // How many required fields are still empty there. It turns red once a save has failed on them.
+                    marked[n]?.let { Txt("$it", Type.tiny, if (alarm) erp.tone("red").fg else erp.soft, Modifier.background(if (alarm) erp.tone("red").bg else erp.track, CircleShape).padding(horizontal = 6.dp).semantics { contentDescription = "$it to fill in" }) }
                 }
             }
         }
@@ -212,7 +213,7 @@ fun TextTabs(names: List<String>, current: String, modifier: Modifier = Modifier
             if (scroll.maxValue in 1 until Int.MAX_VALUE) VerticalDivider(Modifier.height(24.dp), 1.dp, erp.line)
             if (scroll.maxValue in 1 until Int.MAX_VALUE) IconBtn("chevron-down", "All sections", erp.soft) { all = true }
         }
-        if (all) OptionSheet("Go to", names.map { n -> Option(n, selected = n == current) { onPick(n) } }) { all = false }
+        if (all) OptionSheet("Go to", names.map { n -> Option(n, detail = marked[n]?.let { "$it to fill in" }.orEmpty(), selected = n == current) { onPick(n) } }) { all = false }
         HorizontalDivider(thickness = 1.dp, color = erp.line)
     }
 }
@@ -221,8 +222,8 @@ fun TextTabs(names: List<String>, current: String, modifier: Modifier = Modifier
 fun Modifier.fadeEnds(back: Color, before: () -> Float, after: () -> Float) = drawWithContent {
     drawContent()
     // Never over the first or last thing in the strip.
-    val left = minOf(20.dp.toPx(), before() - 8.dp.toPx())
-    val right = minOf(20.dp.toPx(), after() - 8.dp.toPx())
+    val left = minOf(28.dp.toPx(), before() - 8.dp.toPx())
+    val right = minOf(28.dp.toPx(), after() - 8.dp.toPx())
     if (left > 0) drawRect(Brush.horizontalGradient(listOf(back, back.copy(alpha = 0f)), 0f, left), size = Size(left, size.height))
     if (right > 0) drawRect(Brush.horizontalGradient(listOf(back.copy(alpha = 0f), back), size.width - right, size.width), Offset(size.width - right, 0f))
 }
