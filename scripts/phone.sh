@@ -9,7 +9,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export MSYS_NO_PATHCONV=1
-app=in.lumevo.erp${ID_SUFFIX-.preview}
+app=io.github.ssuvamm.erpmobile${ID_SUFFIX-.preview}
 # With several devices attached, use the first one that is not an emulator. ANDROID_SERIAL overrides this.
 export ANDROID_SERIAL="${ANDROID_SERIAL:-$(adb devices | awk '$2 == "device" && $1 !~ /^emulator/ {print $1; exit}')}"
 

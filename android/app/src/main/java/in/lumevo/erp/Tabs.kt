@@ -221,7 +221,7 @@ fun ProfileScreen(app: App) {
                     NavRow("The app stopped unexpectedly", "Share where it happened, so it can be fixed. It holds no business data.", "bug") { app.media.shareText(report); Crash.forget(activity) }
                     Divider(48.dp)
                 }
-                NavRow("Source code and help", "Free and open source. Try it, change it, send it back.", "code") { activity.openWeb("https://github.com/ssuvamm/lumevo-erp-app") }
+                NavRow("Source code and help", "Free and open source. Try it, change it, send it back.", "code") { activity.openWeb("https://github.com/ssuvamm/erp-mobile") }
             }
             Card {
                 Row(Modifier.fillMaxWidth().clickable {

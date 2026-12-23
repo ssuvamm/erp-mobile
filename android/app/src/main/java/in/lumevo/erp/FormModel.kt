@@ -353,7 +353,7 @@ class FormModel(val app: App, val scope: CoroutineScope, val dt: String, name: S
 
     /** Tags are one text in the document. The summary beside it can lag behind on the server. */
     val tags get() = doc.str("_user_tags").ifBlank { info.str("tags") }.split(',').map { it.trim() }.filter { it.isNotBlank() }
-    val printFormats get() = (listOf(meta.str("default_print_format"), "Standard") + meta.rows("__print_formats").filterNot { it.flag("disabled") }.map { it.str("name") }).filter { it.isNotBlank() }.distinct()
+    val printFormats get() = printFormats(meta)
 
     fun rename(to: String, done: () -> Unit) = work(done) {
         val now = app.post("frappe.model.rename_doc.update_document_title", obj("doctype" to dt, "docname" to name, "name" to to)).str("message").ifBlank { to }
@@ -375,10 +375,24 @@ class FormModel(val app: App, val scope: CoroutineScope, val dt: String, name: S
         read(false)
     }
 
+    /** The document as the desk loads it, with what the server says about it on the side. */
+    suspend fun current(): JSONObject = app.get("frappe.desk.form.load.getdoc", obj("doctype" to dt, "name" to name)).rows("docs").firstOrNull() ?: throw ErpError("not_found", "$dt $name was not found.")
+
+    /** Replaces the rows of a submitted order. The server does not notice a change made in between, so that is checked here. */
+    fun changeItems(seen: String, rows: JSONArray, done: () -> Unit) = work(done) {
+        if (current().str("modified") != seen) throw ErpError("validation", "Someone else has just changed this order. Close this and open it again to see the newest items.")
+        app.post("erpnext.controllers.accounts_controller.update_child_qty_rate", obj("parent_doctype" to dt, "parent_doctype_name" to name, "trans_items" to rows.toString(), "child_docname" to "items"))
+        app.say("Items updated")
+        read(false)
+    }
+
     fun serverMethod(message: String, method: String, params: JSONObject) = work { app.post(method, params); app.say(message); read(false) }
 
     companion object { val tables = setOf("Table", "Table MultiSelect") }
 }
+
+/** The formats a kind of document prints in, its own default first. */
+fun printFormats(meta: JSONObject): List<String> = (listOf(meta.str("default_print_format"), "Standard") + meta.rows("__print_formats").filterNot { it.flag("disabled") }.map { it.str("name") }).filter { it.isNotBlank() }.distinct()
 
 /** Documents that can follow from this one: target, and the method the desk calls to prepare it. */
 fun nextDocuments(app: App, dt: String, doc: JSONObject): List<Pair<String, String>> {

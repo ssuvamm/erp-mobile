@@ -3,6 +3,15 @@
 <p align="center">A fast, calm Android app for your own ERPNext or Frappe v16 site.<br>Free, open source, and not tied to any company or hosting.</p>
 
 <p align="center">
+  <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/ssuvamm/erp-mobile?label=download&color=007453" alt="Download the newest release"></a>
+  <a href="../../actions/workflows/android.yml"><img src="https://github.com/ssuvamm/erp-mobile/actions/workflows/android.yml/badge.svg?branch=main" alt="Build status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-blue" alt="MIT licence"></a>
+</p>
+<p align="center">
+  <a href="#try-it">Try it</a> · <a href="docs/USER-GUIDE.md">User guide</a> · <a href="#build-it">Build it</a> · <a href="CONTRIBUTING.md">Contribute</a> · <a href="CHANGES.md">What is new</a>
+</p>
+
+<p align="center">
   <img src="docs/images/home.png" width="24%" alt="Home: shortcuts, modules and what is assigned to you">
   <img src="docs/images/list.png" width="24%" alt="A list of sales orders with amounts and statuses">
   <img src="docs/images/document.png" width="24%" alt="A sales order with its customer, items and actions">
@@ -22,24 +31,27 @@
 - **Made for the shop floor.** Start and pause job timers, record output, move materials, check stock, scan barcodes and QR codes.
 - **Forms that help.** Choosing a customer or an item fills in the name, unit, price list, price and taxes, as the web desk does. Saving with gaps shows you the first one.
 - **Quick, and useful without a signal.** What you opened before appears at once and stays readable offline. Drafts saved offline are sent when the connection is back.
+- **Many at once.** Select several documents in a list to submit, approve, assign, print or change them together.
 - **The rest of the work too.** Submit, cancel, amend, workflows, comments, files, assignments, PDF printing, approvals, attendance, leads and alerts.
 - **Private.** The app talks only to your site. There is no account with us, no tracking and no server in between. Sign-ins are encrypted with a key that never leaves the phone.
 
 ## Status
 
-This is an early preview, version 0.1. Selling, buying, making, stock and offline work have been tested with real saves on a throwaway ERPNext v16 server, and reading on a live one. **It has not yet run anyone's business.** The preview build is read-only on real sites, on purpose. [What has been tested and what has not](docs/VERIFICATION.md) is written down in full.
+This is an early release, version 0.1. Selling, buying, making, stock and offline work have been tested with real saves on a throwaway ERPNext v16 server, and reading on a live one. **It has not yet run anyone's business**, so start with a few documents and check them on the web. [What has been tested and what has not](docs/VERIFICATION.md) is written down in full.
 
 ## Try it
 
 You need an arm64 phone with Android 8 or newer.
 
-1. Get the preview: open the latest run under [Actions](../../actions), sign in to GitHub, and download **read-only-preview** from its artifacts. Or [build it yourself](#build-it).
-2. Install it and tap **Look around with sample data**. You get a small pretend workshop that you can change freely.
-3. To see your own site, enter its address and sign in with your usual email and password.
+1. On the phone, download **erp-mobile.apk** from the [latest release](../../releases/latest) and open it. Android asks once whether your browser may install apps.
+2. Tap **Look around with sample data**. You get a small pretend workshop that you can change freely.
+3. To see your own site, enter its address and sign in with your usual email and password. The app starts read only; **Profile → Allow changes** turns on editing, within your own permissions.
+
+New versions show up inside the app. It checks that each one was signed by this project before it offers to install it.
 
 Your site must be reachable over HTTPS. If you prefer signing in through the browser, an administrator can [set it up once](docs/USER-GUIDE.md#for-administrators-sign-in-through-the-browser) and share a setup QR code.
 
-Then tell us what you think. [Open an issue](../../issues) for anything confusing, slow or missing.
+Then tell us what you think: [report a problem or an idea](../../issues/new/choose), or ask in the [discussions](../../discussions).
 
 ## Build it
 
@@ -55,11 +67,11 @@ bash scripts/phone.sh install        # build and install on a connected phone
 
 On Windows, `scripts/build.ps1` does the same in PowerShell.
 
-A build that can change data on a real site has to be signed with your own key. The [release guide](docs/RELEASE.md) explains how, including updates that install themselves.
+That installs a preview next to the released app. It has its own data and never changes a real site; the sample workshop and a [throwaway ERPNext server](CONTRIBUTING.md#a-throwaway-erpnext-server) are there to try changes. A build for daily use has to be signed with your own key, which `scripts/setup-signing.sh` sets up. The [release guide](docs/RELEASE.md) explains how, including updates that install themselves.
 
 ## Contribute, or make it yours
 
-Fixes, ideas, translations and bug reports are all welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). You may also fork it and ship your own version under your own name: the last section of that guide lists what to change.
+Fixes, ideas, translations and bug reports are all welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), or pick a [good first issue](../../issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Security problems go [here, privately](SECURITY.md). You may also fork it and ship your own version under your own name: the last section of that guide lists what to change.
 
 ## How it is built
 

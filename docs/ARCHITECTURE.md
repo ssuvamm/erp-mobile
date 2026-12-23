@@ -12,7 +12,7 @@ The Android app in `android/app` owns navigation, screen lifetime, local permiss
 
 ## The app
 
-`App.kt` holds the account, navigation and server calls. `Ui.kt`, `Theme.kt` and `Icons.kt` are the design system. `Home.kt` covers modules and workspaces, `Lists.kt` lists and filters, `FormModel.kt` with `FormScreen.kt` and `FormEdit.kt` any document, `Fill.kt` what the desk fills in when you choose a party, an item or a product, `Reports.kt` reports, number cards and charts, `Tabs.kt` search, alerts and profile, `Tools.kt` the shop floor and people screens, `Actions.kt` the menu of a document, and `Crash.kt` the local crash note. `Sample.kt` answers the same calls as a site from memory, including changes, so every screen can be tried and tested without one.
+`App.kt` holds the account, navigation and server calls. `Ui.kt`, `Theme.kt` and `Icons.kt` are the design system. `Home.kt` covers modules and workspaces, `Lists.kt` lists and filters, `FormModel.kt` with `FormScreen.kt` and `FormEdit.kt` any document, `Fill.kt` what the desk fills in when you choose a party, an item or a product, `Reports.kt` reports, number cards and charts, `Tabs.kt` search, alerts and profile, `Tools.kt` the shop floor and people screens, `Actions.kt` the menu of a document, `Bulk.kt` what is done with several documents of a list, `Items.kt` changing the items of a submitted order, and `Crash.kt` the local crash note. `Sample.kt` answers the same calls as a site from memory, including changes, so every screen can be tried and tested without one.
 
 ## Frappe interfaces
 

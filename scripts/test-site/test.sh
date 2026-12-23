@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Run the real-save tests on a phone against the throwaway site. The `.look` copy must be signed in to
-# http://127.0.0.1:8099 first. An argument runs a single test: test.sh makeAProduct
+# Run the real-save tests on a phone against the throwaway site, in the `.look` copy of the app, which
+# signs itself in there. An argument runs a single test: test.sh makeAProduct
 # `test.sh offline` cuts the connection, saves without it, and looks at what happens afterwards.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -13,8 +13,9 @@ for apk in debug/app-sideload-debug androidTest/sideload/debug/app-sideload-debu
 done
 adb reverse tcp:8099 tcp:8099 >/dev/null
 adb shell input keyevent KEYCODE_WAKEUP
+(cd android && bash gradlew --stop >/dev/null)
 run() {
-    adb shell am instrument -w "$@" in.lumevo.erp.look.test/androidx.test.runner.AndroidJUnitRunner | grep --line-buffered -vE '^\s+at (org.junit|java\.|android|androidx|kotlin|jdk)'
+    adb shell am instrument -w "$@" io.github.ssuvamm.erpmobile.look.test/androidx.test.runner.AndroidJUnitRunner | grep --line-buffered -vE '^\s+at (org.junit|java\.|android|androidx|kotlin|jdk)'
 }
 if [[ "${1:-}" != offline ]]; then
     run -e class "in.lumevo.erp.TestSiteTest${1:+#$1}"

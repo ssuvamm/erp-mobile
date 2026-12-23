@@ -24,6 +24,8 @@ pub struct Boot {
     pub can_submit: Vec<String>,
     pub can_cancel: Vec<String>,
     pub can_delete: Vec<String>,
+    pub can_print: Vec<String>,
+    pub can_export: Vec<String>,
     pub singles: Vec<String>,
     pub link_title_doctypes: Vec<String>,
     /// User and system defaults, such as `company`.
@@ -198,6 +200,8 @@ impl Boot {
             can_submit: list("can_submit"),
             can_cancel: list("can_cancel"),
             can_delete: list("can_delete"),
+            can_print: list("can_print"),
+            can_export: list("can_export"),
             singles: strings(b.get("single_types")),
             link_title_doctypes: strings(b.get("link_title_doctypes")),
             formats: formats(b, &defaults),

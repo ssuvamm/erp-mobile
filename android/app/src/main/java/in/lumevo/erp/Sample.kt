@@ -285,6 +285,7 @@ object Sample {
         return when {
             path.endsWith("getdoctype") -> metas[dt]?.let { m -> obj("docs" to JSONArray(listOf(m) + m.rows("fields").filter { it.str("fieldtype") == "Table" }.mapNotNull { metas[it.str("options")] })) }
             path.startsWith("/api/v2/document/") || path.startsWith("/api/resource/") -> last(path).let { (type, id) -> (docs[type]?.get(id) ?: widget(type, id))?.let { obj("data" to it) } }
+            path.endsWith("load.getdoc") -> docs[dt]?.get(name)?.let { obj("docs" to JSONArray().put(it)) }
             path.endsWith("reportview.get_list") || path.endsWith("client.get_list") -> message(JSONArray(page(p)))
             path.endsWith("get_count") -> message(all(dt).count { matches(it, parse(p.str("filters"))) })
             path.endsWith("client.get_value") -> message(all(dt).firstOrNull { matches(it, parse(p.str("filters"))) } ?: JSONObject())
@@ -376,6 +377,26 @@ object Sample {
         when {
             path.endsWith("client.delete") -> docs[p.str("doctype")]?.remove(p.str("name"))
             path.endsWith("add_comment") -> comments.getOrPut(p.str("reference_doctype") + "/" + p.str("reference_name")) { mutableListOf() }.add(obj("comment_by" to "Sam Patel", "owner" to ME, "creation" to ago(0), "content" to p.str("content")))
+            path.endsWith("submit_cancel_or_update_docs") -> {
+                val dt = p.str("doctype")
+                val data = p.optJSONObject("data") ?: JSONObject()
+                val failed = p.list("docnames").filterNot { n ->
+                    val d = docs[dt]?.get(n) ?: return@filterNot false
+                    val stage = d.optInt("docstatus")
+                    when (p.str("action")) {
+                        "submit" -> (stage == 0).also { if (it) save(d, "Submit") }
+                        "cancel" -> (stage == 1).also { if (it) save(d, "Cancel").put("status", "Cancelled") }
+                        else -> (stage < 2).also { ok -> if (ok) { data.keys().forEach { k -> if (k != "child_table_updates") d.put(k, data.opt(k)) }; d.put("modified", ago(0)) } }
+                    }
+                }
+                return message(JSONArray(failed))
+            }
+            path.endsWith("delete_items") -> p.list("items").forEach { n -> if (docs[p.str("doctype")]?.get(n)?.optInt("docstatus") != 1) docs[p.str("doctype")]?.remove(n) }
+            path.endsWith("update_child_qty_rate") -> docs[p.str("parent_doctype")]?.get(p.str("parent_doctype_name"))?.let { d ->
+                val rows = (parse(p.str("trans_items")) as? JSONArray).objects()
+                rows.forEach { it.put("amount", it.num("qty") * it.num("rate")) }
+                d.put("items", JSONArray(rows)).put("grand_total", rows.sumOf { it.num("amount") }).put("total_qty", rows.sumOf { it.num("qty") }).put("modified", ago(0))
+            }
             path.endsWith("make_time_log") -> {
                 val a = JSONObject(p.str("kwargs"))
                 val job = docs["Job Card"]?.get(a.str("job_card_id")) ?: return null

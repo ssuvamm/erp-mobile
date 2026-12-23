@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Question, or show what you made
+    url: https://github.com/ssuvamm/erp-mobile/discussions
+    about: How do I …? Does it work with …? Ask here.
+  - name: Security problem
+    url: https://github.com/ssuvamm/erp-mobile/security/advisories/new
+    about: Report it privately. Please do not open a public issue.
+  - name: ERPNext itself
+    url: https://discuss.frappe.io
+    about: Questions about ERPNext or Frappe that also show up on the web

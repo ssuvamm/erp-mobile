@@ -26,6 +26,8 @@ class TestSiteTest {
 
     @Before fun open() {
         val account = Account(tools.targetContext)
+        // A fresh copy of the app signs itself in. Without the throwaway site at this address, nothing happens.
+        if (account.user.isBlank()) account.invoke("password", obj("site" to "http://127.0.0.1:8099", "usr" to "Administrator", "pwd" to "admin"), account.identity)
         assumeTrue("Not signed in to the throwaway site", account.mayWrite && account.user.isNotBlank() && account.site == "http://127.0.0.1:8099")
         account.prefs.edit().putBoolean("writes", true).remove("open").commit()
         activity = tools.startActivitySync(Intent(tools.targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) as MainActivity
@@ -319,6 +321,135 @@ class TestSiteTest {
         var ok: Boolean? = null
         ui { list.keepFilters("Finished $code") { ok = it } }
         await("the filter") { ok == true }
+    }
+
+    private fun listed(dt: String, names: List<String>): ListModel {
+        val list = ui { ListModel(app, app.scope, dt, JSONArray().put(JSONArray().put("name").put("in").put(JSONArray(names)))) }
+        assertTrue(hold { !list.busy })
+        assertEquals(names.toSet(), list.rows.map { it.name }.toSet())
+        return list
+    }
+
+    /** Something done with [names], then the list as it is afterwards. */
+    private fun ListModel.all(names: Collection<String>, act: ListModel.() -> Unit) {
+        ui { picked = names.toSet(); act() }
+        await("all of them", 90) { progress == null && !busy }
+    }
+
+    private fun order(qty: Int): String {
+        draft("Sales Order")
+        link("customer", "Harbour Bikes")
+        ui { m.set("delivery_date", day(9)) }
+        row("items", obj("item_code" to "HRN-01", "qty" to qty))
+        return save().name
+    }
+
+    @Test fun manyAtOnce() {
+        // More than one round, and one the server must refuse.
+        val tasks = ask { obj("n" to JSONArray((1..12).map { app.save(obj("doctype" to "ToDo", "__islocal" to 1, "name" to "new-todo-$it", "description" to "Many $it"))!!.str("name") })) }.list("n")
+        val todo = listed("ToDo", tasks)
+        todo.all(tasks) { setAll(obj("priority" to "High")) }
+        assertTrue(ui { todo.picked.isEmpty() })
+        assertEquals(setOf("High"), tasks.map { t -> ask { app.record("ToDo", t) }.str("priority") }.toSet())
+        todo.all(tasks) { tagAll("batch") }
+        assertTrue(tasks.all { t -> "batch" in ask { app.record("ToDo", t) }.str("_user_tags") })
+        todo.all(tasks.take(11)) { deleteAll() }
+        assertEquals(1, ui { todo.rows.size })
+        assertTrue(ui { todo.picked.isEmpty() })
+
+        val orders = (1..3).map { order(it) }
+        val list = listed("Sales Order", orders)
+        fun stages() = orders.map { o -> ask { app.record("Sales Order", o) }.optInt("docstatus") }
+        list.all(orders) { assignAll("sam@example.com") }
+        fun tasks() = ask { obj("rows" to JSONArray(app.rows("ToDo", listOf("reference_name", "description"), where("reference_type" to "Sales Order", "status" to "Open", "allocated_to" to "sam@example.com"), limit = 100))) }.rows("rows").filter { it.str("reference_name") in orders }
+        assertEquals(orders.toSet(), tasks().map { it.str("reference_name") }.toSet())
+        assertTrue(tasks().all { it.str("reference_name") in it.str("description") })
+        list.all(orders) { unassignAll() }
+        assertTrue(tasks().isEmpty())
+        val later = day(20)
+        list.all(orders) { setAll(obj("child_table_updates" to obj("Sales Order Item" to obj("delivery_date" to later)))) }
+        assertTrue(orders.all { o -> ask { app.record("Sales Order", o) }.rows("items").all { it.str("delivery_date") == later } })
+        list.all(orders.take(2)) { submitAll() }
+        assertEquals(listOf(1, 1, 0), stages())
+        assertEquals(setOf(1, 0), ui { list.rows.map { it.stage }.toSet() })
+        // Two are submitted already. The server names them, and they stay picked.
+        list.all(orders) { submitAll() }
+        assertEquals(listOf(1, 1, 1), stages())
+        assertEquals(orders.take(2).toSet(), ui { list.picked })
+        // Submitted ones are not deleted.
+        list.all(orders) { deleteAll() }
+        assertEquals(orders.toSet(), ui { list.picked })
+        val pdf = runBlocking { withContext(Dispatchers.Main) { app.media.fetch("/api/method/frappe.utils.print_format.download_multi_pdf", obj("doctype" to "Sales Order", "name" to JSONArray(orders), "format" to "Standard")) } }
+        assertEquals("%PDF", String(pdf.copyOf(4)))
+        ui { list.exportAll() }
+        await("the file") { app.media.waiting }
+        list.all(orders) { cancelAll() }
+        assertEquals(listOf(2, 2, 2), stages())
+    }
+
+    @Test fun approveMany() {
+        val requests = (1..2).map {
+            draft("Material Request")
+            ui { m.set("schedule_date", day(4)) }
+            row("items", obj("item_code" to "HRN-01", "qty" to 5, "warehouse" to stores))
+            save().name
+        }
+        val list = listed("Material Request", requests)
+        val both = ask { app.post("frappe.model.workflow.get_common_transition_actions", obj("docs" to JSONArray(requests.map { obj("doctype" to "Material Request", "name" to it) }), "doctype" to "Material Request")) }.list("message")
+        assertEquals(setOf("Approve", "Reject"), both.toSet())
+        list.all(requests) { moveAll("Approve") }
+        assertTrue(requests.all { r -> ask { app.record("Material Request", r) }.optInt("docstatus") == 1 })
+    }
+
+    @Test fun changeASubmittedOrder() {
+        val name = order(3)
+        save("Submit")
+        assertTrue(ui { mayChangeItems(m) })
+        fun open(): ItemsModel { val items = ui { ItemsModel(m) }; ask { items.load(); JSONObject() }; return items }
+        fun send(items: ItemsModel): Boolean { var ok = false; ui { items.send { ok = true } }; await("the update") { !m.busy }; settled(); return ok }
+        val stale = open()
+        val items = open()
+        assertFalse(ui { items.changed })
+        ui { items.set(items.rows[0], "qty", 5); items.set(items.rows[0], "rate", 900) }
+        ask { items.add("LENS-A") }
+        ui { items.set(items.rows[1], "qty", 2) }
+        assertEquals(180.0, items.rows[1].num("rate"), 0.001)
+        assertTrue(ui { items.changed })
+        assertTrue(send(items))
+        assertEquals(2, m.doc.rows("items").size)
+        assertEquals(4860.0, m.doc.num("total"), 0.01)
+        assertEquals(1, m.stage)
+        // Rows read before that change must not undo it.
+        ui { stale.set(stale.rows[0], "qty", 1) }
+        assertFalse(send(stale))
+        assertEquals(4860.0, ask { app.record("Sales Order", name) }.num("total"), 0.01)
+        // The server's own rules still hold: nothing below what was delivered.
+        next("Delivery Note")
+        ui { m.doc.rows("items").forEach { it.put("qty", 2) }; m.set("remarks", "Part") }
+        save(); save("Submit")
+        show("Sales Order", name)
+        val less = open()
+        ui { less.set(less.rows[0], "qty", 1) }
+        assertFalse(send(less))
+        val fewer = open()
+        ui { fewer.rows.removeAt(1); fewer.version++ }
+        assertFalse(send(fewer))
+        val fine = open()
+        ui { fine.set(fine.rows[0], "qty", 4) }
+        assertTrue(send(fine))
+        assertEquals(4.0, m.doc.rows("items")[0].num("qty"), 0.001)
+
+        draft("Purchase Order")
+        link("supplier", "Bright Components")
+        ui { m.set("schedule_date", day(3)) }
+        row("items", obj("item_code" to "HRN-01", "qty" to 10))
+        row("items", obj("item_code" to "AUX-12", "qty" to 1))
+        save(); save("Submit")
+        val buy = open()
+        ui { buy.rows.removeAt(1); buy.version++; buy.set(buy.rows[0], "schedule_date", day(8)) }
+        assertTrue(send(buy))
+        assertEquals(1, m.doc.rows("items").size)
+        assertEquals(day(8), m.doc.rows("items")[0].str("schedule_date"))
     }
 
     // Everything the site has ------------------------------------------------------------------------

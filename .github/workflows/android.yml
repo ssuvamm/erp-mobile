@@ -34,6 +34,7 @@ jobs:
           cargo install cargo-ndk --version 4.1.2 --locked
       - name: Test Rust and build the arm64 library
         run: |
+          cargo fmt --all --check
           cargo test --workspace --locked
           bash scripts/build-native.sh
       - name: Build and test both debug variants
@@ -88,15 +89,13 @@ jobs:
           UPDATE_KEY: ${{ vars.UPDATE_KEY }}
           MIN_VERSION_CODE: ${{ vars.MIN_VERSION_CODE || '0' }}
         run: |
-          notes="docs/releases/$VERSION_NAME.txt"
-          if [[ -f "$notes" ]]; then
-            cp "$notes" release/notes.txt
-          else
-            echo "ERP Mobile $VERSION_NAME" > release/notes.txt
-          fi
+          # What's new inside the app, and the fuller notes for the release page.
+          cp "docs/releases/$VERSION_NAME.txt" release/notes.txt
+          bash scripts/release-notes.sh "$VERSION_NAME" "$GITHUB_REPOSITORY" > release/release.md
           target/debug/manifest sign "$VERSION_NAME" "$MIN_VERSION_CODE" release/erp-mobile.apk \
             "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/erp-mobile.apk" \
             release/notes.txt release
+          (cd release && sha256sum erp-mobile.apk > SHA256SUMS)
           echo "signed=true" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         if: steps.manifest.outputs.signed == 'true'
@@ -121,5 +120,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
-            --title "ERP Mobile $GITHUB_REF_NAME" --notes-file release/notes.txt \
-            release/erp-mobile.apk release/manifest.json release/manifest.json.sig
+            --title "ERP Mobile ${GITHUB_REF_NAME#v}" --notes-file release/release.md \
+            release/erp-mobile.apk release/SHA256SUMS release/manifest.json release/manifest.json.sig

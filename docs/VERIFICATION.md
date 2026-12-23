@@ -1,6 +1,6 @@
 # Verification and open work
 
-This is a preview. It is not a 1.0, and no production use is claimed.
+This is version 0.1. It is not a 1.0, and no production use is claimed.
 
 ## Checked on 22 and 23 December 2026
 
@@ -14,6 +14,8 @@ Phone: realme RMX3031, Android 13. Test site: ERPNext v16.64.0 in Docker on a de
 | Buying | Purchase order, receipt, inspection, invoice, payment draft, stock compared | Passed |
 | Making | Work order from a bill of materials, materials moved, job started, paused, resumed, finished, product into stock | Passed |
 | Document actions | Submit, cancel, amend, duplicate, delete, comment, assign, share, follow, tags, rename, email into the queue, hold, close, reopen, and approval by a workflow | Passed |
+| Several at once | 12 tasks and 3 orders changed, tagged, assigned, submitted, cancelled, deleted, printed and exported together, 2 requests approved together. What the server refused was named and stayed selected | Passed |
+| Items of submitted orders | Quantity, price, date, added and removed rows in a sales and a purchase order. A stale copy, a quantity below what was delivered and removing a delivered row were refused | Passed |
 | Files | A 300 KB upload read back byte for byte, a PDF, Excel and CSV exports | Passed |
 | Everything there is | Every DocType of the site: definition, list and newest document. Every report. Every narrowed search. Every module and dashboard | All open. 8 reports need a choice first or belong to one country and were left out |
 | Few permissions | A user with two shop floor roles: 128 lists, all screens, a stock transfer | Passed |
@@ -29,13 +31,13 @@ Phone: realme RMX3031, Android 13. Test site: ERPNext v16.64.0 in Docker on a de
 
 - **HR and CRM on a server**: attendance, leave, expense claims, CRM leads and deals. They have only met the sample workshop.
 - **Sign-in variety.** Password with a code, company single sign-on.
-- **Signed releases.** No production key exists in this repository, so self-update from one version to the next is untested on a phone.
+- **Self-update.** It needs two signed versions, and 0.1.0 is the first.
 - **Slow mobile networks**, and documents with hundreds of rows.
 - **Other phones.** Everything ran on one. TalkBack, tablets and landscape are untested.
 
 ## Known limits
 
-Left to the desk: selecting several documents in a list at once, changing the items of a submitted order, importing data, calendar, Kanban, Gantt and tree views, and building reports or print formats.
+Left to the desk: subcontracted orders' items once submitted, applying assignment rules by hand, importing data, calendar, Kanban, Gantt and tree views, and building reports or print formats.
 
 The app does not run client scripts, custom buttons or web components from a site. Rich text is edited as plain paragraphs. Reports and dashboards that depend on their own JavaScript may show fewer filters, or need the desk. Insights opens in the browser.
 
@@ -47,7 +49,7 @@ Use the sample workshop, or a throwaway site with a signed build that allows cha
 | --- | --- |
 | Sign-in | Enter an address, sign in with a password and with a code, sign out, sign in through the browser from a setup QR code |
 | Home | Compare modules with the desk, open a shortcut, a recent document and something assigned to you |
-| Lists | Status, filter, order, search, scroll past 40 rows, pull to refresh, then the same with no connection |
+| Lists | Select several and act on them, status, filter, order, search, scroll past 40 rows, pull to refresh, then the same with no connection |
 | Documents | All tabs, a table row, linked documents, a comment, print to PDF, share, open in browser |
 | Forms | New order from nothing: save with gaps, choose a customer and items, change an item, scan one, save, edit, submit, create from it, cancel, amend |
 | Shop floor | Start, pause and resume a job, record output, move materials, record production, stock check, scan a batch |

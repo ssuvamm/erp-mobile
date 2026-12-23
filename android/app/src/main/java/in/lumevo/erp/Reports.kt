@@ -222,12 +222,15 @@ class ReportModel(private val app: App, private val scope: CoroutineScope, val n
 
     /** What is shown, in the order it is shown. */
     fun csv(): String {
-        fun cell(v: String) = if (v.any { it in ",\"\n\r" }) "\"" + v.replace("\"", "\"\"") + "\"" else v
         val rows = rowOrder.mapNotNull { raw.getOrNull(it) } + listOfNotNull(raw.lastOrNull().takeIf { totals })
-        val head = columns.joinToString(",") { cell(it.label()) }
-        // The mark at the start tells spreadsheets that this is UTF-8.
-        return "\uFEFF" + (listOf(head) + rows.map { r -> columns.joinToString(",") { cell(plain(r.str(it.str("fieldname")))) } }).joinToString("\r\n")
+        return csv(columns.map { it.label() }, rows.map { r -> columns.map { plain(r.str(it.str("fieldname"))) } })
     }
+}
+
+fun csv(head: List<String>, rows: List<List<String>>): String {
+    fun cell(v: String) = if (v.any { it in ",\"\n\r" }) "\"" + v.replace("\"", "\"\"") + "\"" else v
+    // The mark at the start tells spreadsheets that this is UTF-8.
+    return "\uFEFF" + (listOf(head) + rows).joinToString("\r\n") { r -> r.joinToString(",") { cell(it) } }
 }
 
 @Composable

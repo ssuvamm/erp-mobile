@@ -1,0 +1,28 @@
+name: Idea or missing feature
+description: Something the web desk does and the app does not, or something that could be easier
+labels: [enhancement]
+body:
+  - type: textarea
+    id: job
+    attributes:
+      label: What are you trying to get done?
+      description: The job, rather than the button. Who does it, where, and how often?
+      placeholder: Our storekeeper counts 40 shelves every Friday and …
+    validations: {required: true}
+  - type: textarea
+    id: now
+    attributes:
+      label: How do you do it today?
+      placeholder: On the web, in Stock Reconciliation, …
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could the app help?
+      description: A sketch or a photo of paper is welcome. Leave it empty if you only have the problem.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Would you like to work on it?
+      options:
+        - label: Yes, I could send a pull request
+        - label: I can test it on my own site

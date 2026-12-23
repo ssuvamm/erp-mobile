@@ -1,14 +1,24 @@
 # Contributing
 
-Thank you for trying ERP Mobile. Use it, change it, send changes back, or fork it and build your own. The licence is MIT.
+Thank you for trying ERP Mobile. Use it, change it, send changes back, or fork it and build your own. The licence is MIT. [How we treat each other](CODE_OF_CONDUCT.md) is short and applies everywhere here.
 
 ## Ways to help
 
 - **Try it.** Install a build, open **Look around with sample data**, or connect it to your own ERPNext site. Tell us what was confusing, slow or missing.
-- **Report a problem.** Open an issue with the app version, your Frappe and ERPNext versions, the DocType or report, what you did, and what you expected. Never post passwords, tokens or real business data. A screenshot from the sample workshop is ideal.
+- **Report a problem.** The [issue form](../../issues/new/choose) asks for what is needed: the app version, your Frappe and ERPNext versions, the DocType or report, what you did, and what you expected. Never post passwords, tokens or real business data. A screenshot from the sample workshop is ideal.
+- **Ask, or show what you made**, in the [discussions](../../discussions).
 - **Send a change.** Small, focused pull requests are easiest to review. For something big, open an issue first so nobody builds the same thing twice.
 
 Good first areas: report filters that are not recognised, DocTypes that read badly, translations, accessibility, tablets, and testing against Frappe v15.
+
+## Your first change
+
+1. Fork the repository, clone your fork and make a branch: `git switch -c clearer-stock-check`.
+2. Set up as below and install the preview. **Look around with sample data** needs no server.
+3. Make the change. Most screens are one file under `android/app/src/main/java/in/lumevo/erp`.
+4. Push the branch and open a pull request. Drafts are welcome when you want an early opinion. Every pull request is built and tested by GitHub, without any keys.
+
+Reviews say what to change and why. If a comment is unclear or you disagree, say so: the reason counts, not who gives it. If a review takes too long, a friendly nudge is fine.
 
 ## Set up
 
@@ -64,7 +74,7 @@ adb reverse tcp:8099 tcp:8099
 ID_SUFFIX=.look bash scripts/phone.sh install        # a second copy with its own data
 ```
 
-Sign in on the phone at `http://127.0.0.1:8099` as Administrator, password `admin`. Then `bash scripts/test-site/test.sh` saves, submits and posts through the app's own screens, and `test.sh offline` does it with the connection cut. The tests refuse any other site. `docker compose -p erp-mobile-test -f scripts/test-site/compose.yml down -v` removes everything.
+`bash scripts/test-site/test.sh` installs a separate copy of the app that signs itself in there, then saves, submits and posts through the app's own screens, and `test.sh offline` does it with the connection cut. The tests refuse any other site. `docker compose -p erp-mobile-test -f scripts/test-site/compose.yml down -v` removes everything.
 
 ## Before you open a pull request
 
@@ -77,4 +87,4 @@ Sign in on the phone at `http://127.0.0.1:8099` as Administrator, password `admi
 
 ## Making your own version
 
-Change `applicationId` and the `in.lumevo.erp` address scheme (in `AndroidManifest.xml`, `MainActivity.kt` and `crates/erp-core/src/auth.rs`), the name and colours in `res/values/styles.xml`, the logo in `res/drawable`, and `UPDATE_URL` in `android/app/build.gradle`. Then follow [the release guide](docs/RELEASE.md) with your own keys. "ERPNext" and "Frappe" are names of their projects: say your app works with ERPNext, not that it is ERPNext.
+Change `applicationId` (also in `scripts/phone.sh` and `scripts/test-site/test.sh`) and the `in.lumevo.erp` address scheme (in `AndroidManifest.xml`, `MainActivity.kt` and `crates/erp-core/src/auth.rs`), the name and colours in `res/values/styles.xml`, the logo in `res/drawable`, and `UPDATE_URL` in `android/app/build.gradle`. Then run `bash scripts/setup-signing.sh` in your fork for keys of your own; [the release guide](docs/RELEASE.md) has the rest. "ERPNext" and "Frappe" are names of their projects: say your app works with ERPNext, not that it is ERPNext.

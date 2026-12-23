@@ -1,6 +1,6 @@
 # Decisions
 
-- **For every site, not one company.** The app is named ERP Mobile and carries no company's name, address or client ID. Any HTTPS site works. The package name `in.lumevo.erp` and its address scheme stay as internal identifiers, because changing them breaks OAuth clients that are already registered.
+- **For every site, not one company.** The app is named ERP Mobile and carries no company's name, address or client ID. Any HTTPS site works. The app ID is `io.github.ssuvamm.erpmobile`. The code package and the address scheme `in.lumevo.erp` are older and stay as internal identifiers, because changing the scheme breaks OAuth clients that are already registered.
 - **Android first.** Android 8 and newer, arm64, one site and account at a time.
 - **Rust engine, Compose screens.** See [ADR-0001](ADR-0001-stack.md) and [ADR-0002](ADR-0002-compose.md).
 - **Metadata first.** Every DocType gets a list, a document view and a form from its own definition. Hand-made screens exist only for flows many companies share: jobs, work orders, stock, scanning, approvals, attendance and leads.

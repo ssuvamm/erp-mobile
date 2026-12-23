@@ -1,0 +1,53 @@
+name: Something is broken
+description: A crash, a wrong value, a document that will not save, or a screen that does not load
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time. **This page is public.** Leave out passwords, tokens, your site's address and real customer or price data. Found a security hole? [Report it privately](../security/advisories/new) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      placeholder: Submitting a delivery note says "…". I expected it to be submitted, as on the web.
+    validations: {required: true}
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it too?
+      description: The shorter the better. Say if it also happens with the sample data, because then anyone can fix it.
+      placeholder: |
+        1. Open Selling → Delivery Note
+        2. …
+    validations: {required: true}
+  - type: dropdown
+    id: sample
+    attributes:
+      label: Does it also happen in "Look around with sample data"?
+      options: ["Yes", "No", "The sample does not have this", "I have not tried"]
+    validations: {required: true}
+  - type: input
+    id: app
+    attributes:
+      label: App version
+      description: At the bottom of Profile
+      placeholder: 0.1.0
+    validations: {required: true}
+  - type: input
+    id: site
+    attributes:
+      label: Frappe and ERPNext versions
+      description: On the web, under Help → About. Leave empty if it happens with the sample data.
+      placeholder: Frappe 16.x, ERPNext 16.x
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+      placeholder: Pixel 8, Android 15
+    validations: {required: true}
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: A screenshot from the sample workshop, or the same action working on the web

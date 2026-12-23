@@ -93,6 +93,7 @@ fun FormScreen(app: App, entry: Entry, dt: String, name: String, initial: JSONOb
         "email" -> EmailSheet(m) { sheet = "" }
         "rename" -> RenameSheet(m) { sheet = "" }
         "tags" -> TagSheet(m) { sheet = "" }
+        "items" -> ItemsSheet(app, m) { sheet = "" }
         "remove" -> OptionSheet("People and files", removals(m)) { sheet = "" }
     }
 }
@@ -442,6 +443,7 @@ private fun MoreSheet(app: App, m: FormModel, ask: (Ask) -> Unit, open: (String)
             ask(Ask("Submit ${m.name}?", "Most fields lock after this, and stock or accounts may be posted.", "Submit") { m.save("Submit") })
         }
     }
+    if (mayChangeItems(m)) list += Option("Change items", "list-plus") { open("items") }
     if (app.writable && !m.single) {
         list += Option("Comment", "message-square") { open("comment") }
         list += Option("Assign to someone", "user-plus") { open("assign") }

@@ -1,0 +1,12 @@
+The first release of ERP Mobile.
+
+• Every list, document and report of your own ERPNext v16 site, with your permissions
+• Shop floor: job timers, output, materials, stock and barcodes
+• Forms that fill in names, prices and taxes
+• Several documents at once: submit, approve, assign, print and more
+• Change the items of a submitted order
+• Reading and drafts without a connection
+• Light and dark, four text sizes
+• Updates from inside the app
+
+The app starts read only. Turn on Profile > Allow changes when you want to work in it.

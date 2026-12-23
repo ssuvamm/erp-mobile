@@ -1,5 +1,35 @@
 # Changes
 
+## 0.1.0 • 2026-12-23
+
+The first release anyone can install. ERP Mobile is a native Android app for your own ERPNext or Frappe v16 site.
+
+### What it does
+
+- **Your whole site.** Lists, documents, reports and dashboards come from your own DocTypes, so custom fields and permissions carry over.
+- **The shop floor.** Job timers, output, material transfers, stock check, barcodes and QR codes.
+- **The everyday desk actions.** Submit, cancel, amend, workflows, payments, email, print, tags, comments, files, assigning and sharing.
+- **Several documents at once.** Hold one in a list, select more, then submit, approve, change a field, assign, tag, print, export or delete them together.
+- **Items of a submitted order** can be changed: quantities, prices, dates, new and removed rows.
+- **Without a connection**, what you opened stays readable and drafts are sent later. A newer copy on the server is never overwritten silently.
+- **Updates from inside the app**, checked against this project's signature.
+
+### Good to know
+
+- This is an early release. It was tested with real saves on a throwaway ERPNext v16.64 server and by reading a live site. HR and CRM documents have had the least testing. [What has been tested](docs/VERIFICATION.md) is written down in full.
+- It starts read only. **Profile → Allow changes** turns on editing, always within your own ERPNext permissions.
+- Calendar, Kanban, Gantt and tree views, data import and scripts of your site's forms remain on the web.
+
+The previews that led here follow below.
+
+## 0.1.0 preview 4 • 2026-12-23
+
+Two more things that needed the desk until now. Both were tried with real saves on a throwaway ERPNext v16 server.
+
+- **Several documents at once.** Hold a document in a list, tap more of them or select all, then choose: submit, cancel, approve and other workflow steps, change a field, assign, tag, print as one PDF, export as CSV, or delete. The app says how many went through, and whatever did not stays selected.
+- **Change the items of a submitted order**: quantities, prices, units, dates, new items and removed ones, in sales orders, purchase orders, quotations and supplier quotations. It is in the document's menu. If someone else changed the order meanwhile, nothing is overwritten.
+- **Fixed**: an item in a quotation now gets the customer's own price.
+
 ## 0.1.0 preview 3 • 2026-12-23
 
 No new design. This one is about doing everything the desk does, quickly, without falling over. Everything below was tried against a throwaway ERPNext v16 server.

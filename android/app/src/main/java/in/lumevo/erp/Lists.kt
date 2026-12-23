@@ -2,7 +2,9 @@ package `in`.lumevo.erp
 
 import androidx.compose.material3.IconButton
 import androidx.compose.foundation.background
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -19,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -32,9 +36,9 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
-class ListRow(val name: String, val title: String, val detail: String, val figure: String, val status: String, val tone: String, val time: String)
+class ListRow(val name: String, val title: String, val detail: String, val figure: String, val status: String, val tone: String, val time: String, val stage: Int = 0)
 
-class ListModel(private val app: App, private val scope: CoroutineScope, val dt: String, initial: JSONArray) {
+class ListModel(val app: App, val scope: CoroutineScope, val dt: String, initial: JSONArray) {
     var meta by mutableStateOf<JSONObject?>(null)
     var standard by mutableStateOf(emptyList<JSONObject>())
     var filters by mutableStateOf((0 until initial.length()).mapNotNull { initial.optJSONArray(it) }.map(::trimmed))
@@ -45,6 +49,10 @@ class ListModel(private val app: App, private val scope: CoroutineScope, val dt:
     var total by mutableStateOf("")
     var busy by mutableStateOf(false)
     var error by mutableStateOf<ErpError?>(null)
+    /** Names picked to do something with all of them. */
+    var picked by mutableStateOf(emptySet<String>())
+    /** How many of the picked ones are done, while that is going on. */
+    var progress by mutableStateOf<Pair<Int, Int>?>(null)
     private var more = true
     private var fetched = 0
     private var job: Job? = null
@@ -84,6 +92,8 @@ class ListModel(private val app: App, private val scope: CoroutineScope, val dt:
         rows.clear()
         rows.addAll(page)
         if (saved) return
+        // Only what is on screen can stay picked.
+        if (progress == null && picked.isNotEmpty()) picked = picked intersect page.mapTo(HashSet()) { it.name }
         scope.launch {
             total = try {
                 val n = app.get("frappe.desk.reportview.get_count", spec.getJSONObject("count")).opt("message")
@@ -123,6 +133,8 @@ class ListModel(private val app: App, private val scope: CoroutineScope, val dt:
         app.say("Filters saved as $name")
     }
 
+    fun pick(name: String) { if (progress == null) picked = if (name in picked) picked - name else picked + name }
+
     fun value(field: String) = filters.firstOrNull { it.optString(0) == field }
     fun order(field: String, direction: String) { sort = field; dir = direction; reload() }
 
@@ -141,7 +153,7 @@ fun App.listRow(m: JSONObject, columns: List<JSONObject>, d: JSONObject, t: JSON
         if (v.isNotBlank() && c.str("fieldtype") in listOf("Int", "Float", "Percent", "Currency")) "${c.str("label")} $v" else v
     }
     val detail = (listOf(name) + rest).filter { it.isNotBlank() && it != title && it != status }.distinct().take(if (money != null || status.length > 9) 2 else 3).joinToString("  ·  ")
-    return ListRow(name, title, detail, money?.let { t.str(it.str("fieldname")) }.orEmpty(), status, t.str("_tone"), agoWords(d.str("modified")))
+    return ListRow(name, title, detail, money?.let { t.str(it.str("fieldname")) }.orEmpty(), status, t.str("_tone"), agoWords(d.str("modified")), d.optInt("docstatus"))
 }
 
 /** The same rows for documents found elsewhere, by name. */
@@ -153,7 +165,7 @@ suspend fun App.listRows(dt: String, names: List<String>): Map<String, ListRow> 
     return docs.mapIndexed { i, d -> listRow(m, spec.rows("columns"), d, text.getOrNull(i) ?: JSONObject()) }.associateBy { it.name }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun ListScreen(app: App, entry: Entry, dt: String, initial: JSONArray) {
     val model = entry.model("list") { ListModel(app, entry.scope, dt, initial) }
@@ -162,8 +174,11 @@ fun ListScreen(app: App, entry: Entry, dt: String, initial: JSONArray) {
     val state = rememberLazyListState()
     val near by remember { derivedStateOf { (state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) > state.layoutInfo.totalItemsCount - 12 } }
     LaunchedEffect(near, model.rows.size) { if (near && model.rows.isNotEmpty()) model.next() }
+    val picking = model.picked.isNotEmpty() || model.progress != null
+    BackHandler(picking) { if (model.progress == null) model.picked = emptySet() else app.back() }
 
-    Page(app, plural(dt), onTitle = { sheet = "module" }, actions = {
+    Page(app, if (picking) "${model.picked.size} selected" else plural(dt), onTitle = if (picking) null else ({ sheet = "module" }), onBack = if (picking && model.progress == null) ({ model.picked = emptySet() }) else null, bottom = { if (picking) PickBar(model) { sheet = "bulk" } }, actions = {
+        if (picking) return@Page
         IconBtn(if (searching) "x" else "search", if (searching) "Close search" else "Search $dt") {
             searching = !searching
             if (!searching && model.query.isNotBlank()) { model.query = ""; model.reload() }
@@ -181,8 +196,13 @@ fun ListScreen(app: App, entry: Entry, dt: String, initial: JSONArray) {
                         itemsIndexed(model.rows, key = { _, r -> r.name }) { i, r ->
                             val top = if (i == 0) 16.dp else 0.dp
                             val bottom = if (i == model.rows.lastIndex) 16.dp else 0.dp
-                            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom)).background(erp.card).clickable { app.openDoc(dt, r.name) }) {
-                                RecordRow(r)
+                            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom)).background(erp.card)
+                                .combinedClickable(onLongClickLabel = "Select", onLongClick = if (app.writable || app.can("print", dt) || app.can("export", dt)) ({ model.pick(r.name) }) else null) { if (picking) model.pick(r.name) else app.openDoc(dt, r.name) }) {
+                                if (picking) Row(Modifier.semantics { selected = r.name in model.picked }.padding(start = gutter), verticalAlignment = Alignment.CenterVertically) {
+                                    val on = r.name in model.picked
+                                    ErpIcon(if (on) "circle-check" else "circle", if (on) erp.accent else erp.faint, 22.dp)
+                                    RecordRow(r, 12.dp)
+                                } else RecordRow(r)
                                 if (i < model.rows.lastIndex) Divider()
                             }
                         }
@@ -201,6 +221,7 @@ fun ListScreen(app: App, entry: Entry, dt: String, initial: JSONArray) {
         "filters" -> FilterSheet(app, entry, model) { sheet = "" }
         "sort" -> SortSheet(model) { sheet = "" }
     }
+    BulkSheets(model, sheet) { sheet = it }
 }
 
 @Composable

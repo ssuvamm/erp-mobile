@@ -133,6 +133,7 @@ suspend fun FormModel.fillItem(row: JSONObject, fields: List<JSONObject>, given:
     val found = if (dt in trade && doc.str("company").isNotBlank()) {
         val ctx = obj("item_code" to code, "doctype" to dt, "child_doctype" to row.str("doctype"), "qty" to quantity)
         for (k in context) if (doc.str(k).isNotBlank()) ctx.put(k, doc.opt(k))
+        if (dt == "Quotation") { ctx.put("quotation_to", doc.str("quotation_to")); if (doc.str("quotation_to") == "Customer") ctx.put("customer", doc.str("party_name")) }
         if ("uom" in given) ctx.put("uom", row.str("uom"))
         app.get("erpnext.stock.get_item_details.get_item_details", obj("ctx" to ctx.toString())).optJSONObject("message")?.also {
             if (it.num("rate") == 0.0) it.put("rate", rounded(it.num("price_list_rate") * (1 - it.num("discount_percentage") / 100), 6))
