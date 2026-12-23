@@ -31,7 +31,7 @@ Phone: realme RMX3031, Android 13. Test site: ERPNext v16.64.0 in Docker on a de
 
 - **HR and CRM on a server**: attendance, leave, expense claims, CRM leads and deals. They have only met the sample workshop.
 - **Sign-in variety.** Password with a code, company single sign-on.
-- **Self-update.** It needs two signed versions, and 0.1.0 is the first.
+- **Self-update.** The signed 0.1.0 reads the published update feed and accepts its signature. Going from one version to the next needs a second release.
 - **Slow mobile networks**, and documents with hundreds of rows.
 - **Other phones.** Everything ran on one. TalkBack, tablets and landscape are untested.
 
