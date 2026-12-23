@@ -23,6 +23,8 @@ if [[ "${1:-}" != offline ]]; then
 fi
 step() { echo "== $1"; run -e step "$1" -e class "in.lumevo.erp.TestSiteTest#step${1^}"; }
 bench() { docker compose -p erp-mobile-test exec -T web "$@" </dev/null; }
+# What an interrupted run left waiting would be counted too.
+adb shell pm clear io.github.ssuvamm.erpmobile.look >/dev/null
 step before
 adb reverse --remove tcp:8099
 step offline

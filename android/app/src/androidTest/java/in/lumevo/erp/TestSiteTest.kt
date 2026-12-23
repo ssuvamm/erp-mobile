@@ -581,7 +581,10 @@ class TestSiteTest {
         ui { m.set("description", "Oil the lathe twice") }; keep()
         show("ToDo", notes.getString("clash", "")!!)
         ui { m.set("description", "Count the screws and bolts") }; keep()
-        draft("ToDo", obj("description" to "Made without a connection")); keep()
+        // A text of its own, so that an earlier run on the same server is not counted.
+        val made = "Made without a connection at " + System.currentTimeMillis()
+        notes.edit().putString("made", made).commit()
+        draft("ToDo", obj("description" to made)); keep()
         assertEquals(3, ask { app.call("queue") as JSONObject }.rows("items").size)
         ui { app.go(Screen.Drafts) }; Thread.sleep(800); ui { app.back() }
         ui { app.openList("ToDo") }; Thread.sleep(1500)
@@ -596,7 +599,7 @@ class TestSiteTest {
         val left = waiting()
         assertEquals(left.toString(), listOf("conflict"), left.map { it.str("status") })
         assertEquals("Oil the lathe twice", plain(ask { app.record("ToDo", notes.getString("edited", "")!!) }.str("description")))
-        assertEquals(1, ask { obj("n" to app.rows("ToDo", listOf("name"), where("description" to "Made without a connection", "status" to "Open"), limit = 50).size) }.optInt("n"))
+        assertEquals(1, ask { obj("n" to app.rows("ToDo", listOf("name"), where("description" to notes.getString("made", "")!!, "status" to "Open"), limit = 50).size) }.optInt("n"))
         val clash = notes.getString("clash", "")!!
         assertEquals("High", ask { app.record("ToDo", clash) }.str("priority"))
         val size = app.stack.size
