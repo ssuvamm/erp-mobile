@@ -12,10 +12,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/home.png" width="24%" alt="Home: shortcuts, modules and what is assigned to you">
-  <img src="docs/images/list.png" width="24%" alt="A list of sales orders with amounts and statuses">
+  <img src="docs/images/home.png" width="24%" alt="Home: search, a running job, the modules and recent documents">
+  <img src="docs/images/work.png" width="24%" alt="Work: the running job, assigned tasks and shop-floor tools">
+  <img src="docs/images/list.png" width="24%" alt="Sales orders grouped by day, with amounts and statuses">
   <img src="docs/images/document.png" width="24%" alt="A sales order with its customer, items and actions">
-  <img src="docs/images/work-order.png" width="24%" alt="A work order with progress and shop-floor actions">
 </p>
 <p align="center">
   <img src="docs/images/job.png" width="24%" alt="A job card with a running timer">

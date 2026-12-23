@@ -1,0 +1,8 @@
+A new look, closer to the web desk.
+
+• Home: search, your modules and what you opened last
+• New Work tab: your running job, your tasks and the shop floor tools
+• Lists sorted by day, documents laid out like the desk
+• Calmer forms, dates and amounts side by side
+• A job timer you can read from the machine
+• Dark mode and large text redrawn

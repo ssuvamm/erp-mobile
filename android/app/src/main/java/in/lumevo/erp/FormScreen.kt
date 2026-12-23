@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.json.JSONObject
 
@@ -125,7 +126,7 @@ private fun FormActions(app: App, m: FormModel, ask: (Ask) -> Unit, open: (Strin
         if (move) Btn(if (m.transitions.size == 1) m.transitions[0].str("action") else "Next step", side, icon = "arrow-right", busy = m.busy) { open("workflow") }
         else if (next) nextDocuments(app, m.dt, m.doc).let { ways ->
             if (ways.size == 1) Btn(ways[0].first, side, icon = "file-plus", busy = m.busy) { m.make(ways[0].second, ways[0].first) }
-            else Btn("Create", Modifier.weight(1.5f), icon = "file-plus", busy = m.busy) { open("next") }
+            else Btn("Create", Modifier.weight(1.5f), icon = "file-plus", busy = m.busy, menu = true) { open("next") }
         }
         if (amend) Btn("Amend", side, icon = "copy", busy = m.busy) { m.copy(true) }
     }
@@ -159,7 +160,7 @@ private fun ViewForm(app: App, entry: Entry, m: FormModel, list: LazyListState) 
             else -> {
                 shownTabs.filter { it.title == current }.flatMap { it.sections }.forEachIndexed { i, s ->
                     val fields = shown(m, s, empty)
-                    if (fields.isNotEmpty() && m.visible(s.head)) item("section$current$i") { ViewSection(app, m, s.head?.str("label").orEmpty(), fields) }
+                    if (fields.isNotEmpty() && m.visible(s.head)) item("section$current$i") { ViewSection(app, m, s.head?.str("label").orEmpty(), fields, i == 0) }
                 }
                 item("empty") {
                     Box(Modifier.fillMaxWidth().padding(top = 6.dp), Alignment.Center) {
@@ -196,40 +197,45 @@ private fun Summary(app: App, m: FormModel, full: Boolean) {
     val status = m.text.str("_status")
     val totals = m.meta.rows("fields").filter { f -> f.str("fieldtype") == "Currency" && f.flag("in_list_view") && !f.flag("hidden") && m.doc.num(f.str("fieldname")) != 0.0 }
         .ifEmpty { m.meta.rows("fields").filter { it.str("fieldname") in listOf("grand_total", "total_amount", "paid_amount") && m.doc.num(it.str("fieldname")) != 0.0 } }.take(2)
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 2.dp, bottom = 8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = gutter).padding(bottom = 10.dp)) {
         SelectionContainer { Txt(m.title, Type.document, lines = if (full) 3 else 1) }
-        FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-            if (status.isNotBlank()) Pill(status, m.text.str("_tone"))
+        FlowRow(Modifier.padding(top = 5.dp), Arrangement.spacedBy(14.dp), Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+            if (status.isNotBlank()) Pill(status, m.text.str("_tone"), Type.smallStrong)
             Txt(listOf(m.name.takeIf { it != m.title }.orEmpty(), app.agoWords(m.doc.str("modified")))
                 .filter { it.isNotBlank() }.joinToString("  ·  "), Type.small, erp.faint, lines = 1)
         }
         if (!full) return@Column
         val people = m.info.rows("assignments").map { it.str("owner") }.filter { it.isNotBlank() }
-        FlowRow(Modifier.fillMaxWidth().padding(top = if (totals.isEmpty() && people.isEmpty()) 0.dp else 8.dp), Arrangement.spacedBy(24.dp), Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-            for (f in totals) Column { Txt(round(m.text.str(f.str("fieldname"))), Type.amount, lines = 1); Txt(f.label(), Type.tiny, erp.faint) }
-        if (people.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
-            fun called(id: String) = m.info.optJSONObject("user_info")?.optJSONObject(id)?.str("fullname").orEmpty().ifBlank { id.substringBefore('@') }
-            people.take(4).forEach { Avatar(called(it), 24.dp); Spacer(Modifier.width(4.dp)) }
-            Txt("Assigned to " + people.joinToString { if (it == app.user) "you" else called(it) }, Type.small, erp.faint, Modifier.padding(start = 4.dp), 1)
-        }
+        if (totals.isEmpty() && people.isEmpty()) return@Column
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(24.dp), Alignment.Bottom) {
+            for (f in totals) Column(if (roomy && totals.size > 1) Modifier.weight(1f) else Modifier) { Txt(round(m.text.str(f.str("fieldname"))), Type.amount, lines = 1, fit = true); Txt(f.label(), Type.small, erp.faint, lines = 1) }
+            if (people.isNotEmpty()) Row(Modifier.weight(1f), if (totals.isEmpty()) Arrangement.Start else Arrangement.End, Alignment.CenterVertically) {
+                fun called(id: String) = m.info.optJSONObject("user_info")?.optJSONObject(id)?.str("fullname").orEmpty().ifBlank { id.substringBefore('@') }
+                people.take(3).forEach { Avatar(called(it), 24.dp); Spacer(Modifier.width(4.dp)) }
+                Txt(if (people.size == 1 && people[0] == app.user) "Assigned to you" else people.joinToString { if (it == app.user) "You" else called(it) }, Type.small, erp.soft, Modifier.padding(start = 4.dp), 1)
+            }
         }
     }
 }
 
 @Composable
-private fun ViewSection(app: App, m: FormModel, title: String, fields: List<JSONObject>) {
-    Column(Modifier.padding(horizontal = gutter).padding(top = 10.dp)) {
+private fun ViewSection(app: App, m: FormModel, title: String, fields: List<JSONObject>, first: Boolean) {
+    Column(Modifier.padding(horizontal = gutter)) {
+        if (!first) Box(Modifier.padding(top = 10.dp)) { Divider(0.dp) }
         val (plainFields, big) = fields.partition { it.str("fieldtype") !in FormModel.tables }
-        if (title.isNotBlank()) Heading(title)
-        if (plainFields.isNotEmpty()) Card { plainFields.forEachIndexed { i, f -> if (i > 0) Divider(); ViewField(app, m, f) } }
-        big.forEachIndexed { i, t -> ViewTable(app, m, t, Modifier.padding(top = if (i > 0 || plainFields.isNotEmpty()) 12.dp else 0.dp), heading = title.isBlank() || big.size > 1 || plainFields.isNotEmpty()) }
+        if (title.isNotBlank()) Heading(title, Modifier.padding(top = 10.dp)) else Spacer(Modifier.height(6.dp))
+        if (plainFields.isNotEmpty()) Rows { Cells(app, m, plainFields) }
+        big.forEachIndexed { i, t -> ViewTable(app, m, t, Modifier.padding(top = if (i > 0 || plainFields.isNotEmpty()) 8.dp else 0.dp), heading = title.isBlank() || big.size > 1 || plainFields.isNotEmpty()) }
     }
 }
 
-private val longKinds = setOf("Text Editor", "Small Text", "Text", "Long Text", "HTML Editor", "Markdown Editor", "Code", "JSON")
+/** What a field says, and what a tap on it does. */
+private class Said(val label: String, val value: String, val code: String, val blank: Boolean, val long: Boolean, val open: (() -> Unit)?) {
+    /** Short enough to share its line, as fields do on the desk. */
+    val short get() = !long && code.isBlank() && label.length <= 22 && value.length <= 18
+}
 
-@Composable
-private fun ViewField(app: App, m: FormModel, f: JSONObject) {
+private fun said(app: App, m: FormModel, f: JSONObject): Said {
     val key = f.str("fieldname")
     val kind = f.str("fieldtype")
     val raw = m.doc.str(key)
@@ -243,28 +249,46 @@ private fun ViewField(app: App, m: FormModel, f: JSONObject) {
         f.str("options") == "Email" -> ({ app.external("mailto:$raw") })
         else -> null
     }
-    val tap = if (open == null) Modifier else Modifier.clickable(onClickLabel = "Open", onClick = open)
-    if (kind in longKinds && value.length > 40) return Column(Modifier.fillMaxWidth().padding(gutter, 12.dp)) {
-        Txt(f.label(), Type.small, erp.faint)
-        SelectionContainer { Txt(value, Type.body, modifier = Modifier.padding(top = 3.dp)) }
-    }
-    val side = roomy
-    @Composable fun label(modifier: Modifier) = Txt(f.label(), Type.small, erp.faint, modifier)
-    @Composable fun value(modifier: Modifier, end: Boolean) {
-        // "CUST-002" means little to a person, so a link leads with the name kept next to it.
-        val named = nameField(m.meta.rows("fields"), f, m.dt)?.let { m.text.str(it.str("fieldname")) }.orEmpty()
-        val shown = when { named.isNotBlank() -> named; kind == "Check" && value.isBlank() -> "No"; kind in listOf("Attach", "Attach Image") -> raw.substringAfterLast('/'); else -> value.ifBlank { "Not set" } }
-        Column(modifier, horizontalAlignment = if (end) Alignment.End else Alignment.Start) {
-            Txt(shown, Type.body, when { value.isBlank() -> erp.faint; open != null -> erp.link; else -> erp.ink }, lines = 4, align = if (end) TextAlign.End else null)
-            if (named.isNotBlank() && named != value) Txt(value, Type.small, erp.faint, lines = 1)
+    // "CUST-002" means little to a person, so a link leads with the name kept next to it.
+    val named = nameField(m.meta.rows("fields"), f, m.dt)?.let { m.text.str(it.str("fieldname")) }.orEmpty()
+    val shown = when { named.isNotBlank() -> named; kind == "Check" && value.isBlank() -> "No"; kind in listOf("Attach", "Attach Image") -> raw.substringAfterLast('/'); else -> value.ifBlank { "Not set" } }
+    return Said(f.label(), shown, value.takeIf { named.isNotBlank() && it != named }.orEmpty(), value.isBlank() && kind != "Check", kind in longKinds && value.length > 40, open)
+}
+
+/** Labels over values, two to a line where both are short. */
+@Composable
+private fun Cells(app: App, m: FormModel, fields: List<JSONObject>) {
+    val all = fields.map { said(app, m, it) }
+    val alone = roomy
+    var i = 0
+    Column(Modifier.padding(bottom = 4.dp)) {
+        while (i < all.size) {
+            val a = all[i]
+            val b = all.getOrNull(i + 1)?.takeIf { !alone && a.short && it.short }
+            Row(Modifier.fillMaxWidth()) {
+                Cell(a, Modifier.weight(1f))
+                if (b != null) Cell(b, Modifier.weight(1f), 6.dp)
+            }
+            i += if (b != null) 2 else 1
         }
     }
-    Row(Modifier.fillMaxWidth().then(tap).heightIn(min = 48.dp).padding(horizontal = gutter, vertical = 11.dp), Arrangement.spacedBy(if (open != null) 8.dp else 16.dp), Alignment.CenterVertically) {
-        if (side) Column(Modifier.weight(1f)) { label(Modifier); value(Modifier.padding(top = 2.dp), false) }
-        else { label(Modifier.weight(0.37f)); value(Modifier.weight(0.63f), true) }
-        if (open != null) ErpIcon("chevron-right", erp.faint, 16.dp, modifier = Modifier.offset(x = 4.dp))
+}
+
+@Composable
+private fun Cell(s: Said, modifier: Modifier, start: Dp = gutter) {
+    val tap = if (s.open == null) Modifier else Modifier.clickable(onClickLabel = "Open", onClick = s.open)
+    Row(modifier.then(tap).heightIn(min = 48.dp).padding(start = start, end = gutter, top = 7.dp, bottom = 7.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Txt(s.label, Type.small, erp.faint, lines = if (s.long) 1 else 2)
+            val text = @Composable { Txt(s.value, Type.body, if (s.blank) erp.faint else erp.ink, Modifier.padding(top = 1.dp), if (s.long) 40 else 4) }
+            if (s.open == null) SelectionContainer { text() } else text()
+            if (s.code.isNotBlank()) Txt(s.code, Type.small, erp.faint, lines = 1)
+        }
+        if (s.open != null) ErpIcon("arrow-up-right", erp.faint, 17.dp)
     }
 }
+
+private val longKinds = setOf("Text Editor", "Small Text", "Text", "Long Text", "HTML Editor", "Markdown Editor", "Code", "JSON")
 
 /** What a table row says at a glance: what it is, how many, and what it comes to. */
 class RowFace(val title: String, val detail: String, val figure: String)
@@ -302,7 +326,7 @@ fun ViewTable(app: App, m: FormModel, table: JSONObject, modifier: Modifier = Mo
     var all by rememberSaveable(key) { mutableStateOf(false) }
     Column(modifier) {
         if (heading) Heading(table.label() + if (rows.size > 1) "  ${rows.size}" else "")
-        Card {
+        Rows {
             if (rows.isEmpty()) Txt(if (editable) "Nothing added yet" else "Empty", Type.body, erp.faint, Modifier.padding(gutter, 14.dp))
             rows.take(if (all) rows.size else 8).forEachIndexed { i, _ ->
                 if (i > 0) Divider()
@@ -312,7 +336,7 @@ fun ViewTable(app: App, m: FormModel, table: JSONObject, modifier: Modifier = Mo
                         Txt(face.title.ifBlank { "Row ${i + 1}" }, Type.body, lines = 1)
                         if (face.detail.isNotBlank()) Txt(face.detail, Type.small, erp.faint, lines = 2)
                     }
-                    if (face.figure.isNotBlank()) Txt(round(face.figure), Type.strong, lines = 1)
+                    if (face.figure.isNotBlank()) Txt(round(face.figure), Type.money, lines = 1)
                 }
             }
             if (rows.size > 8 && !all) { Divider(0.dp); Btn("Show all ${rows.size}", Modifier.fillMaxWidth(), Look.Quiet) { all = true } }
@@ -349,7 +373,7 @@ private fun LinkedDocuments(app: App, entry: Entry, m: FormModel) {
             val here = items.filter { count(it) > 0 }
             if (here.isEmpty()) continue
             Heading(label.ifBlank { "Related" }, Modifier.padding(top = 10.dp))
-            Card { here.forEachIndexed { i, dt -> if (i > 0) Divider(48.dp); NavRow(dt, icon = app.look(dt).first, trailing = { Txt(count(dt).toString(), Type.strong, erp.soft); ErpIcon("chevron-right", erp.faint, 18.dp) }) { open(dt) } } }
+            Rows { here.forEachIndexed { i, dt -> if (i > 0) Divider(48.dp); NavRow(dt, icon = app.look(dt).first, trailing = { Txt(count(dt).toString(), Type.strong, erp.soft); ErpIcon("chevron-right", erp.faint, 18.dp) }) { open(dt) } } }
         }
     }
 }
@@ -381,7 +405,7 @@ private fun LazyListScope.activity(app: App, m: FormModel) {
     item("files") { Files(app, m) }
     itemsIndexed(moments(m)) { i, e ->
         val name = m.info.optJSONObject("user_info")?.optJSONObject(e.who)?.str("fullname").orEmpty().ifBlank { e.who.substringBefore('@') }
-        Row(Modifier.padding(horizontal = 20.dp).padding(top = if (i == 0) 18.dp else 14.dp), Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.padding(horizontal = gutter).padding(top = if (i == 0) 18.dp else 16.dp), Arrangement.spacedBy(12.dp)) {
             Avatar(name, 32.dp)
             Column(Modifier.weight(1f)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Txt(name, Type.smallStrong, lines = 1); Txt(app.ago(e.time), Type.small, erp.faint) }
@@ -397,7 +421,7 @@ private fun Files(app: App, m: FormModel) {
     if (files.isEmpty()) return
     Column(Modifier.padding(horizontal = gutter).padding(top = 10.dp)) {
         Heading("Files", action = if (m.canWrite) "Add" else "") { app.media.attach(m.dt, m.name) { m.load() } }
-        if (files.isNotEmpty()) Card {
+        if (files.isNotEmpty()) Rows {
             files.forEachIndexed { i, f ->
                 if (i > 0) Divider(48.dp)
                 val url = f.str("file_url")

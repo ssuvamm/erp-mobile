@@ -18,6 +18,7 @@ class ErpError(val kind: String, message: String) : Exception(message)
 
 sealed interface Screen {
     data object Home : Screen
+    data object Work : Screen
     data object Search : Screen
     data object Alerts : Screen
     data object Profile : Screen
@@ -184,7 +185,7 @@ class App(val activity: MainActivity) {
         boot = profile
         writes = account.writable
         if (!demo) account.rememberClient()
-        recents = if (demo) emptyList() else account.read("recent")?.rows("docs").orEmpty()
+        recents = if (demo) Sample.recents() else account.read("recent")?.rows("docs").orEmpty()
         if (stack.isEmpty()) go(Screen.Home)
         pendingLink?.let { pendingLink = null; openLink(it) }
     }
@@ -324,9 +325,9 @@ class App(val activity: MainActivity) {
     }
 
     fun remember(dt: String, name: String, title: String) {
-        if (demo) return
         val docs = listOf(obj("dt" to dt, "name" to name, "title" to title)) + recents.filterNot { it.str("dt") == dt && it.str("name") == name }
         recents = docs.take(20)
+        if (demo) return
         val list = JSONArray(recents)
         scope.launch(Dispatchers.IO) { runCatching { account.seal("recent", obj("docs" to list)) } }
     }

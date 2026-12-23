@@ -75,7 +75,7 @@ fun RenameSheet(m: FormModel, onClose: () -> Unit) {
     val ready = name.isNotBlank() && name.trim() != m.name
     Sheet("Rename", onClose, footer = { Row(Modifier.padding(gutter, 10.dp)) { Btn("Rename", Modifier.fillMaxWidth(), enabled = ready, busy = m.busy) { m.rename(name.trim(), onClose) } } }) {
         Field("New name", name) { name = it }
-        Txt("Every document that points here changes with it.", Type.small, erp.faint, Modifier.padding(4.dp, 10.dp))
+        Txt("Every document that points here changes with it.", Type.small, erp.faint, Modifier.padding(vertical = 10.dp))
     }
 }
 
@@ -86,7 +86,7 @@ fun TagSheet(m: FormModel, onClose: () -> Unit) {
     val tags = m.tags
     fun add() { val t = text.trim(); if (t.isNotBlank() && t !in tags) { text = ""; m.serverMethod("Tag added", TAG + "add_tag", obj("tag" to t, "dt" to m.dt, "dn" to m.name)) } }
     Sheet("Tags", onClose) {
-        if (tags.isNotEmpty()) Card(Modifier.padding(bottom = 12.dp)) {
+        if (tags.isNotEmpty()) Rows(Modifier.padding(bottom = 12.dp)) {
             tags.forEachIndexed { i, t ->
                 if (i > 0) Divider(48.dp)
                 NavRow(t, icon = "tag", trailing = { ErpIcon("x", erp.faint, 18.dp, "Remove $t") }) { m.serverMethod("Tag removed", TAG + "remove_tag", obj("tag" to t, "dt" to m.dt, "dn" to m.name)) }

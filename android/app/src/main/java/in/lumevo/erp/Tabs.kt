@@ -26,8 +26,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 @Composable
-private fun RootTitle(text: String, action: @Composable () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 60.dp).padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+fun RootTitle(text: String, action: @Composable () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 60.dp).padding(start = gutter, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Txt(text, Type.display, modifier = Modifier.weight(1f).semantics { heading() })
         action()
     }
@@ -65,9 +65,11 @@ fun SearchScreen(app: App, entry: Entry) {
         for ((dt, same) in found.orEmpty().groupBy { it.str("doctype") }.entries.take(5)) try { faces = faces + (dt to app.listRows(dt, same.map { it.str("name") }.distinct())) } catch (_: ErpError) { /* The name is enough. */ }
     }
     Column(Modifier.fillMaxSize().imePadding()) {
-        RootTitle("Search") { if (app.can("read", "Item")) IconBtn("scan-barcode", "Scan a code") { app.go(Screen.Tool("scan")) } }
-        SearchBox(query, "Documents, lists and reports", Modifier.padding(horizontal = gutter), focus = false) { query = it }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(gutter, 14.dp, gutter, 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(Modifier.statusBarsPadding().padding(start = 4.dp, end = gutter, top = 6.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconBtn("arrow-left", "Back") { app.back() }
+            SearchBox(query, "Orders, items, people, reports", Modifier.weight(1f), scan = if (app.can("read", "Item")) ({ app.go(Screen.Tool("scan")) }) else null) { query = it }
+        }
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(gutter, 6.dp, gutter, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (q.isEmpty()) {
                 if (app.recents.isNotEmpty()) item("recent") {
                     Block("Recent", app.recents.take(6)) { r -> NavRow(r.str("title").ifBlank { r.str("name") }, r.str("dt"), app.look(r.str("dt")).first, trailing = {}) { app.openDoc(r.str("dt"), r.str("name")) } }
@@ -98,7 +100,7 @@ fun SearchScreen(app: App, entry: Entry) {
                     Block(plural(dt), same) { h ->
                         val title = spoken(h)
                         val face = faces[dt]?.get(h.str("name")) ?: ListRow(h.str("name"), title, h.str("name").takeIf { it != title }.orEmpty(), "", "", "", "")
-                        Row(Modifier.clickable { app.openDoc(dt, face.name) }.padding(start = gutter), verticalAlignment = Alignment.CenterVertically) { IconTile(icon, erp.tone(tone), 34.dp); RecordRow(if (face.status.isBlank()) ListRow(face.name, face.title, face.detail, face.figure, "", "", "") else face, 12.dp) }
+                        Row(Modifier.clickable { app.openDoc(dt, face.name) }.padding(start = gutter), verticalAlignment = Alignment.CenterVertically) { ErpIcon(icon, erp.tone(tone).fg, 21.dp); RecordRow(if (face.status.isBlank()) ListRow(face.name, face.title, face.detail, face.figure, "", "", "") else face, 12.dp) }
                     }
                 }
             } else if (hits != null && lists.isEmpty() && others.isEmpty() && reports.isEmpty()) item("none") { Empty("search-x", "Nothing found for “$q”", "Try a document number, a customer or an item code.") }
@@ -116,7 +118,7 @@ private fun spoken(hit: JSONObject): String {
 @Composable
 private fun <T> Block(title: String, rows: List<T>, row: @Composable (T) -> Unit) = Column {
     Heading(title)
-    Card { rows.forEachIndexed { i, r -> if (i > 0) Divider(48.dp); row(r) } }
+    Rows { rows.forEachIndexed { i, r -> if (i > 0) Divider(); row(r) } }
 }
 
 // Alerts --------------------------------------------------------------------------------------------
@@ -143,7 +145,7 @@ fun AlertsScreen(app: App, entry: Entry) {
     Column(Modifier.fillMaxSize()) {
         RootTitle("Alerts") { if (app.writable && list.orEmpty().any { !it.flag("read") }) Btn("Mark all read", look = Look.Quiet) { read(null) } }
         PullToRefreshBox(load.busy && list != null, { load.reload() }, Modifier.fillMaxSize()) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(gutter, 4.dp, gutter, 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(gutter, 0.dp, gutter, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 when {
                     list == null && load.error != null -> item { Failure(load.error) { load.reload() } }
                     list == null -> item { Skeleton(6) }
@@ -182,13 +184,13 @@ fun ProfileScreen(app: App) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         RootTitle("Profile")
         Column(Modifier.padding(horizontal = gutter), Arrangement.spacedBy(16.dp)) {
-            Card(pad = gutter) {
+            Column {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     Avatar(boot.str("full_name"), 56.dp)
                     Column(Modifier.weight(1f)) { Txt(boot.str("full_name"), Type.heading); Txt(boot.str("user"), Type.small, erp.faint, lines = 1); Txt(if (app.demo) "Sample workshop" else "Site: ${app.host}", Type.small, erp.faint, lines = 1) }
                 }
             }
-            if (!app.demo) Card {
+            if (!app.demo) Rows {
                 Row(Modifier.padding(gutter, 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     ErpIcon("pencil", erp.soft)
                     Column(Modifier.weight(1f)) {
@@ -202,14 +204,14 @@ fun ProfileScreen(app: App) {
                 Divider(48.dp)
                 NavRow("Waiting to send", "Drafts saved while offline", "cloud-upload") { app.go(Screen.Drafts) }
             }
-            Card {
+            Rows {
                 NavRow("Text size", Type.chosen.label, "a-large-small") { sizing = true }
                 Divider(48.dp)
                 NavRow("Appearance", Shade.chosen.label, "sun-moon") { shading = true }
                 Divider(48.dp)
                 val muted = Build.VERSION.SDK_INT >= 33 && activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 if (muted) {
-                    NavRow("Notifications", "Off. Turn on to hear about new alerts.", "bell") { activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 85) }
+                    NavRow("Notifications", "Off", "bell") { activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 85) }
                     Divider(48.dp)
                 }
                 if (!app.demo) { NavRow("My settings", "Password and preferences, in the browser", "settings") { app.desk("/desk/user/" + enc(app.user)) }; Divider(48.dp) }
@@ -221,9 +223,9 @@ fun ProfileScreen(app: App) {
                     NavRow("The app stopped unexpectedly", "Share where it happened, so it can be fixed. It holds no business data.", "bug") { app.media.shareText(report); Crash.forget(activity) }
                     Divider(48.dp)
                 }
-                NavRow("Source code and help", "Free and open source. Try it, change it, send it back.", "code") { activity.openWeb("https://github.com/ssuvamm/erp-mobile") }
+                NavRow("Source code and help", "Free and open source", "code") { activity.openWeb("https://github.com/ssuvamm/erp-mobile") }
             }
-            Card {
+            Rows {
                 Row(Modifier.fillMaxWidth().clickable {
                     if (app.demo) app.signOut() else ask = Ask("Sign out?", "This removes saved data from this phone, including drafts that were not sent.", "Sign out", true) { app.signOut() }
                 }.heightIn(min = 54.dp).padding(horizontal = gutter), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
@@ -242,15 +244,19 @@ fun ProfileScreen(app: App) {
 /** Changes at once, so the example and everything behind it show what was chosen. */
 @Composable
 private fun TextSizeSheet(app: App, onClose: () -> Unit) = Sheet("Text size", onClose, footer = { Row(Modifier.padding(gutter, 10.dp)) { Btn("Done", Modifier.fillMaxWidth(), onClick = onClose) } }) {
-    Card { RecordRow(ListRow("SO-26-0148", "Ridgeline Motorcycles", "SO-26-0148  ·  22 Dec", "₹ 13,760", "Draft", "gray", "")) }
+    Rows { RecordRow(ListRow("SO-26-0148", "Ridgeline Motorcycles", "SO-26-0148  ·  22 Dec", "₹ 13,760", "Draft", "gray", "")) }
     Spacer(Modifier.height(14.dp))
-    Card {
+    Rows {
         TextSize.entries.forEachIndexed { i, size ->
             if (i > 0) Divider()
-            NavRow(size.label, trailing = { if (Type.chosen == size) ErpIcon("check", erp.accent, 20.dp, "Chosen now") }) { app.chooseText(size) }
+            // Each name in its own size, whatever is chosen now.
+            Row(Modifier.fillMaxWidth().clickable { app.chooseText(size) }.heightIn(min = 54.dp).padding(horizontal = gutter), verticalAlignment = Alignment.CenterVertically) {
+                Txt(size.label, Type.body.copy(fontSize = Type.body.fontSize * (size.scale / Type.chosen.scale)), modifier = Modifier.weight(1f))
+                if (Type.chosen == size) ErpIcon("check", erp.accent, 20.dp, "Chosen now")
+            }
         }
     }
-    Txt("The text size in your phone's settings counts too.", Type.small, erp.faint, Modifier.padding(start = 4.dp, top = 10.dp))
+    Txt("The text size in your phone's settings counts too.", Type.small, erp.faint, Modifier.padding(top = 10.dp))
 }
 
 @Composable
@@ -273,7 +279,7 @@ fun DraftsScreen(app: App, entry: Entry) {
         Column(Modifier.fillMaxSize().padding(pad).padding(horizontal = gutter)) {
             if (load.data == null && load.busy) Skeleton(3)
             else if (list.isEmpty()) Empty("cloud-upload", "Nothing waiting", "If you save a draft without a connection, it waits here until you are back online.")
-            else Card {
+            else Rows {
                 list.forEachIndexed { i, d ->
                     if (i > 0) Divider(48.dp)
                     val state = when (d.str("status")) { "conflict" -> "Changed on the server" to "orange"; "uncertain" -> "Check the server" to "red"; "failed" -> "Needs a fix" to "orange"; else -> "Waiting" to "gray" }

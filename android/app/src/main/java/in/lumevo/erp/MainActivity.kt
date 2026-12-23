@@ -42,7 +42,7 @@ class MainActivity : ComponentActivity() {
         app.scope.launch(Dispatchers.Default) { Icons.preload() }
         val crashed = Crash.watch(this)
         app.start(savedInstanceState != null, crashed)
-        setContent { ErpTheme { Root(app) } }
+        setContent { ErpTheme(app.boot == null || app.stack.lastOrNull()?.screen == Screen.Home) { Root(app) } }
         handle(intent)
         checkUpdates()
     }
@@ -106,7 +106,7 @@ class MainActivity : ComponentActivity() {
 
 private class TabItem(val screen: Screen, val label: String, val icon: String)
 private val tabs = listOf(
-    TabItem(Screen.Home, "Home", "house"), TabItem(Screen.Search, "Search", "search"),
+    TabItem(Screen.Home, "Home", "house"), TabItem(Screen.Work, "Work", "list-checks"),
     TabItem(Screen.Alerts, "Alerts", "bell"), TabItem(Screen.Profile, "Profile", "user")
 )
 
@@ -153,6 +153,7 @@ private fun Stack(app: App, modifier: Modifier) {
 @Composable
 private fun Show(app: App, entry: Entry) = when (val s = entry.screen) {
     Screen.Home -> HomeScreen(app, entry)
+    Screen.Work -> WorkScreen(app, entry)
     Screen.Search -> SearchScreen(app, entry)
     Screen.Alerts -> AlertsScreen(app, entry)
     Screen.Profile -> ProfileScreen(app)
@@ -179,8 +180,8 @@ private fun TabBar(app: App) {
                     Arrangement.Center, Alignment.CenterHorizontally
                 ) {
                     Box {
-                        val back = if (on) Modifier.background(erp.accent, CircleShape) else Modifier
-                        Box(back.padding(horizontal = 16.dp, vertical = 4.dp)) { ErpIcon(t.icon, if (on) erp.onAccent else erp.faint, 21.dp) }
+                        val back = if (on) Modifier.background(erp.chosen, CircleShape) else Modifier
+                        Box(back.padding(horizontal = 18.dp, vertical = 4.dp)) { ErpIcon(t.icon, if (on) erp.accent else erp.faint, 22.dp) }
                         if (t.screen == Screen.Alerts && app.unread > 0) {
                             val count = if (app.unread > 99) "99+" else app.unread.toString()
                             val red = erp.tone("red")

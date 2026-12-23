@@ -13,5 +13,7 @@
 - **Password or browser sign-in.** A password works everywhere. OAuth with PKCE is used when the site has a public client, whose ID can come from a setup QR code. The app never creates that client itself.
 - **No push service.** Alerts come from periodic background checks, so nothing passes through a third party. Android may delay them beyond 15 minutes.
 - **Quantities of finished work are never suggested.** The field starts empty, since a filled-in number is too easy to accept in a hurry.
-- **One accent colour.** Pine in light mode, mint in dark. It marks what can be tapped. Status colours are kept for statuses.
+- **White paper, like the desk.** Lists, documents and forms have no boxes around them. Space, thin lines and type do the grouping, so long documents stay calm.
+- **Two places to start.** Home takes you somewhere, Work shows what needs doing. One screen that did both was cluttered.
+- **Little colour, each with one meaning.** The deep pine of the logo is for the top of Home, main buttons and a running job. Green words can be tapped. Status colours are the desk's own and are kept for statuses.
 - **The logo is a stock bin.** Three candidates were drawn and compared. `design/logo/make.py` writes every version of it.

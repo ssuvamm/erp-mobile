@@ -199,7 +199,7 @@ private fun FieldSheet(fields: List<Wide>, onClose: () -> Unit, onPick: (Wide) -
     val found = fields.filter { it.label.contains(query.trim(), true) }
     Sheet("Choose a field", onClose, scroll = false) {
         SearchBox(query, "Search fields", Modifier.padding(bottom = 10.dp), focus = false) { query = it }
-        androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().heightIn(min = 320.dp)) {
+        androidx.compose.foundation.lazy.LazyColumn(Modifier.bleed().fillMaxWidth().heightIn(min = 320.dp)) {
             if (found.isEmpty()) item { Empty("search-x", "No match") }
             items(found.size) { i -> if (i > 0) Divider(); NavRow(found[i].label, trailing = {}) { onClose(); onPick(found[i]) } }
         }

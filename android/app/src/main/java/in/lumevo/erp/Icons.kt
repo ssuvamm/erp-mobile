@@ -76,7 +76,7 @@ fun moduleIcon(icon: String, name: String): String {
 
 private val moduleTones = mapOf(
     "Accounts" to "green", "Selling" to "blue", "Buying" to "orange", "Stock" to "yellow", "Manufacturing" to "purple",
-    "Projects" to "teal", "Assets" to "pink", "Quality" to "green", "CRM" to "pink", "FCRM" to "pink", "Support" to "blue",
+    "Projects" to "indigo", "Assets" to "pink", "Quality" to "teal", "CRM" to "pink", "FCRM" to "pink", "Support" to "blue",
     "Setup" to "gray", "GST India" to "teal", "HR Setup" to "blue", "Shift & Attendance" to "orange", "Leaves" to "green",
     "Expenses" to "purple", "Payroll" to "teal", "Performance" to "yellow", "Recruitment" to "pink"
 )

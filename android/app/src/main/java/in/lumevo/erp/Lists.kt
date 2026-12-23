@@ -1,6 +1,5 @@
 package `in`.lumevo.erp
 
-import androidx.compose.material3.IconButton
 import androidx.compose.foundation.background
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
@@ -21,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -36,7 +36,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
-class ListRow(val name: String, val title: String, val detail: String, val figure: String, val status: String, val tone: String, val time: String, val stage: Int = 0)
+class ListRow(val name: String, val title: String, val detail: String, val figure: String, val status: String, val tone: String, val time: String, val stage: Int = 0, val at: String = "")
 
 class ListModel(val app: App, val scope: CoroutineScope, val dt: String, initial: JSONArray) {
     var meta by mutableStateOf<JSONObject?>(null)
@@ -108,7 +108,7 @@ class ListModel(val app: App, val scope: CoroutineScope, val dt: String, initial
         more = docs.size == PAGE
         val text = app.rustRows(obj("meta" to m, "docs" to JSONArray(docs), "boot" to app.lite))
         val columns = spec.rows("columns")
-        return docs.mapIndexed { i, d -> app.listRow(m, columns, d, text.getOrNull(i) ?: JSONObject()) }
+        return docs.mapIndexed { i, d -> app.listRow(m, columns, d, text.getOrNull(i) ?: JSONObject(), sort) }
     }
 
     fun next() {
@@ -142,18 +142,20 @@ class ListModel(val app: App, val scope: CoroutineScope, val dt: String, initial
 }
 
 /** What a list says about one document: its name, a few facts, an amount and a status. */
-fun App.listRow(m: JSONObject, columns: List<JSONObject>, d: JSONObject, t: JSONObject): ListRow {
+fun App.listRow(m: JSONObject, columns: List<JSONObject>, d: JSONObject, t: JSONObject, sort: String = "modified"): ListRow {
     val name = d.str("name")
     val status = t.str("_status")
     val title = t.str(m.str("title_field")).ifBlank { name }
     val money = columns.lastOrNull { it.str("fieldtype") == "Currency" && t.str(it.str("fieldname")).isNotBlank() }
-    val rest = columns.filter { it !== money && it.str("fieldtype") != "Check" && it.str("options") != "UOM" }.map { c ->
+    // Sorted by when they were changed, the rows say so. Another date there would only confuse.
+    val told = sort == "modified"
+    val rest = columns.filter { it !== money && !(told && it.str("fieldtype") == "Date") && it.str("fieldtype") != "Check" && it.str("options") != "UOM" }.map { c ->
         val v = if (c.str("fieldtype") == "Date") day(d.str(c.str("fieldname"))) else t.str(c.str("fieldname"))
         // A bare number means nothing without its label.
         if (v.isNotBlank() && c.str("fieldtype") in listOf("Int", "Float", "Percent", "Currency")) "${c.str("label")} $v" else v
     }
-    val detail = (listOf(name) + rest).filter { it.isNotBlank() && it != title && it != status }.distinct().take(if (money != null || status.length > 9) 2 else 3).joinToString("  ·  ")
-    return ListRow(name, title, detail, money?.let { t.str(it.str("fieldname")) }.orEmpty(), status, t.str("_tone"), agoWords(d.str("modified")), d.optInt("docstatus"))
+    val detail = (listOf(name) + (if (told && status.isNotBlank()) listOf(agoWords(d.str("modified"))) else emptyList()) + rest).filter { it.isNotBlank() && it != title && it != status }.distinct().take(if (money != null || status.length > 9) 2 else 3).joinToString("  ·  ")
+    return ListRow(name, title, detail, money?.let { t.str(it.str("fieldname")) }.orEmpty(), status, t.str("_tone"), agoWords(d.str("modified")), d.optInt("docstatus"), d.str(sort))
 }
 
 /** The same rows for documents found elsewhere, by name. */
@@ -183,27 +185,29 @@ fun ListScreen(app: App, entry: Entry, dt: String, initial: JSONArray) {
             searching = !searching
             if (!searching && model.query.isNotBlank()) { model.query = ""; model.reload() }
         }
-        if (app.writable && app.can("create", dt)) IconButton({ app.create(dt) }, Modifier.padding(end = 6.dp).size(48.dp)) {
-            Box(Modifier.size(36.dp).background(erp.accent, RoundedCornerShape(12.dp)), Alignment.Center) { ErpIcon("plus", erp.onAccent, 22.dp, "New $dt") }
-        }
+        val used = model.filters.count { it.optString(0) !in listOf("status", "docstatus") }
+        IconBtn("list-filter", if (used > 0) "Filters, $used in use" else "Filters", badge = used > 0) { sheet = "filters" }
+        if (app.writable && app.can("create", dt)) NewButton("New $dt") { app.create(dt) }
     }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
             if (searching) SearchBox(model.query, "Search $dt", Modifier.padding(horizontal = gutter)) { model.query = it; model.reload(350) }
             QuickFilters(model) { sheet = it }
             PullToRefreshBox(model.busy && model.rows.isNotEmpty(), { model.reload() }, Modifier.weight(1f)) {
                 when {
-                    model.rows.isNotEmpty() -> LazyColumn(Modifier.fillMaxSize(), state, PaddingValues(start = gutter, end = gutter, top = 4.dp, bottom = 24.dp)) {
+                    model.rows.isNotEmpty() -> LazyColumn(Modifier.fillMaxSize(), state, PaddingValues(bottom = 24.dp)) {
+                        val dated = grouped(model)
                         itemsIndexed(model.rows, key = { _, r -> r.name }) { i, r ->
-                            val top = if (i == 0) 16.dp else 0.dp
-                            val bottom = if (i == model.rows.lastIndex) 16.dp else 0.dp
-                            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom)).background(erp.card)
+                            val group = if (dated) bucket(app, r.at, model.sort) else ""
+                            val first = dated && (i == 0 || bucket(app, model.rows[i - 1].at, model.sort) != group)
+                            if (first) Txt(group, Type.smallStrong, erp.faint, Modifier.padding(start = gutter, top = if (i == 0) 6.dp else 20.dp, bottom = 2.dp).semantics { heading() })
+                            else if (i > 0) Divider()
+                            Column(Modifier.fillMaxWidth()
                                 .combinedClickable(onLongClickLabel = "Select", onLongClick = if (app.writable || app.can("print", dt) || app.can("export", dt)) ({ model.pick(r.name) }) else null) { if (picking) model.pick(r.name) else app.openDoc(dt, r.name) }) {
                                 if (picking) Row(Modifier.semantics { selected = r.name in model.picked }.padding(start = gutter), verticalAlignment = Alignment.CenterVertically) {
                                     val on = r.name in model.picked
                                     ErpIcon(if (on) "circle-check" else "circle", if (on) erp.accent else erp.faint, 22.dp)
                                     RecordRow(r, 12.dp)
                                 } else RecordRow(r)
-                                if (i < model.rows.lastIndex) Divider()
                             }
                         }
                         if (model.busy) item("more") { Box(Modifier.fillMaxWidth().padding(16.dp), Alignment.Center) { CircularProgressIndicator(Modifier.size(22.dp), erp.faint, 2.dp) } }
@@ -232,7 +236,7 @@ fun RecordRow(r: ListRow, start: Dp = gutter) {
         if (r.detail.isNotBlank()) Txt(r.detail, Type.small, erp.faint, lines = 2)
         if (r.status.isNotBlank() || r.figure.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
             if (r.status.isNotBlank()) Pill(r.status, r.tone)
-            Txt(round(r.figure), Type.strong, modifier = Modifier.weight(1f), lines = 1, align = TextAlign.End)
+            Txt(round(r.figure), Type.money, modifier = Modifier.weight(1f), lines = 1, align = TextAlign.End)
         }
     }
     Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = start, end = gutter, top = 11.dp, bottom = 11.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
@@ -241,20 +245,20 @@ fun RecordRow(r: ListRow, start: Dp = gutter) {
             if (r.title == r.name && ' ' !in r.name) Txt(r.title, Type.strong, lines = 1, overflow = TextOverflow.MiddleEllipsis) else Txt(r.title, Type.strong, lines = 2)
             if (r.detail.isNotBlank()) Txt(r.detail, Type.small, erp.faint, Modifier.padding(top = 2.dp), 1)
         }
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (r.figure.isNotBlank()) Txt(round(r.figure), Type.strong, lines = 1, align = TextAlign.End)
-            if (r.status.isNotBlank()) Pill(r.status, r.tone) else Txt(r.time, Type.tiny, erp.faint)
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            if (r.figure.isNotBlank()) Txt(round(r.figure), Type.money, lines = 1, align = TextAlign.End)
+            if (r.status.isNotBlank()) Pill(r.status, r.tone) else Txt(r.time, Type.small, erp.faint)
         }
     }
 }
 
 @Composable
-fun SearchBox(value: String, hint: String, modifier: Modifier = Modifier, focus: Boolean = true, onChange: (String) -> Unit) {
+fun SearchBox(value: String, hint: String, modifier: Modifier = Modifier, focus: Boolean = true, scan: (() -> Unit)? = null, onChange: (String) -> Unit) {
     val requester = remember { FocusRequester() }
-    Row(modifier.background(erp.card, RoundedCornerShape(14.dp)).padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.background(erp.field, RoundedCornerShape(16.dp)).padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         ErpIcon("search", erp.faint, 20.dp)
         PlainInput(value, hint, Modifier.weight(1f).focusRequester(requester), onChange)
-        if (value.isNotEmpty()) IconBtn("x", "Clear", erp.faint) { onChange("") } else Spacer(Modifier.size(48.dp))
+        if (value.isNotEmpty()) IconBtn("x", "Clear", erp.faint) { onChange("") } else if (scan != null) IconBtn("scan-barcode", "Scan a code", erp.accent, onClick = scan) else Spacer(Modifier.size(48.dp))
     }
     LaunchedEffect(Unit) { if (focus && value.isEmpty()) requester.requestFocus() }
 }
@@ -274,25 +278,45 @@ private fun QuickFilters(model: ListModel, open: (String) -> Unit) {
     val options = status?.str("options")?.lines()?.map { it.trim() }?.filter { it.isNotBlank() }.orEmpty().distinct()
     val chosen = model.value("status")?.takeIf { it.optString(1) == "=" }?.optString(2)
     val stage = model.value("docstatus")?.optInt(2)
-    val strip = rememberLazyListState()
+    val stages = listOf("Draft", "Submitted", "Cancelled")
     Column {
-        LazyRow(Modifier.fillMaxWidth().fadeEnds(erp.canvas, { if (strip.canScrollBackward) 1000f else 0f }) { if (strip.canScrollForward) 1000f else 0f }, strip, PaddingValues(horizontal = gutter), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (options.isNotEmpty()) {
-                item("all") { Choice("All", model.value("status") == null) { model.set("status", "=", null) } }
-                items(options) { o -> Choice(o, chosen == o) { model.set("status", "=", if (chosen == o) null else o) } }
-            } else if (submittable) {
-                item("all") { Choice("All", stage == null) { model.set("docstatus", "=", null) } }
-                itemsIndexed(listOf("Draft", "Submitted", "Cancelled")) { i, o -> Choice(o, stage == i) { model.set("docstatus", "=", if (stage == i) null else i) } }
+        if (options.isNotEmpty()) TextTabs(listOf("All") + options, if (model.value("status") == null) "All" else chosen.orEmpty()) { o -> model.set("status", "=", o.takeIf { it != "All" }) }
+        else if (submittable) TextTabs(listOf("All") + stages, stage?.let { stages.getOrNull(it) } ?: "All") { o -> model.set("docstatus", "=", stages.indexOf(o).takeIf { it >= 0 }) }
+        // How many there are, and in what order.
+        Row(Modifier.fillMaxWidth().padding(start = gutter, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            val total = model.total
+            Txt(if (total.isBlank()) " " else total + " " + if (total == "1") model.dt.lowercase() else plural(model.dt).lowercase(), Type.small, erp.faint, Modifier.weight(1f), 1)
+            Row(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = "Change the order", role = androidx.compose.ui.semantics.Role.Button) { open("sort") }.padding(horizontal = 10.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                Txt(sortTitle(meta, model.sort).let { if (roomy) it.removePrefix("Recently ").replaceFirstChar { c -> c.uppercase() } else it }, Type.small, erp.soft, lines = 1)
+                ErpIcon(if (model.dir == "asc") "arrow-up" else "arrow-down", erp.soft, 15.dp)
             }
         }
-        // How many there are and in what order, with the two ways to change that.
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            val total = model.total
-            Txt(if (total.isBlank()) " " else total + if (total == "1") " record" else " records", Type.small, erp.faint, Modifier.weight(1f), 1)
-            TextAction(sortTitle(meta, model.sort).let { if (roomy) it.removePrefix("Recently ").replaceFirstChar { c -> c.uppercase() } else it }, if (model.dir == "asc") "arrow-up" else "arrow-down", "Change the order") { open("sort") }
-            val used = model.filters.count { it.optString(0) !in listOf("status", "docstatus") }
-            TextAction(if (used > 0) "Filter ($used)" else "Filter", "list-filter", "Filters") { open("filters") }
-        }
+    }
+}
+
+/** Sorted by a date, newest first, a list reads better in days and months. */
+private fun grouped(model: ListModel) = model.dir == "desc" && (model.sort in listOf("modified", "creation") || model.meta?.rows("fields")?.any { it.str("fieldname") == model.sort && it.str("fieldtype") in listOf("Date", "Datetime") } == true)
+
+/** "Updated today" where the rows show another date of their own. */
+private fun bucket(app: App, at: String, sort: String): String {
+    val said = when (sort) { "modified" -> "Updated "; "creation" -> "Created "; else -> "" }
+    val part = bucket(app, at)
+    return if (said.isBlank()) part else said + if (part.first().isUpperCase() && part.substringBefore(' ') in monthNames) "in $part" else part.replaceFirstChar { it.lowercase() }.replace("last 7 days", "this week")
+}
+
+private val monthNames = java.time.Month.entries.map { it.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH) }
+
+private fun bucket(app: App, at: String): String {
+    val d = runCatching { java.time.LocalDate.parse(at.take(10)) }.getOrNull() ?: return "No date"
+    val today = java.time.LocalDate.parse(app.today)
+    val days = java.time.temporal.ChronoUnit.DAYS.between(d, today)
+    return when {
+        days < 0 -> "Coming up"
+        days == 0L -> "Today"
+        days == 1L -> "Yesterday"
+        days < 7 -> "Last 7 days"
+        d.year == today.year && d.month == today.month -> "Earlier this month"
+        else -> d.format(java.time.format.DateTimeFormatter.ofPattern(if (d.year == today.year) "MMMM" else "MMMM yyyy", java.util.Locale.ENGLISH))
     }
 }
 
@@ -318,7 +342,7 @@ private fun SortSheet(model: ListModel, onClose: () -> Unit) {
             Choice("Newest or highest first", model.dir == "desc", "arrow-down") { model.order(model.sort, "desc") }
             Choice("Lowest first", model.dir == "asc", "arrow-up") { model.order(model.sort, "asc") }
         }
-        Card {
+        Rows {
             fields.distinctBy { it.first }.forEachIndexed { i, (key, label) ->
                 if (i > 0) Divider()
                 NavRow(label, trailing = { if (model.sort == key) ErpIcon("check", erp.ink, 18.dp, "Selected") }) { onClose(); model.order(key, model.dir) }

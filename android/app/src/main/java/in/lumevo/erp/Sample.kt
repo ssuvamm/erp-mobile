@@ -179,7 +179,7 @@ object Sample {
         }
         listOf(Triple("Assembly", "Bench 2", "Work In Progress"), Triple("Soldering", "Solder line", "Open"), Triple("Leak test", "Test rig", "Open"), Triple("Assembly", "Bench 1", "Work In Progress"), Triple("Packing", "Packing table", "Completed")).forEachIndexed { i, (op, place, status) ->
             val logs = if (i == 0) lines(obj("employee" to "EMP-004", "from_time" to ago(170), "to_time" to ago(95), "time_in_mins" to 75, "completed_qty" to 16), obj("employee" to "EMP-004", "from_time" to ago(47))) else if (i == 3) lines(obj("employee" to "EMP-007", "from_time" to ago(200), "to_time" to ago(130), "time_in_mins" to 70, "completed_qty" to 9)) else JSONArray()
-            add("Job Card", "JC-26-%04d".format(91 - i), 12L + i * 190, "work_order" to "WO-26-00${42 - i % 2}", "operation" to op, "workstation" to place, "production_item" to items[i % 2].first, "item_name" to items[i % 2].second, "for_quantity" to 40, "total_completed_qty" to listOf(16, 0, 0, 9, 40)[i], "total_time_in_mins" to listOf(75, 0, 0, 70, 120)[i],
+            add("Job Card", "JC-26-%04d".format(91 - i), 12L + i * 190, "modified_by" to if (i == 0) ME else "ravi.kumar@example.com", "work_order" to "WO-26-00${42 - i % 2}", "operation" to op, "workstation" to place, "production_item" to items[i % 2].first, "item_name" to items[i % 2].second, "for_quantity" to 40, "total_completed_qty" to listOf(16, 0, 0, 9, 40)[i], "total_time_in_mins" to listOf(75, 0, 0, 70, 120)[i],
                 "time_logs" to logs, "employee" to lines(obj("employee" to if (i == 3) "EMP-007" else "EMP-004")), "status" to status, "is_paused" to if (i == 3) 1 else 0, "docstatus" to if (status == "Completed") 1 else 0)
         }
         items.take(2).forEachIndexed { i, (code, name, _) -> add("BOM", "BOM-$code-001", 4000L + i, "item" to code, "item_name" to name, "quantity" to 1, "is_active" to 1, "is_default" to 1, "items" to lines(*items.drop(2).map { (c, n, r) -> obj("item_code" to c, "item_name" to n, "qty" to 1, "uom" to "Nos", "rate" to r, "amount" to r) }.toTypedArray()), "total_cost" to 1884, "currency" to "INR", "docstatus" to 1) }
@@ -194,6 +194,9 @@ object Sample {
             names.forEach { add(dt, it, 20000, "title" to it) }
         comments["Sales Order/SO-26-0147"] = mutableListOf(obj("comment_by" to "Asha Nair", "owner" to "asha@example.com", "creation" to ago(50), "content" to "Customer asked if we can ship half this week."))
     }
+
+    fun recents() = listOf("Sales Order" to "SO-26-0147", "Work Order" to "WO-26-0042", "Customer" to "CUST-001", "Purchase Order" to "PO-26-0077")
+        .mapNotNull { (dt, name) -> docs[dt]?.get(name)?.let { obj("dt" to dt, "name" to name, "title" to it.str(metas[dt]?.str("title_field").orEmpty()).ifBlank { name }) } }
 
     fun boot(): JSONObject {
         if (metas.isEmpty()) reset()

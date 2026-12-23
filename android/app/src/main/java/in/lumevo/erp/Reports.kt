@@ -254,13 +254,13 @@ fun ReportScreen(app: App, entry: Entry, name: String, preset: JSONObject) {
                 if (m.summary.isNotEmpty()) item("summary") {
                     LazyRow(Modifier.padding(top = 8.dp), contentPadding = PaddingValues(horizontal = gutter), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(m.summary) { (label, value, tone) ->
-                            Column(Modifier.clip(RoundedCornerShape(14.dp)).background(erp.card).padding(14.dp, 11.dp)) {
-                                Txt(value, Type.heading, if (tone in listOf("red", "green")) erp.tone(tone).fg else erp.ink, lines = 1); Txt(label, Type.tiny, erp.faint, lines = 1)
+                            Column(Modifier.padding(end = 14.dp)) {
+                                Txt(value, Type.amount, if (tone in listOf("red", "green")) erp.tone(tone).fg else erp.ink, lines = 1); Txt(label, Type.tiny, erp.faint, lines = 1)
                             }
                         }
                     }
                 }
-                m.chart?.let { c -> if (chartData(c) != null) item("chart") { Card(Modifier.padding(gutter, 10.dp).padding(bottom = 2.dp), 14.dp) {
+                m.chart?.let { c -> if (chartData(c) != null) item("chart") { Column(Modifier.padding(gutter, 12.dp)) {
                     val name = chartData(c)?.series?.firstOrNull()?.name.orEmpty()
                     Chart(app, c, c.str("fieldtype") == "Currency" || m.columns.any { it.str("fieldtype") == "Currency" && it.label() == name }, if (name.isBlank()) "" else name + (m.columns.firstOrNull()?.let { " by " + it.label().lowercase() } ?: ""), m.total(name))
                 } } }
@@ -287,8 +287,8 @@ fun ReportScreen(app: App, entry: Entry, name: String, preset: JSONObject) {
 private fun FilterChips(m: ReportModel, onClick: () -> Unit) {
     val set = m.fields.filter { m.values.str(it.str("fieldname")).let { v -> v.isNotBlank() && v != "[]" && v != "0" } }
     if (set.isEmpty()) return
-    LazyRow(contentPadding = PaddingValues(horizontal = gutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(set) { f ->
+    FlowRow(Modifier.padding(horizontal = gutter), Arrangement.spacedBy(8.dp)) {
+        for (f in set.take(6)) {
             val v = m.shown(f)
             Choice(if (f.str("fieldtype") == "Check") f.label() else "${f.label()}: ${v.take(24)}", false, if (f.str("fieldtype").startsWith("Date")) "calendar" else "", onClick)
         }
@@ -347,7 +347,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.reportTable(app: App,
 @Composable
 private fun TotalRow(m: ReportModel, across: ScrollState, sizes: List<Dp>) {
     val cells = m.text.lastOrNull() ?: return
-    Column(Modifier.background(erp.card)) {
+    Column(Modifier.background(erp.field)) {
         HorizontalDivider(thickness = 1.dp, color = erp.edge)
         Row(Modifier.fillMaxWidth().navigationBarsPadding().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Txt(plain(cells.getOrNull(0).orEmpty()).ifBlank { "Total" }, Type.smallStrong, modifier = Modifier.width(sizes[0]).padding(start = gutter, end = 8.dp), lines = 1)
@@ -376,7 +376,7 @@ private fun Cell(app: App, c: JSONObject, row: JSONObject, text: String, style: 
     val go = target.isNotBlank() && value.isNotBlank() && app.can("read", target)
     val tap = if (go) Modifier.clickable { app.openDoc(target, value) }.padding(vertical = 12.dp) else Modifier
     val negative = rightAligned(c) && row.num(c.str("fieldname")) < 0
-    Txt(text, style, if (go) erp.link else if (negative) erp.danger else erp.ink, tap.then(modifier), 2, if (rightAligned(c)) TextAlign.End else null)
+    Txt(text, style, if (go) erp.accent else if (negative) erp.danger else erp.ink, tap.then(modifier), 2, if (rightAligned(c)) TextAlign.End else null)
 }
 
 @Composable
@@ -502,13 +502,9 @@ fun Cards(app: App, entry: Entry, names: List<String>) {
 fun NumberCard(app: App, entry: Entry, name: String, modifier: Modifier) {
     val load = entry.model("card/$name") { Load(entry.scope) { saved -> metric(app, name, saved) } }
     val data = load.data
-    Column(modifier.clip(RoundedCornerShape(16.dp)).background(erp.card).clickable(data != null) { data?.open?.invoke() }.padding(14.dp, 12.dp)) {
+    Column(modifier.clip(RoundedCornerShape(12.dp)).clickable(data != null) { data?.open?.invoke() }.padding(10.dp, 6.dp)) {
+        Txt(data?.value ?: if (load.error != null) "–" else " ", Type.figure, lines = 1)
         Txt(data?.label ?: name, Type.small, erp.faint, lines = 2)
-        Spacer(Modifier.weight(1f))
-        Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Txt(data?.value ?: if (load.error != null) "–" else " ", Type.figure, modifier = Modifier.weight(1f), lines = 1)
-            if (data != null) ErpIcon("arrow-up-right", erp.faint, 16.dp)
-        }
     }
 }
 
@@ -548,7 +544,7 @@ fun ChartCard(app: App, entry: Entry, name: String) {
     val data = load.data
     // A chart with nothing in it only takes up room.
     if (data != null && chartData(data) == null || data == null && load.error != null) return
-    Card(pad = 14.dp) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Txt(data?.str("title") ?: name, Type.smallStrong, erp.soft, Modifier.padding(bottom = 10.dp), 1)
         if (data == null) Spacer(Modifier.height(150.dp)) else Chart(app, data, data.flag("money"))
     }
@@ -596,6 +592,7 @@ fun Chart(app: App, json: JSONObject, money: Boolean, by: String = "", total: Do
                 }
             }
         }
+        Txt(app.short(high, money), Type.tiny, erp.faint, Modifier.align(Alignment.End).padding(bottom = 2.dp), 1)
         Canvas(Modifier.fillMaxWidth().height(140.dp).pointerInput(json) { detectTapGestures { p -> picked = (p.x / size.width * count).toInt().coerceIn(0, count - 1) } }) {
             val zero = (high / span * size.height).toFloat()
             for (g in 0..3) drawLine(line, Offset(0f, size.height * g / 3), Offset(size.width, size.height * g / 3), 1.dp.toPx())
@@ -613,13 +610,17 @@ fun Chart(app: App, json: JSONObject, money: Boolean, by: String = "", total: Do
                     s.values.take(count).forEachIndexed { n, v ->
                         val x = slot * n + (slot - w * c.series.size) / 2 + w * i
                         val top = minOf(y(v), zero)
-                        drawRoundRect(colors[i % colors.size].copy(alpha = if (picked == -1 || n == picked) 1f else 0.4f), Offset(x, top), Size(w * 0.9f, abs(y(v) - zero).coerceAtLeast(1f)), CornerRadius(3.dp.toPx()))
+                        drawRoundRect(colors[i % colors.size].copy(alpha = if (n == at) 1f else 0.34f), Offset(x, top), Size(w * 0.9f, abs(y(v) - zero).coerceAtLeast(1f)), CornerRadius(3.dp.toPx()))
                     }
                 }
             }
             if (low < 0) drawLine(faded, Offset(0f, zero), Offset(size.width, zero), 1.dp.toPx())
         }
-        Row(Modifier.padding(top = 6.dp)) { Txt(c.labels.first(), Type.tiny, erp.faint, Modifier.weight(1f), 1); Txt(c.labels.last(), Type.tiny, erp.faint, lines = 1) }
+        Row(Modifier.padding(top = 6.dp)) {
+            Txt(c.labels.first(), Type.tiny, erp.faint, Modifier.weight(1f), 1)
+            if (count > 4) Txt(c.labels[count / 2], Type.tiny, erp.faint, lines = 1)
+            Txt(c.labels.last(), Type.tiny, erp.faint, Modifier.weight(1f), 1, TextAlign.End)
+        }
     }
 }
 
@@ -647,15 +648,34 @@ private fun Shares(app: App, c: ChartData, colors: List<Color>, money: Boolean, 
             Txt(by, Type.heading, modifier = Modifier.weight(1f), lines = 2)
             if (total != null) Txt(exact(app, total, money), Type.amount)
         }
-        // In a report the table below has every row, so the chart starts with the three that matter most.
-        var all by remember(c) { mutableStateOf(by.isBlank() || rows.size < 5) }
-        rows.take(if (all) rows.size else 3).forEach { (label, v) ->
+        // In a report the table below names every row, so here it is enough to see how the total divides.
+        val whole = c.series[0].values.sum()
+        if (by.isNotBlank() && rows.all { it.second >= 0 } && whole > 0) return@Column Split(rows, whole, colors[0])
+        rows.forEach { (label, v) ->
             Column {
                 Row { Txt(label, Type.small, erp.soft, Modifier.weight(1f), 1); Txt(exact(app, v, money), Type.smallStrong) }
-                Box(Modifier.padding(top = 5.dp).fillMaxWidth().height(7.dp).background(erp.track, CircleShape)) { Box(Modifier.fillMaxWidth((abs(v) / top).toFloat().coerceIn(0.01f, 1f)).fillMaxHeight().background(colors[0], CircleShape)) }
+                Box(Modifier.padding(top = 5.dp).fillMaxWidth().height(8.dp)) { Box(Modifier.fillMaxWidth((abs(v) / top).toFloat().coerceIn(0.01f, 1f)).fillMaxHeight().background(colors[0], CircleShape)) }
             }
         }
-        if (!all) Btn("Show all ${rows.size}", Modifier.fillMaxWidth(), Look.Quiet, "chevron-down") { all = true }
+    }
+}
+
+/** One bar for the whole, and the three largest parts in words. */
+@Composable
+private fun Split(rows: List<Pair<String, Double>>, whole: Double, color: Color) {
+    val shades = listOf(1f, 0.72f, 0.5f, 0.34f, 0.24f, 0.16f)
+    Row(Modifier.fillMaxWidth().height(14.dp).clip(CircleShape).background(erp.track), Arrangement.spacedBy(2.dp)) {
+        rows.forEachIndexed { i, (_, v) -> if (v > 0) Box(Modifier.weight((v / whole).toFloat().coerceAtLeast(0.004f)).fillMaxHeight().background(erp.canvas).background(color.copy(alpha = shades[i]))) }
+        val rest = 1 - rows.sumOf { it.second } / whole
+        if (rest > 0.004) Spacer(Modifier.weight(rest.toFloat()))
+    }
+    FlowRow(Modifier.padding(top = 2.dp), Arrangement.spacedBy(16.dp), Arrangement.spacedBy(4.dp)) {
+        rows.take(3).forEachIndexed { i, (label, v) ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(9.dp).background(color.copy(alpha = shades[i]), CircleShape))
+                Txt("$label ${"%.0f".format(100 * v / whole)}%", Type.small, erp.soft, lines = 1)
+            }
+        }
     }
 }
 

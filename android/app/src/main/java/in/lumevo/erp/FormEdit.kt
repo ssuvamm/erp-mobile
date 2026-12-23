@@ -74,24 +74,25 @@ fun EditForm(app: App, m: FormModel, pad: PaddingValues) {
             TextTabs(names, current, marked = useful.associate { (t, s) -> t.title to s.sumOf { (_, f) -> f.count(m::empty) } }.filterValues { it > 0 }, alarm = m.tried > 0) { tab = it }
         }
         if (m.fresh && m.meta.str("autoname").equals("prompt", true)) item("name") {
-            Card(Modifier.padding(gutter, 6.dp), 14.dp) { Field("Name *", m.doc.str("__newname")) { m.set("__newname", it) } }
+            Column(Modifier.padding(gutter, 10.dp)) { Field("Name *", m.doc.str("__newname")) { m.set("__newname", it) } }
         }
         useful.filter { it.first.title == current }.flatMap { it.second }.forEachIndexed { i, (section, fields) ->
             item("$current/$i") {
                 var open by rememberSaveable { mutableStateOf(section.head?.flag("collapsible") != true || fields.any { m.required(it) }) }
-                Column(Modifier.padding(horizontal = gutter, vertical = 6.dp)) {
-                    Card {
+                Column(Modifier.padding(horizontal = gutter)) {
+                    if (i > 0) Divider(0.dp)
+                    Column(Modifier.fillMaxWidth()) {
                         val title = section.head?.str("label").orEmpty()
-                        if (title.isNotBlank()) Row(Modifier.fillMaxWidth().clickable(section.head?.flag("collapsible") == true) { open = !open }.heightIn(min = 48.dp).padding(start = 14.dp, end = 14.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (title.isNotBlank()) Row(Modifier.fillMaxWidth().clickable(section.head?.flag("collapsible") == true) { open = !open }.heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
                             val need = fields.any { it.str("fieldtype") in FormModel.tables && it.label() == title && m.required(it) }
                             Row(Modifier.weight(1f)) { Txt(title, Type.heading); if (need) Txt(" *", Type.heading, erp.danger) }
                             if (section.head?.flag("collapsible") == true) ErpIcon(if (open) "chevron-up" else "chevron-down", erp.faint, 18.dp, if (open) "Close" else "Open")
                         }
-                        if (open) Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp, top = if (title.isBlank()) 14.dp else 2.dp), Arrangement.spacedBy(14.dp)) {
-                            for (f in fields) key(f.str("fieldname")) {
+                        if (open) Column(Modifier.padding(bottom = 18.dp, top = if (title.isBlank()) 14.dp else 0.dp), Arrangement.spacedBy(16.dp)) {
+                            for (line in lines(fields, roomy)) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { for (f in line) key(f.str("fieldname")) { Box(Modifier.weight(1f)) {
                                 if (f.str("fieldtype") in FormModel.tables) EditTable(app, m, f, f.label() != title)
                                 else EditField(app, m, f, m.doc, m.text, m.required(f), m.locked(f), m.meta.rows("fields"), { k, v -> m.set(k, v) }) { target, v, label -> m.link(f, target, v, label) }
-                            }
+                            } } }
                         }
                     }
                 }
@@ -117,15 +118,15 @@ private fun EditTable(app: App, m: FormModel, table: JSONObject, labelled: Boole
                 val face = if (child == null) RowFace("Row ${i + 1}", "", "") else rowFace(child, texts.getOrNull(i) ?: JSONObject())
                 Row(Modifier.fillMaxWidth().clickable { m.openRow(table, i) }.heightIn(min = 54.dp).padding(vertical = 9.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) { Txt(face.title.ifBlank { "Row ${i + 1}" }, Type.body, lines = 1); if (face.detail.isNotBlank()) Txt(face.detail, Type.small, erp.faint, lines = 1) }
-                    Txt(round(face.figure), Type.strong, lines = 1)
+                    Txt(round(face.figure), Type.money, lines = 1)
+                    if (!m.locked(table)) ErpIcon("chevron-right", erp.faint, 17.dp)
                 }
             }
             if (!m.locked(table)) {
-                if (rows.isNotEmpty()) Divider(0.dp)
-                Row(Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(top = if (rows.isEmpty()) 0.dp else 10.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(erp.field), verticalAlignment = Alignment.CenterVertically) {
                     Btn("Add ${singular(table.label())}", Modifier.weight(1f), Look.Quiet, "plus") { m.addRow(table) }
-                    if (child?.rows("fields")?.any { it.str("fieldname") == "item_code" } == true) VerticalDivider(Modifier.height(48.dp), 1.dp, erp.line)
-                    if (child?.rows("fields")?.any { it.str("fieldname") == "item_code" } == true) IconBtn("scan-barcode", "Scan an item to add") {
+                    if (child?.rows("fields")?.any { it.str("fieldname") == "item_code" } == true) VerticalDivider(Modifier.height(26.dp), 1.dp, erp.track)
+                    if (child?.rows("fields")?.any { it.str("fieldname") == "item_code" } == true) IconBtn("scan-barcode", "Scan an item to add", erp.accent) {
                         app.media.scan { raw -> app.run(m.scope) { app.lookUp(raw)?.let { hit -> if (hit.str("item_code").isBlank()) app.say("Scan an item, not a warehouse.") else m.addRow(table, app.scannedRow(m.dt, hit)) } } }
                     }
                 }
@@ -135,6 +136,21 @@ private fun EditTable(app: App, m: FormModel, table: JSONObject, labelled: Boole
 }
 
 private fun singular(label: String): String = label.lowercase().let { if (it.endsWith("ies")) it.dropLast(3) + "y" else if (it.endsWith("s") && !it.endsWith("ss")) it.dropLast(1) else it }
+
+private val brief = setOf("Date", "Time", "Int", "Float", "Percent", "Currency")
+
+/** Two short fields next to each other share a line, as on the desk. A quantity needs its own for the buttons. */
+private fun lines(fields: List<JSONObject>, alone: Boolean): List<List<JSONObject>> {
+    fun short(f: JSONObject) = f.str("fieldtype") in brief && f.str("fieldname") != "qty" && f.label().length <= 20 && f.str("description").isBlank()
+    val out = mutableListOf<List<JSONObject>>()
+    var i = 0
+    while (i < fields.size) {
+        val pair = !alone && short(fields[i]) && fields.getOrNull(i + 1)?.let(::short) == true
+        out += if (pair) listOf(fields[i], fields[i + 1]) else listOf(fields[i])
+        i += if (pair) 2 else 1
+    }
+    return out
+}
 
 /** View or edit one table row. Nothing reaches the document until Done. */
 @Composable
@@ -164,7 +180,7 @@ fun RowSheet(app: App, m: FormModel, edit: RowEdit) {
         if (!editing) {
             val told = inputs.mapNotNull { nameField(fields, it, edit.child.str("name"))?.str("fieldname") }
             val filled = inputs.filter { f -> f.str("fieldname") !in told && text.str(f.str("fieldname")).let { v -> v.isNotBlank() && !(f.str("fieldtype") == "Check" && v == "No") && !(f.str("fieldtype") in setOf("Currency", "Float", "Int", "Percent") && edit.row.num(f.str("fieldname")) == 0.0) } }
-            Card {
+            Rows {
                 filled.forEachIndexed { i, f ->
                     if (i > 0) Divider()
                     val target = if (f.str("fieldtype") == "Link") f.str("options") else ""
@@ -174,9 +190,10 @@ fun RowSheet(app: App, m: FormModel, edit: RowEdit) {
                     Row(Modifier.fillMaxWidth().clickable(go) { m.row = null; app.openDoc(target, edit.row.str(f.str("fieldname"))) }.heightIn(min = 46.dp).padding(gutter, 10.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
                         Txt(f.label(), Type.small, erp.faint, Modifier.weight(0.42f))
                         Column(Modifier.weight(0.58f), horizontalAlignment = Alignment.End) {
-                            Txt(named, Type.body, if (go) erp.link else erp.ink, lines = 6, align = androidx.compose.ui.text.style.TextAlign.End)
+                            Txt(named, Type.body, erp.ink, lines = 6, align = androidx.compose.ui.text.style.TextAlign.End)
                             if (named != value) Txt(value, Type.small, erp.faint)
                         }
+                        if (go) ErpIcon("arrow-up-right", erp.faint, 17.dp)
                     }
                 }
             }
@@ -185,7 +202,7 @@ fun RowSheet(app: App, m: FormModel, edit: RowEdit) {
         fun need(f: JSONObject) = states?.optJSONObject(f.str("fieldname"))?.flag("required") == true
         fun fixed(f: JSONObject) = states?.optJSONObject(f.str("fieldname"))?.flag("read_only") == true
         val main = inputs.filter { !fixed(it) && (need(it) || it.flag("in_list_view") || it.str("fieldname") in listOf("s_warehouse", "t_warehouse", "batch_no", "serial_no")) }
-        Card(pad = 14.dp) { Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.padding(top = 4.dp, bottom = 8.dp)) { Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             for (f in if (every || main.isEmpty()) inputs else main) key(f.str("fieldname")) {
                 EditField(app, m, f, edit.row, text, need(f), fixed(f), fields, { k, v -> edit.row.put(k, v ?: JSONObject.NULL); if (k in listOf("qty", "rate", "basic_rate", "conversion_factor")) reckon(edit.row, fields.mapTo(HashSet()) { it.str("fieldname") }); version++ }) { target, v, label -> m.link(f, target, v, label, edit.row, fields) { version++ } }
             }
@@ -341,7 +358,7 @@ fun LinkSheet(app: App, dt: String, title: String, filters: String = "", narrow:
     Sheet(title, onClose, scroll = false) {
         SearchBox(query, "Search ${dt.lowercase()}", Modifier.padding(bottom = 10.dp)) { query = it }
         val list = hits
-        LazyColumn(Modifier.fillMaxWidth().heightIn(min = 320.dp).clip(RoundedCornerShape(16.dp)).background(erp.card)) {
+        LazyColumn(Modifier.bleed().fillMaxWidth().heightIn(min = 320.dp)) {
             if (list == null) item { Skeleton(5) }
             else if (list.isEmpty()) item { Empty(if (error.isBlank()) "search-x" else "circle-alert", error.ifBlank { "No match" }, if (error.isBlank()) "Try another word or part of the name." else "") }
             else itemsIndexed(list) { i, h ->

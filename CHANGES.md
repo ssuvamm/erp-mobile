@@ -1,5 +1,18 @@
 # Changes
 
+## 0.2.0 • 2026-12-23
+
+A new look, drawn from the web desk: white pages, no boxes, and colour only where it says something.
+
+- **Home does one thing: it takes you somewhere.** Search and scanning at the top, your modules, and what you opened last.
+- **New tab: Work.** A job you have running, what is assigned to you, and large buttons for job cards, production, stock, approvals, attendance and leads.
+- **A running job stays in sight** on Home and Work, and its timer can be read from the machine.
+- **Lists** are sorted into Today, Yesterday, Last 7 days and months, with the statuses as tabs.
+- **Documents** are laid out like the desk: a small label over each value, and short fields side by side.
+- **Forms** are calmer, with dates and amounts next to each other.
+- **Modules** read like the desk's sidebar, with one button for everything new.
+- **Dark mode and the largest text** were redrawn along with it.
+
 ## 0.1.0 • 2026-12-23
 
 The first release anyone can install. ERP Mobile is a native Android app for your own ERPNext or Frappe v16 site.

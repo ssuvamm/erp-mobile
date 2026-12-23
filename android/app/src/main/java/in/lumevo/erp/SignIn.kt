@@ -85,15 +85,16 @@ fun SignInScreen(app: App) {
         app.entered(app.call("otp", obj("site" to site, "tmp_id" to challenge.str("tmp_id"), "otp" to code.trim())) as JSONObject, previous)
     }
 
-    Column(
-        Modifier.fillMaxSize().systemBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
+    Column(Modifier.fillMaxSize().background(erp.deep)) {
+      Column(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 26.dp, bottom = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Image(painterResource(R.drawable.mark), null, Modifier.size(84.dp))
+        Txt("ERP Mobile", Type.heading, androidx.compose.ui.graphics.Color.White, Modifier.padding(top = 4.dp))
+      }
+      Column(
+        Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(erp.canvas).navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Spacer(Modifier.height(64.dp))
-        Box(Modifier.size(76.dp).clip(RoundedCornerShape(22.dp)).background(colorResource(R.color.brand)), Alignment.Center) {
-            Image(painterResource(R.drawable.mark), null, Modifier.size(52.dp))
-        }
-        Txt("ERP Mobile", Type.strong, erp.accent, Modifier.padding(top = 14.dp))
+      ) {
+        Spacer(Modifier.height(22.dp))
         Txt(when (step) { "site" -> "Connect to your site"; "password" -> "Welcome back"; else -> "Check it is you" },
             Type.display, modifier = Modifier.padding(top = 10.dp), align = TextAlign.Center)
         Txt(when (step) {
@@ -107,7 +108,7 @@ fun SignInScreen(app: App) {
                 "site" -> {
                     Field("Site address", address, hint = "erp.yourcompany.com", keyboard = KeyboardType.Uri, error = error, ime = ImeAction.Go,
                         onIme = ::next, modifier = Modifier.testTag("site"),
-                        trailing = { IconBtn("qr-code", "Scan a setup code") { app.media.scan { raw -> app.scanSetup(raw, ::useSetup) } } }) { address = it; error = "" }
+                        trailing = { IconBtn("qr-code", "Scan a setup code", erp.accent) { app.media.scan { raw -> app.scanSetup(raw, ::useSetup) } } }) { address = it; error = "" }
                     if (askClient) Field("Client ID", client, hint = "From your administrator") { client = it }
                     Btn("Continue", Modifier.fillMaxWidth(), busy = busy, enabled = address.isNotBlank(), onClick = ::next)
                     if (askClient) Btn("Use a password instead", Modifier.fillMaxWidth(), Look.Quiet, enabled = address.isNotBlank() && !busy) { attempt { checked(); step = "password" } }
@@ -130,6 +131,7 @@ fun SignInScreen(app: App) {
         if (step == "site") Btn("Look around with sample data", look = Look.Quiet, icon = "sparkles") { app.openSample() }
         Txt("Your sign-in goes straight to your site. Nothing is sent to anyone else.", Type.small, erp.faint,
             Modifier.padding(top = 4.dp, bottom = 16.dp), align = TextAlign.Center)
+      }
     }
 }
 

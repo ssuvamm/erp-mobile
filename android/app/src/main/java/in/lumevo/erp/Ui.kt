@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -58,7 +59,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 val gutter = 16.dp
-private val round = RoundedCornerShape(16.dp)
 
 @Composable
 fun Txt(
@@ -87,7 +87,7 @@ fun Page(
                     Row(Modifier.weight(1f)) {
                         Row(open.padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f, fill = false)) {
-                                Txt(title, Type.title, lines = 1, modifier = Modifier.semantics { heading() })
+                                Txt(title, Type.title, lines = 1, modifier = Modifier.semantics { heading() }, fit = true)
                                 if (subtitle.isNotBlank()) Txt(subtitle, Type.small, erp.faint, lines = 1)
                             }
                             if (onTitle != null) ErpIcon("chevron-down", erp.faint, 18.dp, modifier = Modifier.padding(start = 2.dp))
@@ -125,19 +125,28 @@ fun IconBtn(icon: String, label: String, tint: Color = erp.ink, enabled: Boolean
     }
 }
 
-/** White rounded group on the canvas. Related rows share one, instead of a box per row. */
+/** Rows that belong together. The page is the paper: they run from edge to edge, and only space sets groups apart. */
 @Composable
-fun Card(modifier: Modifier = Modifier, pad: Dp = 0.dp, content: @Composable ColumnScope.() -> Unit) {
-    val edge = if (erp.dark) Modifier.border(1.dp, erp.line, round) else Modifier
-    Column(modifier.fillMaxWidth().clip(round).background(erp.card).then(edge).padding(pad), content = content)
+fun Rows(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = Column(modifier.bleed().fillMaxWidth(), content = content)
+
+/** Reach over the margins of the page, so a pressed row lights up from edge to edge while its text stays in line. */
+fun Modifier.bleed(by: Dp = gutter) = layout { it, room ->
+    val more = by.roundToPx() * 2
+    val placed = it.measure(if (room.hasBoundedWidth) room.copy(minWidth = 0, maxWidth = room.maxWidth + more) else room)
+    layout((placed.width - more).coerceAtLeast(0), placed.height) { placed.place(-more / 2, 0) }
 }
+
+/** The one tinted box: something live, such as a running job or the progress of an order. */
+@Composable
+fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(erp.chosen).padding(18.dp, 16.dp), content = content)
 
 @Composable
 fun Divider(inset: Dp = gutter) = HorizontalDivider(Modifier.padding(start = inset), 1.dp, erp.line)
 
 @Composable
 fun Heading(text: String, modifier: Modifier = Modifier, action: String = "", onAction: () -> Unit = {}) {
-    Row(modifier.fillMaxWidth().padding(start = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
         Txt(text, Type.heading, modifier = Modifier.weight(1f).semantics { heading() })
         if (action.isNotBlank()) Txt(action, Type.smallStrong, erp.accent,
             Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onAction).padding(8.dp, 6.dp))
@@ -165,20 +174,22 @@ fun NavRow(
     }
 }
 
+/** A state: its colour as a dot, its word in plain text. */
 @Composable
-fun Pill(text: String, tone: String) {
-    val t = erp.tone(tone)
-    Txt(text, Type.tiny, t.fg, Modifier.background(t.bg, CircleShape).padding(horizontal = 9.dp, vertical = 3.dp), 1)
+fun Pill(text: String, tone: String, style: TextStyle = Type.small) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(8.dp).background(erp.tone(tone).fg, CircleShape))
+        Txt(text, style, erp.soft, lines = 1)
+    }
 }
 
 @Composable
 fun Choice(text: String, selected: Boolean, icon: String = "", onClick: () -> Unit) {
-    val back = if (selected) erp.chosen else erp.card
-    val front = if (selected) erp.accent else erp.soft
-    val rim = if (selected) erp.accent else erp.line
+    val back = if (selected) erp.action else erp.field
+    val front = if (selected) erp.onAction else erp.soft
     Row(
         Modifier.heightIn(min = 48.dp).semantics { this.selected = selected }.clip(CircleShape).clickable(role = Role.Button, onClick = onClick).padding(vertical = 6.dp)
-            .background(back, CircleShape).border(1.dp, rim, CircleShape).heightIn(min = 36.dp).padding(horizontal = 14.dp),
+            .background(back, CircleShape).heightIn(min = 36.dp).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon.isNotBlank()) ErpIcon(icon, front, 16.dp, modifier = Modifier.padding(end = 6.dp))
@@ -188,7 +199,7 @@ fun Choice(text: String, selected: Boolean, icon: String = "", onClick: () -> Un
 
 /** Tabs between parts of one thing. Pills are kept for filters, so the two never look alike. */
 @Composable
-fun TextTabs(names: List<String>, current: String, modifier: Modifier = Modifier, marked: Map<String, Int> = emptyMap(), alarm: Boolean = false, onPick: (String) -> Unit) {
+fun TextTabs(names: List<String>, current: String, modifier: Modifier = Modifier, marked: Map<String, Int> = emptyMap(), alarm: Boolean = false, line: Boolean = true, onPick: (String) -> Unit) {
     val scroll = rememberScrollState()
     var all by remember { mutableStateOf(false) }
     Column(modifier.background(erp.canvas)) {
@@ -210,11 +221,11 @@ fun TextTabs(names: List<String>, current: String, modifier: Modifier = Modifier
             }
         }
             // Tabs past the edge are easy to miss, so all of them are one tap away.
-            if (scroll.maxValue in 1 until Int.MAX_VALUE) VerticalDivider(Modifier.height(24.dp), 1.dp, erp.line)
+            if (scroll.maxValue in 1 until Int.MAX_VALUE) VerticalDivider(Modifier.padding(start = 6.dp).height(24.dp), 1.dp, erp.line)
             if (scroll.maxValue in 1 until Int.MAX_VALUE) IconBtn("chevron-down", "All sections", erp.soft) { all = true }
         }
         if (all) OptionSheet("Go to", names.map { n -> Option(n, detail = marked[n]?.let { "$it to fill in" }.orEmpty(), selected = n == current) { onPick(n) } }) { all = false }
-        HorizontalDivider(thickness = 1.dp, color = erp.line)
+        if (line) HorizontalDivider(thickness = 1.dp, color = erp.line)
     }
 }
 
@@ -222,10 +233,10 @@ fun TextTabs(names: List<String>, current: String, modifier: Modifier = Modifier
 fun Modifier.fadeEnds(back: Color, before: () -> Float, after: () -> Float) = drawWithContent {
     drawContent()
     // Never over the first or last thing in the strip.
-    val left = minOf(28.dp.toPx(), before() - 8.dp.toPx())
-    val right = minOf(28.dp.toPx(), after() - 8.dp.toPx())
-    if (left > 0) drawRect(Brush.horizontalGradient(listOf(back, back.copy(alpha = 0f)), 0f, left), size = Size(left, size.height))
-    if (right > 0) drawRect(Brush.horizontalGradient(listOf(back.copy(alpha = 0f), back), size.width - right, size.width), Offset(size.width - right, 0f))
+    val left = minOf(44.dp.toPx(), before() - 8.dp.toPx())
+    val right = minOf(44.dp.toPx(), after() - 8.dp.toPx())
+    if (left > 0) drawRect(Brush.horizontalGradient(0f to back, 0.35f to back, 1f to back.copy(alpha = 0f), startX = 0f, endX = left), size = Size(left, size.height))
+    if (right > 0) drawRect(Brush.horizontalGradient(0f to back.copy(alpha = 0f), 0.65f to back, 1f to back, startX = size.width - right, endX = size.width), Offset(size.width - right, 0f))
 }
 
 enum class Look { Main, Plain, Danger, Quiet }
@@ -233,23 +244,25 @@ enum class Look { Main, Plain, Danger, Quiet }
 @Composable
 fun Btn(
     text: String, modifier: Modifier = Modifier, look: Look = Look.Main, icon: String = "", enabled: Boolean = true,
-    busy: Boolean = false, onClick: () -> Unit
+    busy: Boolean = false, menu: Boolean = false, onClick: () -> Unit
 ) {
     val (back, front) = when (look) {
         Look.Main -> erp.action to erp.onAction
-        Look.Plain -> erp.card to erp.ink
+        Look.Plain -> erp.field to erp.ink
         Look.Danger -> erp.tone("red").bg to erp.tone("red").fg
         Look.Quiet -> Color.Transparent to erp.accent
     }
     Button(
-        onClick, modifier.heightIn(min = 48.dp), enabled && !busy, RoundedCornerShape(13.dp),
-        ButtonDefaults.buttonColors(back, front, if (busy) back else if (look == Look.Quiet) back else erp.field, if (busy) front else erp.faint),
-        border = if (look == Look.Plain) BorderStroke(1.dp, erp.line) else null, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
+        onClick, modifier.heightIn(min = 48.dp), enabled && !busy, RoundedCornerShape(14.dp),
+        ButtonDefaults.buttonColors(back, front, if (busy) back else Color.Transparent, if (busy) front else erp.faint),
+        border = if (enabled || look == Look.Quiet) null else BorderStroke(1.dp, erp.edge),
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
     ) {
         if (busy) CircularProgressIndicator(Modifier.size(18.dp), front, 2.dp)
-        else if (icon.isNotBlank()) ErpIcon(icon, if (enabled) front else erp.faint, 18.dp)
-        if (busy || icon.isNotBlank()) Spacer(Modifier.width(7.dp))
-        Txt(text, Type.strong, androidx.compose.material3.LocalContentColor.current, lines = 1, fit = true)
+        else if (icon.isNotBlank() && enabled) ErpIcon(icon, front, 18.dp)
+        if (busy || icon.isNotBlank() && enabled) Spacer(Modifier.width(7.dp))
+        Txt(text, Type.strong, androidx.compose.material3.LocalContentColor.current, if (menu) Modifier.weight(1f, false) else Modifier, 1, fit = true)
+        if (menu) ErpIcon("chevron-down", front, 17.dp, modifier = Modifier.padding(start = 5.dp))
     }
 }
 
@@ -284,18 +297,18 @@ fun Field(
     }
 }
 
-/** The box of a field: outlined where it can be changed, flat and grey where it cannot. */
+/** The box of a field: softly filled where it can be changed, only a line around it where it cannot. */
 @Composable
 private fun Modifier.fieldBox(enabled: Boolean, wrong: Boolean = false, focused: Boolean = false): Modifier {
     val shape = RoundedCornerShape(12.dp)
-    if (!enabled) return clip(shape).background(erp.field)
-    return clip(shape).background(erp.card).border(if (wrong || focused) 2.dp else 1.dp, if (wrong) erp.danger else if (focused) erp.accent else erp.edge, shape)
+    if (!enabled) return clip(shape).border(1.dp, erp.line, shape)
+    return clip(shape).background(erp.field).then(if (wrong || focused) Modifier.border(2.dp, if (wrong) erp.danger else erp.accent, shape) else Modifier)
 }
 
 @Composable
 fun FieldLabel(text: String) {
     val required = text.endsWith(" *")
-    Row(Modifier.padding(start = 2.dp, bottom = 6.dp)) {
+    Row(Modifier.padding(bottom = 6.dp)) {
         Txt(text.removeSuffix(" *"), Type.smallStrong, erp.soft)
         if (required) Txt(" *", Type.smallStrong, erp.danger)
     }
@@ -327,12 +340,13 @@ fun PickField(label: String, value: String, hint: String, icon: String = "chevro
 fun Sheet(title: String, onClose: () -> Unit, scroll: Boolean = true, footer: @Composable () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
     ModalBottomSheet(
         onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = erp.sheet, contentColor = erp.ink,
+        scrimColor = Color.Black.copy(alpha = if (erp.dark) 0.62f else 0.36f),
         dragHandle = { Box(Modifier.padding(top = 10.dp, bottom = 4.dp).size(36.dp, 4.dp).background(erp.track, CircleShape)) }
     ) {
         Column(Modifier.fillMaxWidth().imePadding()) {
-            if (title.isNotBlank()) Txt(title, Type.title, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp).semantics { heading() }, lines = 2)
-            val body = Modifier.weight(1f, fill = false).padding(horizontal = gutter)
-            Column(if (scroll) body.verticalScroll(rememberScrollState()) else body, content = content)
+            if (title.isNotBlank()) Txt(title, Type.title, modifier = Modifier.padding(horizontal = gutter, vertical = 8.dp).semantics { heading() }, lines = 2)
+            val body = Modifier.weight(1f, fill = false)
+            Column((if (scroll) body.verticalScroll(rememberScrollState()) else body).padding(horizontal = gutter), content = content)
             footer()
             Spacer(Modifier.height(12.dp))
         }
@@ -343,7 +357,7 @@ fun Sheet(title: String, onClose: () -> Unit, scroll: Boolean = true, footer: @C
 @Composable
 fun OptionSheet(title: String, options: List<Option>, onClose: () -> Unit) {
     Sheet(title, onClose) {
-        Card {
+        Rows {
             options.forEachIndexed { i, o ->
                 if (i > 0) Divider(if (o.icon.isBlank()) gutter else 48.dp)
                 val color = if (o.danger) erp.danger else erp.ink
@@ -393,7 +407,7 @@ fun Failure(error: ErpError?, retry: () -> Unit) {
 fun Skeleton(rows: Int = 6, modifier: Modifier = Modifier) {
     val alpha by rememberInfiniteTransition(label = "loading").animateFloat(0.45f, 1f,
         infiniteRepeatable(tween(700, easing = LinearEasing), RepeatMode.Reverse), label = "loading")
-    Card(modifier.semantics { contentDescription = "Loading" }) {
+    Rows(modifier.semantics { contentDescription = "Loading" }) {
         repeat(rows) {
             if (it > 0) Divider()
             Column(Modifier.alpha(alpha).padding(gutter, 14.dp)) {
@@ -405,10 +419,25 @@ fun Skeleton(rows: Int = 6, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun Avatar(name: String, size: Dp = 36.dp) {
+fun Avatar(name: String, size: Dp = 36.dp, tone: Tone? = null) {
     val initials = name.split(' ', '.', '@').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() }
-    val t = erp.tone(moduleTone(name))
+    val t = tone ?: erp.tone(moduleTone(name))
     Box(Modifier.size(size).background(t.bg, CircleShape), Alignment.Center) { Txt(initials.ifBlank { "?" }, if (size > 44.dp) Type.title else if (size < 30.dp) Type.tiny else Type.smallStrong, t.fg) }
+}
+
+/** The same where it first asks what. */
+@Composable
+fun NewMenu(onClick: () -> Unit) = Box(Modifier.padding(end = 10.dp).clip(RoundedCornerShape(13.dp)).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp), Alignment.Center) {
+    Row(Modifier.heightIn(min = 38.dp).background(erp.action, RoundedCornerShape(13.dp)).padding(horizontal = 12.dp), Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
+        Txt("New", Type.smallStrong, erp.onAction, lines = 1)
+        ErpIcon("chevron-down", erp.onAction, 16.dp)
+    }
+}
+
+/** Starts something new. The one filled button of a top bar. */
+@Composable
+fun NewButton(label: String, onClick: () -> Unit) = IconButton(onClick, Modifier.padding(end = 6.dp).size(48.dp)) {
+    Box(Modifier.size(38.dp).background(erp.action, RoundedCornerShape(13.dp)), Alignment.Center) { ErpIcon("plus", erp.onAction, 22.dp, label) }
 }
 
 /** Bar at the bottom of a document or form for its one or two main actions. */

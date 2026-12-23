@@ -52,10 +52,13 @@ bash scripts/phone.sh install        # build and install on a connected arm64 ph
 
 **Keep it calm.** The design rules, in short:
 
+- The page is white paper. Rows run from edge to edge (`Rows`), and space and thin lines set groups apart. No boxes around lists, fields or sections.
+- A tinted `Panel` is for a total or progress. The deep colour is for the top of Home, main buttons and a job that is running, with mint only on top of it.
 - Say what the thing is first, then the number that matters, then the rest. Hide empty fields.
+- Labels stand over their values, two short ones to a line, as on the desk. With large text everything goes under each other (`roomy`).
 - One main action per screen, in the bar at the bottom. Rare actions go in the menu.
-- Pills are filters. Underlined tabs are parts of one thing. Do not mix them.
-- Use `Type`, `erp` colours and the components in `Ui.kt`. No new font sizes, no loose hex colours.
+- Green words can be tapped. Links inside a document stay in plain ink with a small arrow. A state is a coloured dot and a word (`Pill`).
+- Use `Type`, `erp` colours and the components in `Ui.kt`. No new font sizes, no loose hex colours. Amounts in a column use `Type.money`.
 - Touch targets are at least 48 dp, icons that act alone have a label, light and dark must work, and so must the largest text size.
 - Errors say what happened and what to do next. Never show a stack trace.
 
@@ -83,7 +86,7 @@ ID_SUFFIX=.look bash scripts/phone.sh install        # a second copy with its ow
 3. User-visible changes have a line in [CHANGES.md](CHANGES.md).
 4. The pull request says what changed and why, with sample-data screenshots for anything visual.
 
-`scripts/tour.sh` photographs the main sample screens into `screenshots/`, which git ignores.
+`scripts/tour.sh` photographs the main sample screens into `screenshots/`, which git ignores. `scripts/readme-photos.py` makes the README pictures from them.
 
 ## Making your own version
 

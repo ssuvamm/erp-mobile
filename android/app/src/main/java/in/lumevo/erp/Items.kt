@@ -114,7 +114,7 @@ fun ItemsSheet(app: App, m: FormModel, onClose: () -> Unit) {
     }) {
         if (error != null) return@Sheet Failure(error) { tries++ }
         if (model.version == 0) return@Sheet Skeleton(4)
-        Card {
+        Rows {
             model.rows.forEachIndexed { i, r ->
                 key(r) {
                     if (i > 0) Divider()
@@ -140,7 +140,7 @@ private fun ItemLine(app: App, model: ItemsModel, row: JSONObject, open: Boolean
             Txt(name, Type.body, lines = 2)
             Txt("${neat(row.num("qty"))} ${row.str("uom")} × $money ${neat(row.num("rate"))}", Type.small, erp.faint, lines = 1)
         }
-        Txt(neat(row.num("qty") * row.num("rate")), Type.strong, lines = 1)
+        Txt(neat(row.num("qty") * row.num("rate")), Type.money, lines = 1)
         ErpIcon(if (open) "chevron-up" else "chevron-down", erp.faint, 18.dp)
     }
     if (!open) return

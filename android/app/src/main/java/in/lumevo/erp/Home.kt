@@ -1,13 +1,14 @@
 package `in`.lumevo.erp
 
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -16,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -52,6 +54,7 @@ private fun groups(boot: JSONObject): List<Pair<String, List<JSONObject>>> {
         if (rest.isEmpty()) emptyList() else listOf((if (large.isEmpty()) "Modules" else "More") to rest)
 }
 
+/** One job: go somewhere. What needs doing is under "Work". */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(app: App, entry: Entry) {
@@ -59,131 +62,82 @@ fun HomeScreen(app: App, entry: Entry) {
     val groups = remember(boot) { groups(boot) }
     var chosen by rememberSaveable { mutableStateOf(app.account.prefs.getString("homeApp", "").orEmpty()) }
     val current = groups.firstOrNull { it.first == chosen } ?: groups.firstOrNull()
-    val todos = entry.model("todos") {
-        Load(entry.scope) { saved ->
-            app.rows("ToDo", listOf("name", "description", "reference_type", "reference_name", "date", "priority"),
-                where("allocated_to" to app.user, "status" to "Open"), "date asc", 6, saved)
-        }
-    }
+    val job = runningJob(app, entry)
     var refreshing by remember { mutableStateOf(false) }
 
-    PullToRefreshBox(refreshing, {
-        refreshing = true
-        entry.scope.launch { app.refreshBoot(); todos.reload(); refreshing = false }
-    }, Modifier.fillMaxSize()) {
-        LazyColumn(contentPadding = WindowInsets.statusBars.asPaddingValues()) {
-            item("top") { HomeHeader(app, boot) }
-            item("tools") { Shortcuts(app) }
-            item("modules") {
-                Column(Modifier.padding(top = 14.dp)) {
-                    if (groups.size > 1) TextTabs(groups.map { it.first }, current?.first.orEmpty()) { name ->
-                        chosen = name
-                        app.account.prefs.edit().putString("homeApp", name).apply()
-                    } else Heading(current?.first ?: "Modules", Modifier.padding(horizontal = gutter))
-                    ModuleGrid(app, current?.second.orEmpty())
+    Column(Modifier.fillMaxSize().background(erp.deep)) {
+        HomeHeader(app, boot)
+        PullToRefreshBox(refreshing, {
+            refreshing = true
+            entry.scope.launch { app.refreshBoot(); job?.reload(); refreshing = false }
+        }, Modifier.weight(1f).clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(erp.canvas)) {
+            // Short enough to need no lazy list, which would keep a job that loads late out of sight above.
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+                job?.data?.firstOrNull()?.let { Box(Modifier.padding(start = gutter, end = gutter, top = 14.dp)) { RunningJob(app, it) } }
+                run {
+                    Column(Modifier.padding(top = if (groups.size > 1) 8.dp else 14.dp)) {
+                        if (groups.size > 1) TextTabs(groups.map { it.first }, current?.first.orEmpty(), line = false) { name ->
+                            chosen = name
+                            app.account.prefs.edit().putString("homeApp", name).apply()
+                        }
+                        ModuleGrid(app, current?.second.orEmpty())
+                    }
                 }
-            }
-            if (app.recents.isNotEmpty()) item("recent") {
-                Column(Modifier.padding(top = 18.dp)) {
-                    Heading("Recent", Modifier.padding(horizontal = gutter))
-                    LazyRow(contentPadding = PaddingValues(horizontal = gutter), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(app.recents.take(8), key = { it.str("dt") + "/" + it.str("name") }) { RecentCard(app, it) }
+                if (app.recents.isNotEmpty()) {
+                    Column(Modifier.padding(horizontal = gutter).padding(top = 10.dp)) {
+                        Heading("Recent")
+                        Rows { app.recents.take(5).forEach { r -> RecentRow(app, r) } }
                     }
                 }
             }
-            val open = todos.data.orEmpty()
-            if (open.isNotEmpty()) item("todo") {
-                Column(Modifier.padding(horizontal = gutter).padding(top = 22.dp)) {
-                    Heading("Assigned to you", action = "See all") { app.openList("ToDo", where("allocated_to" to app.user, "status" to "Open")) }
-                    Card { open.take(3).forEachIndexed { i, t -> if (i > 0) Divider(48.dp); TodoRow(app, t) } }
-                }
-            }
-            item("end") { Spacer(Modifier.height(24.dp)) }
         }
     }
 }
 
 @Composable
 private fun HomeHeader(app: App, boot: JSONObject) {
-    Column(Modifier.padding(horizontal = gutter)) {
-        Row(Modifier.padding(top = 10.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(start = 4.dp)) {
-                Txt(app.defaults.str("company").ifBlank { app.host }, Type.display, lines = 1, modifier = Modifier.semantics { heading() }, fit = true)
-                Txt(if (app.demo) "Sample data. Nothing here is real." else app.host, Type.small, erp.faint, lines = 1)
+    Column(Modifier.statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Txt(app.defaults.str("company").ifBlank { app.host }, Type.title, Color.White, Modifier.semantics { heading() }, 1, fit = true)
+                Txt(if (app.demo) "Sample data. Nothing here is real." else app.host, Type.small, erp.deepSoft, lines = 1)
             }
-            Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClickLabel = "Open profile", role = Role.Button) { app.select(Screen.Profile) }, Alignment.Center) {
-                Avatar(boot.str("full_name"), 38.dp)
+            Box(Modifier.offset(x = 5.dp).size(48.dp).clip(CircleShape).clickable(onClickLabel = "Open profile", role = Role.Button) { app.select(Screen.Profile) }, Alignment.Center) {
+                Avatar(boot.str("full_name"), 38.dp, Tone(erp.mint, erp.deepField))
             }
         }
-        Row(Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(15.dp)).background(erp.card), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f).fillMaxHeight().clickable(role = Role.Button) { app.select(Screen.Search) }.padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                ErpIcon("search", erp.faint, 20.dp)
-                Txt("Search your ERP", Type.body, erp.faint, Modifier.padding(start = 10.dp), 1)
+        Row(Modifier.padding(top = 12.dp).fillMaxWidth().heightIn(min = 50.dp).clip(RoundedCornerShape(16.dp)).background(erp.deepField), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).heightIn(min = 50.dp).clickable(role = Role.Button) { app.go(Screen.Search) }.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                ErpIcon("search", erp.deepSoft, 20.dp)
+                Txt("Search orders and items", Type.body, erp.deepSoft, Modifier.padding(start = 12.dp), 1)
             }
-            if (app.can("read", "Item")) IconBtn("scan-barcode", "Scan a code") { app.go(Screen.Tool("scan")) }
+            if (app.can("read", "Item")) IconBtn("scan-barcode", "Scan a code", erp.mint) { app.go(Screen.Tool("scan")) }
         }
-        if (app.offline) Box(Modifier.padding(top = 10.dp).clip(RoundedCornerShape(12.dp))) { Banner("cloud-off", "Offline. Showing what is saved on this phone.") }
-    }
-}
-
-class Tool(val name: String, val label: String, val icon: String, val detail: String, val needs: List<String>)
-
-val tools = listOf(
-    Tool("jobs", "Job cards", "timer", "Start, stop and finish work", listOf("Job Card")),
-    Tool("orders", "Production", "hammer", "Work orders in progress", listOf("Work Order")),
-    Tool("stock", "Stock check", "package-search", "Balance of an item by warehouse", listOf("Bin", "Item")),
-    Tool("approvals", "Approvals", "circle-check", "Orders waiting for you", listOf("Sales Order", "Purchase Order")),
-    Tool("people", "Attendance", "fingerprint-pattern", "Check in, leave and expenses", listOf("Employee Checkin", "Leave Application", "Expense Claim")),
-    Tool("leads", "Leads", "handshake", "Call, email or message", listOf("Lead", "CRM Lead", "Opportunity", "CRM Deal"))
-)
-
-@Composable
-private fun Shortcuts(app: App) {
-    val mine = tools.filter { t -> t.needs.any { app.can("read", it) } }
-    if (mine.isEmpty()) return
-    var more by remember { mutableStateOf(false) }
-    // Four always fit. With more than that, the last place opens the rest.
-    val places = (if (mine.size > 4) mine.take(3) else mine).map { t -> Triple(t.icon, t.label) { app.go(Screen.Tool(t.name)) } } +
-        if (mine.size > 4) listOf(Triple("ellipsis", "More") { more = true }) else emptyList()
-    Column(Modifier.padding(horizontal = gutter).padding(top = 12.dp), Arrangement.spacedBy(8.dp)) {
-        for (row in places.chunked(if (roomy) 2 else 4)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            row.forEach { (icon, label, go) -> Shortcut(icon, label, Modifier.weight(1f), go) }
+        if (app.offline) Row(Modifier.padding(top = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            ErpIcon("cloud-off", erp.mint, 16.dp)
+            Txt("Offline. Showing what is saved on this phone.", Type.small, Color.White)
         }
     }
-    if (more) OptionSheet("Shortcuts", mine.drop(3).map { t -> Option(t.label, t.icon, t.detail) { app.go(Screen.Tool(t.name)) } }) { more = false }
 }
 
 @Composable
-private fun Shortcut(icon: String, label: String, modifier: Modifier, onClick: () -> Unit) {
-    Column(modifier.height(72.dp).clip(RoundedCornerShape(15.dp)).background(erp.card).clickable(role = Role.Button, onClick = onClick), Arrangement.Center, Alignment.CenterHorizontally) {
-        ErpIcon(icon, erp.ink, 21.dp)
-        Txt(label, Type.tile, modifier = Modifier.padding(top = 7.dp, start = 4.dp, end = 4.dp), lines = 1, fit = true)
+private fun RecentRow(app: App, r: JSONObject) {
+    val dt = r.str("dt")
+    val name = r.str("name")
+    val title = r.str("title").ifBlank { name }
+    val (icon, tone) = app.look(dt)
+    Row(Modifier.fillMaxWidth().clickable { app.openDoc(dt, name) }.heightIn(min = 56.dp).padding(horizontal = gutter, vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        ErpIcon(icon, erp.tone(tone).fg, 21.dp)
+        Column(Modifier.weight(1f)) {
+            Txt(title, Type.body, lines = 1)
+            Txt(listOf(dt, name).filter { it != title }.joinToString("  ·  "), Type.small, erp.faint, lines = 1)
+        }
     }
-}
-
-@Composable
-private fun RecentCard(app: App, r: JSONObject) {
-    val title = r.str("title").ifBlank { r.str("name") }
-    Column(Modifier.width(164.dp).clip(RoundedCornerShape(14.dp)).background(erp.card).clickable { app.openDoc(r.str("dt"), r.str("name")) }.padding(12.dp)) {
-        Txt(r.str("dt"), Type.tiny, erp.faint, lines = 1)
-        Txt(title, Type.smallStrong, modifier = Modifier.padding(top = 3.dp), lines = 1)
-        Txt(if (title == r.str("name")) " " else r.str("name"), Type.tiny, erp.faint, lines = 1)
-    }
-}
-
-@Composable
-private fun TodoRow(app: App, t: JSONObject) {
-    val ref = t.str("reference_name")
-    val (due, urgent) = app.due(t.str("date"))
-    NavRow(
-        plain(t.str("description")).ifBlank { ref }.take(140), listOf(t.str("reference_type"), ref).filter { it.isNotBlank() }.joinToString(" "), "circle",
-        trailing = { if (due.isNotBlank()) Pill(due, if (urgent) "orange" else "gray") }
-    ) { if (ref.isNotBlank()) app.openDoc(t.str("reference_type"), ref) else app.openDoc("ToDo", t.str("name")) }
 }
 
 @Composable
 private fun ModuleGrid(app: App, modules: List<JSONObject>) {
-    Column(Modifier.padding(horizontal = 8.dp).padding(top = 8.dp)) {
+    Column(Modifier.padding(horizontal = 8.dp).padding(top = 6.dp)) {
         val across = if (roomy) 3 else 4
         modules.chunked(across).forEach { row ->
             Row(Modifier.fillMaxWidth()) {
@@ -192,7 +146,7 @@ private fun ModuleGrid(app: App, modules: List<JSONObject>) {
                         Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button) { app.go(Screen.Module(m.str("name"))) }.padding(vertical = 10.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        IconTile(moduleIcon(m.str("icon"), m.str("name")), erp.tone(moduleTone(m.str("name"))), 54.dp)
+                        IconTile(moduleIcon(m.str("icon"), m.str("name")), erp.tone(moduleTone(m.str("name"))), 56.dp)
                         Txt(m.title(), Type.tile, erp.ink, Modifier.padding(top = 7.dp), if (' ' in m.title()) 2 else 1, TextAlign.Center, fit = ' ' !in m.title())
                     }
                 }
@@ -225,12 +179,15 @@ fun ModuleScreen(app: App, entry: Entry, name: String) {
     val module = remember(app.boot) { app.boot?.rows("spaces")?.firstOrNull { it.str("name") == name } } ?: return
     val items = remember(module) { module.items() }
     val workspace = remember(items) { items.firstOrNull { it.kind == "Workspace" }?.target?.optJSONObject("Screen")?.str("Workspace").orEmpty() }
-    // The overview above already shows the module's own workspace.
+    // The numbers above already come from the module's own workspace.
     val blocks = remember(items) { blocks(items.filterNot { it.kind == "Workspace" && it.label == "Home" }) }
     val open = remember { mutableStateMapOf<String, Boolean>() }
-    val tone = erp.tone(moduleTone(name))
+    val tone = erp.tone(moduleTone(name)).fg
+    val fresh = remember(items) { items.filter { it.kind == "List" && it.dt.isNotBlank() && app.can("create", it.dt) && !app.isSingle(it.dt) }.distinctBy { it.dt } }
+    var making by remember { mutableStateOf(false) }
     Page(app, module.title(), actions = {
-        if (workspace.isNotBlank()) TextAction("Web", "external-link", "Open in browser") { app.desk(app.deskPath(workspace, "")) }
+        if (workspace.isNotBlank()) IconBtn("external-link", "Open in browser", erp.soft) { app.desk(app.deskPath(workspace, "")) }
+        if (app.writable && fresh.isNotEmpty()) NewMenu { making = true }
     }) { pad ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = pad) {
             if (workspace.isNotBlank()) item("figures") { Figures(app, entry, workspace) }
@@ -239,29 +196,20 @@ fun ModuleScreen(app: App, entry: Entry, name: String) {
                 item("block$i") {
                     // Reports and set-up lists are long and rarely the reason to come here, so they start closed.
                     val shown = main || open[b.title] ?: (b.items.size <= 4 && b.title !in listOf("Setup", "Settings"))
-                    Column(Modifier.padding(horizontal = gutter).padding(top = if (i == 0) 4.dp else 12.dp)) {
-                        Card {
-                            if (!main) Row(
-                                Modifier.fillMaxWidth().clickable(onClickLabel = if (shown) "Close" else "Open") { open[b.title] = !shown }.heightIn(min = 52.dp).padding(horizontal = gutter),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Txt(b.title, Type.heading, modifier = Modifier.weight(1f).semantics { heading() })
-                                Txt(b.items.size.toString(), Type.small, erp.faint, Modifier.padding(end = 8.dp))
-                                ErpIcon(if (shown) "chevron-up" else "chevron-down", erp.faint, 18.dp)
-                            }
-                            if (shown) b.items.forEachIndexed { n, it ->
-                                if (n > 0 || !main) Divider(if (main) 64.dp else 48.dp)
-                                val canAdd = main && app.writable && it.kind == "List" && it.dt.isNotBlank() && app.can("create", it.dt) && !app.isSingle(it.dt)
-                                NavRow(it.label, icon = it.icon, tone = if (main) tone else null, trailing = {
-                                    when {
-                                        canAdd -> Row(verticalAlignment = Alignment.CenterVertically) {
-                                            VerticalDivider(Modifier.height(28.dp), 1.dp, erp.line)
-                                            IconBtn("plus", "New ${it.dt}", erp.accent) { app.create(it.dt) }
-                                        }
-                                        it.kind == "Web" -> ErpIcon("arrow-up-right", erp.faint, 18.dp, "Opens in browser")
-                                        else -> ErpIcon("chevron-right", erp.faint, 18.dp)
-                                    }
-                                }) { app.open(it.target) }
+                    Column(Modifier.padding(top = if (i == 0) 0.dp else 10.dp)) {
+                        if (!main) Row(
+                            Modifier.fillMaxWidth().clickable(onClickLabel = if (shown) "Close" else "Open") { open[b.title] = !shown }.heightIn(min = 48.dp).padding(horizontal = gutter),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Txt(b.title, Type.smallStrong, erp.faint, Modifier.weight(1f).semantics { heading() })
+                            if (!shown) Txt(b.items.size.toString(), Type.small, erp.faint, Modifier.padding(end = 8.dp))
+                            ErpIcon(if (shown) "chevron-up" else "chevron-down", erp.faint, 18.dp)
+                        }
+                        if (shown) b.items.forEach {
+                            Row(Modifier.fillMaxWidth().clickable { app.open(it.target) }.heightIn(min = 52.dp).padding(horizontal = gutter, vertical = 8.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+                                ErpIcon(it.icon, if (main) tone else erp.faint, 21.dp)
+                                Txt(it.label, Type.body, modifier = Modifier.weight(1f), lines = 2)
+                                if (it.kind == "Web") ErpIcon("arrow-up-right", erp.faint, 18.dp, "Opens in browser")
                             }
                         }
                     }
@@ -271,6 +219,7 @@ fun ModuleScreen(app: App, entry: Entry, name: String) {
             item("end") { Spacer(Modifier.height(24.dp)) }
         }
     }
+    if (making) OptionSheet("New", fresh.map { Option(it.dt, it.icon) { app.create(it.dt) } }) { making = false }
 }
 
 /** The rest of a module, one tap from its title, as the desk's sidebar offers it. */
@@ -295,13 +244,14 @@ private fun workspaceLoad(app: App, entry: Entry, name: String) = entry.model("w
 
 private fun JSONObject.widgets(kind: String) = optJSONObject(kind)?.rows("items").orEmpty()
 
-/** The module's own numbers in one row, so its lists stay within reach. */
+/** The module's own numbers in one quiet line. */
 @Composable
 private fun Figures(app: App, entry: Entry, workspace: String) {
     val names = workspaceLoad(app, entry, workspace).data?.widgets("number_cards").orEmpty().map { it.str("number_card_name") }.filter { it.isNotBlank() }
     if (names.isEmpty()) return
-    LazyRow(Modifier.padding(bottom = 12.dp), contentPadding = PaddingValues(horizontal = gutter), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        items(names) { NumberCard(app, entry, it, Modifier.width(if (names.size == 2) 159.dp else 146.dp).height(88.dp)) }
+    if (names.size == 2) return Row(Modifier.padding(top = 2.dp, bottom = 12.dp).padding(horizontal = gutter - 10.dp)) { names.forEach { NumberCard(app, entry, it, Modifier.weight(1f)) } }
+    LazyRow(Modifier.padding(top = 2.dp, bottom = 12.dp), contentPadding = PaddingValues(horizontal = gutter - 10.dp)) {
+        items(names) { NumberCard(app, entry, it, Modifier.widthIn(min = 120.dp, max = 190.dp)) }
     }
 }
 
@@ -337,11 +287,10 @@ private fun LinkCard(app: App, title: String, links: List<JSONObject>) {
     if (usable.isEmpty()) return
     Column {
         Heading(title.ifBlank { "Links" })
-        Card {
-            usable.forEachIndexed { i, l ->
+        Rows {
+            usable.forEach { l ->
                 val to = l.str("link_to").ifBlank { l.str("url") }
                 val kind = l.str("link_type").takeIf { it in listOf("DocType", "Report", "Dashboard", "Page") } ?: l.str("type")
-                if (i > 0) Divider(48.dp)
                 NavRow(l.str("label").ifBlank { to }, icon = entryIcon(l.str("icon"), kind)) {
                     when (kind) {
                         "DocType" -> app.openList(to, runCatching { JSONArray(l.str("stats_filter")) }.getOrDefault(JSONArray()))

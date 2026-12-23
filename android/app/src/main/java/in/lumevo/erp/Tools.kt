@@ -51,27 +51,28 @@ fun ToolScreen(app: App, entry: Entry, name: String) {
 private fun Board(app: App, entry: Entry, title: String, dt: String, states: List<Pair<String, String>>, fields: List<String>, name: (JSONObject) -> String, detail: (JSONObject) -> List<String>, done: String, target: String) {
     var state by rememberSaveable { mutableStateOf(states[0].second) }
     val load = entry.model("board/$state") { Load(entry.scope) { saved -> app.rows(dt, fields, where("status" to state).put(JSONArray().put("docstatus").put("<").put(2)), "modified desc", 60, saved) } }
-    Page(app, title, actions = { TextAction("All", "list", "All ${plural(dt).lowercase()}") { app.openList(dt) } }) { pad ->
+    Page(app, title, actions = { TextAction("See all", "list", "All ${plural(dt).lowercase()}") { app.openList(dt) } }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
-            LazyRow(contentPadding = PaddingValues(horizontal = gutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) { items(states) { (label, value) -> Choice(label + if (value == state && load.data != null) "  ${load.data?.size}" else "", value == state) { state = value } } }
+            TextTabs(states.map { it.first }, states.first { it.second == state }.first) { picked -> state = states.first { it.first == picked }.second }
             PullToRefreshBox(load.busy && load.data != null, { load.reload() }, Modifier.weight(1f)) {
                 val rows = load.data
-                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(gutter, 6.dp, gutter, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
                     when {
                         rows == null && load.error != null -> item { Failure(load.error) { load.reload() } }
                         rows == null -> item { Skeleton(5) }
                         rows.isEmpty() -> item { Empty("circle-check", "Nothing here", "No ${dt.lowercase()} is ${states.first { it.second == state }.first.lowercase()}.", "See all") { app.openList(dt) } }
                         else -> items(rows, key = { it.str("name") }) { r ->
-                            Card(Modifier.clickable { app.openDoc(dt, r.str("name")) }, 14.dp) {
+                            if (r !== rows[0]) Divider()
+                            Column(Modifier.fillMaxWidth().clickable { app.openDoc(dt, r.str("name")) }.padding(gutter, 14.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Txt(name(r), Type.strong, modifier = Modifier.weight(1f), lines = 1)
                                     if (r.flag("is_paused")) Pill("Paused", "orange") else {
                                         val (due, urgent) = app.due(r.str("expected_delivery_date"))
-                                        if (due.isBlank()) Txt(app.agoWords(r.str("modified")), Type.tiny, erp.faint) else Pill(if (due.endsWith("late")) due else "Due " + due.replaceFirstChar { it.lowercase() }, if (urgent) "orange" else "gray")
+                                        if (due.isBlank()) Txt(app.agoWords(r.str("modified")), Type.tiny, erp.faint) else Txt(if (due.endsWith("late")) due else "Due " + due.replaceFirstChar { it.lowercase() }, Type.smallStrong, if (urgent) erp.tone("orange").fg else erp.faint, lines = 1)
                                     }
                                 }
                                 Txt(detail(r).filter { it.isNotBlank() }.distinct().joinToString("  ·  "), Type.small, erp.faint, Modifier.padding(top = 2.dp), 1)
-                                Progress(r.num(done), r.num(target), Modifier.padding(top = 10.dp), r.str("stock_uom"))
+                                Progress(r.num(done), r.num(target), Modifier.padding(top = 8.dp), r.str("stock_uom"))
                             }
                         }
                     }
@@ -82,11 +83,11 @@ private fun Board(app: App, entry: Entry, title: String, dt: String, states: Lis
 }
 
 @Composable
-fun Progress(done: Double, target: Double, modifier: Modifier = Modifier, unit: String = "") {
+fun Progress(done: Double, target: Double, modifier: Modifier = Modifier, unit: String = "", deep: Boolean = false) {
     val part = if (target > 0) (done / target).toFloat().coerceIn(0f, 1f) else 0f
     Row(modifier, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        Box(Modifier.weight(1f).height(8.dp).background(erp.track, CircleShape)) { if (part > 0) Box(Modifier.fillMaxWidth(part.coerceAtLeast(0.03f)).fillMaxHeight().background(if (part >= 1f) erp.tone("green").fg else erp.accent, CircleShape)) }
-        Txt("${neat(done)} of ${neat(target)} $unit".trim(), Type.smallStrong)
+        Box(Modifier.weight(1f).height(8.dp).background(if (deep) erp.deepField else erp.track, CircleShape)) { if (part > 0) Box(Modifier.fillMaxWidth(part.coerceAtLeast(0.03f)).fillMaxHeight().background(if (deep) erp.mint else erp.accent, CircleShape)) }
+        Txt("${neat(done)} of ${neat(target)} $unit".trim(), Type.smallStrong, if (deep) androidx.compose.ui.graphics.Color.White else erp.ink)
     }
 }
 
@@ -115,10 +116,10 @@ private fun WorkOrderPanel(app: App, m: FormModel, modifier: Modifier) {
     val made = d.num("produced_qty")
     val moved = d.num("material_transferred_for_manufacturing")
     val unit = d.str("stock_uom")
-    Card(modifier.padding(bottom = 10.dp), 14.dp) {
-        Txt("Made", Type.small, erp.faint)
+    Panel(modifier.padding(bottom = 10.dp)) {
+        Txt("Made", Type.small, erp.soft)
         Progress(made, target, Modifier.padding(top = 6.dp), unit)
-        if (!d.flag("skip_transfer")) { Txt("Materials moved", Type.small, erp.faint, Modifier.padding(top = 12.dp)); Progress(moved, target, Modifier.padding(top = 6.dp), unit) }
+        if (!d.flag("skip_transfer")) { Txt("Materials moved", Type.small, erp.soft, Modifier.padding(top = 12.dp)); Progress(moved, target, Modifier.padding(top = 6.dp), unit) }
     }
 }
 
@@ -177,8 +178,8 @@ fun AmountSheet(title: String, question: String, start: Double, unit: String, ac
     var text by remember { mutableStateOf(if (start > 0) neat(start) else "") }
     val n = text.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
     Sheet(title, onClose, footer = { Row(Modifier.padding(gutter, 10.dp)) { Btn(action, Modifier.fillMaxWidth(), enabled = n != null) { onClose(); n?.let(done) } } }) {
-        Txt(question, Type.body, erp.soft, Modifier.padding(start = 4.dp, bottom = 12.dp))
-        if (left != null) Row(Modifier.padding(start = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Txt(question, Type.body, erp.soft, Modifier.padding(bottom = 12.dp))
+        if (left != null) Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Txt(if (n == null) "Done so far" else "After saving", Type.small, erp.faint)
                 Txt("${neat(made + (n ?: 0.0))} of ${neat(made + left)} $unit".trim(), Type.strong)
@@ -203,25 +204,24 @@ private fun JobPanel(app: App, m: FormModel, modifier: Modifier) {
     LaunchedEffect(m.version) { while (true) { clock = open.maxOfOrNull { app.since(it.str("from_time")) } ?: 0; if (open.isEmpty()) break; delay(1000) } }
 
     LaunchedEffect(m.version) { try { app.learn(s.logs.map { it.str("employee") }) } catch (_: ErpError) { /* The number stays. */ } }
-    Card(modifier.padding(bottom = 10.dp), 16.dp) {
+    // It has to be readable from the machine, so it looks like nothing else on the page.
+    val white = androidx.compose.ui.graphics.Color.White
+    Column(modifier.padding(bottom = 10.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(erp.deep).padding(18.dp, 16.dp)) {
         val what = m.doc.str("item_name").ifBlank { m.doc.str("production_item") }
-        if (what.isNotBlank()) Txt(what, Type.strong, modifier = Modifier.padding(bottom = 8.dp), lines = 2)
+        if (what.isNotBlank()) Txt(what, Type.body, erp.deepSoft, Modifier.padding(bottom = 10.dp), 2)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (open.isNotEmpty()) Box(Modifier.size(8.dp).background(erp.tone("green").fg, CircleShape))
-                Txt(if (open.isNotEmpty()) "Running" else if (s.paused) "Paused" else if (s.left <= 0 && s.target > 0) "Quantity done" else "Not running", Type.small, erp.faint)
-                }
+                Live(if (open.isNotEmpty()) "Running" else if (s.paused) "Paused" else if (s.left <= 0 && s.target > 0) "Quantity done" else "Not running", open.isNotEmpty())
                 val shown = if (open.isNotEmpty()) clock else (before * 60).toLong()
-                Txt("%02d:%02d:%02d".format(shown / 3600, shown % 3600 / 60, shown % 60), Type.display.copy(fontFeatureSettings = "tnum"))
+                Txt("%02d:%02d:%02d".format(shown / 3600, shown % 3600 / 60, shown % 60), Type.clock, white)
             }
         }
-        if (step.isNotBlank()) Txt(step, Type.small, erp.soft)
+        if (step.isNotBlank()) Txt(step, Type.small, erp.deepSoft)
         val names = open.map { it.str("employee") }.filter { it.isNotBlank() }
         val earlier = if (open.isNotEmpty() && before > 0) (if (before >= 60) "${(before / 60).toInt()}h " else "") + "${(before % 60).toInt()}m logged before" else ""
         val line = listOf(names.joinToString { app.called(it) }, earlier).filter { it.isNotBlank() }.joinToString("  ·  ")
-        if (line.isNotBlank()) Txt(line, Type.small, erp.soft)
-        Progress(s.finished, s.target, Modifier.padding(top = 10.dp), app.unitOf(m.doc.str("production_item")))
+        if (line.isNotBlank()) Txt(line, Type.small, erp.deepSoft)
+        Progress(s.finished, s.target, Modifier.padding(top = 10.dp), app.unitOf(m.doc.str("production_item")), true)
     }
 }
 
@@ -283,7 +283,7 @@ private fun RowScope.JobActions(app: App, m: FormModel) {
     if (sheet == "start") Sheet("Who is working on this?", { sheet = "" }, footer = {
         Row(Modifier.padding(gutter, 10.dp)) { Btn("Start", Modifier.fillMaxWidth(), icon = "play") { sheet = ""; log(obj("employees" to JSONArray(people.map { obj("employee" to it) })), "Started") } }
     }) {
-        Card {
+        Rows {
             if (people.isEmpty()) Txt("No one chosen. The time will be logged without a name.", Type.small, erp.faint, Modifier.padding(gutter, 14.dp))
             people.forEachIndexed { i, p -> if (i > 0) Divider(); Row(Modifier.padding(start = gutter), verticalAlignment = Alignment.CenterVertically) { Txt(app.called(p), Type.body, modifier = Modifier.weight(1f)); IconBtn("x", "Remove ${app.called(p)}", erp.faint) { people = people - p } } }
         }
@@ -375,9 +375,9 @@ private fun ScanScreen(app: App, entry: Entry) {
             if (hit == null) Empty("scan-barcode", "Point at a barcode or QR code", "Items, batches, serial numbers and warehouses are recognised.")
             else {
                 val item = hit.str("item_code")
-                if (item.isBlank()) Card { NavRow(hit.str("warehouse"), "Warehouse", "warehouse", erp.tone("blue")) { app.openDoc("Warehouse", hit.str("warehouse")) } }
+                if (item.isBlank()) Rows { NavRow(hit.str("warehouse"), "Warehouse", "warehouse", erp.tone("blue")) { app.openDoc("Warehouse", hit.str("warehouse")) } }
                 else {
-                    Card {
+                    Rows {
                         NavRow(hit.str("item_name").ifBlank { item }, item, "package", erp.tone("yellow")) { app.openDoc("Item", item) }
                         for ((k, dt) in listOf("batch_no" to "Batch", "serial_no" to "Serial No")) if (hit.str(k).isNotBlank()) { Divider(64.dp); NavRow(hit.str(k), dt, "hash", erp.tone("gray")) { app.openDoc(dt, hit.str(k)) } }
                     }
@@ -385,7 +385,7 @@ private fun ScanScreen(app: App, entry: Entry) {
                     val kinds = listOf("Stock Entry", "Material Request", "Purchase Receipt", "Delivery Note").filter { app.writable && app.can("create", it) }
                     if (kinds.isNotEmpty()) Column {
                         Heading("Start a document with it")
-                        Card { kinds.forEachIndexed { i, dt -> if (i > 0) Divider(48.dp); NavRow(dt, icon = "file-plus") { app.create(dt, obj("items" to JSONArray().put(app.scannedRow(dt, hit)))) } } }
+                        Rows { kinds.forEachIndexed { i, dt -> if (i > 0) Divider(48.dp); NavRow(dt, icon = "file-plus") { app.create(dt, obj("items" to JSONArray().put(app.scannedRow(dt, hit)))) } } }
                     }
                 }
             }
@@ -407,12 +407,12 @@ private fun Balances(app: App, entry: Entry, item: String, title: String) {
             rows == null -> Skeleton(3)
             else -> {
                 val held = rows.filter { it.num("actual_qty") != 0.0 || it.num("projected_qty") != 0.0 }
-                Card {
+                Rows {
                     val unit = rows.firstOrNull()?.str("stock_uom").orEmpty()
-                    if (title.isNotBlank()) { NavRow(title, item, "package", erp.tone("yellow")) { app.openDoc("Item", item) }; Divider() }
-                    Column(Modifier.padding(gutter, 14.dp)) { Txt(neat(rows.sumOf { it.num("actual_qty") }) + " " + unit, Type.figure); Txt("On hand in all warehouses", Type.small, erp.faint) }
-                    held.forEach { b ->
-                        Divider()
+                    if (title.isNotBlank()) { NavRow(title, item, "package", erp.tone("yellow")) { app.openDoc("Item", item) } }
+                    Panel(Modifier.padding(gutter, 10.dp)) { Txt(neat(rows.sumOf { it.num("actual_qty") }) + " " + unit, Type.figure); Txt("On hand in all warehouses", Type.small, erp.soft) }
+                    held.forEachIndexed { i, b ->
+                        if (i > 0) Divider()
                         Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(gutter, 9.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Txt(b.str("warehouse"), Type.body, lines = 1)
@@ -424,7 +424,7 @@ private fun Balances(app: App, entry: Entry, item: String, title: String) {
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                Card {
+                Rows {
                     NavRow("Movements", icon = "history") { app.go(Screen.Report("Stock Ledger", obj("item_code" to JSONArray().put(item)).toString())) }
                 }
             }
@@ -447,14 +447,14 @@ private fun StockScreen(app: App, entry: Entry) {
     }
     Page(app, "Stock check") { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = gutter), Arrangement.spacedBy(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(15.dp)).background(erp.card).clickable(onClickLabel = "Choose an item", role = Role.Button) { pick = true }.padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            run {
+                Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).clip(RoundedCornerShape(15.dp)).background(erp.field).clickable(onClickLabel = "Choose an item", role = Role.Button) { pick = true }.padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     ErpIcon("search", erp.faint, 20.dp)
                     val shown = title.ifBlank { item }
                     Txt(shown.ifBlank { "Which item?" }, Type.body, if (shown.isBlank()) erp.faint else erp.ink, Modifier.weight(1f).padding(horizontal = 10.dp), 1)
                     if (item.isNotBlank()) IconBtn("x", "Clear", erp.faint) { item = ""; title = "" }
+                    IconBtn("scan-barcode", "Scan an item", erp.accent) { app.media.scan { raw -> app.run(entry.scope) { app.lookUp(raw)?.let { if (it.str("item_code").isBlank()) app.say("That is a warehouse. Scan an item.") else { item = it.str("item_code"); title = it.str("item_name") } } } } }
                 }
-                IconBtn("scan-barcode", "Scan an item") { app.media.scan { raw -> app.run(entry.scope) { app.lookUp(raw)?.let { if (it.str("item_code").isBlank()) app.say("That is a warehouse. Scan an item.") else { item = it.str("item_code"); title = it.str("item_name") } } } } }
             }
             if (item.isBlank()) Empty("package-search", "Look up what is in stock", "Choose or scan an item to see each warehouse.")
             else Balances(app, entry, item, title)
@@ -486,14 +486,14 @@ private fun ApprovalsScreen(app: App, entry: Entry) {
     Page(app, "Approvals") { pad ->
         val list = load.data
         PullToRefreshBox(load.busy && list != null, { load.reload() }, Modifier.fillMaxSize().padding(pad)) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(gutter, 4.dp, gutter, 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(gutter, 4.dp, gutter, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 when {
                     list == null && load.error != null -> item { Failure(load.error) { load.reload() } }
                     list == null -> item { Skeleton(5) }
                     list.isEmpty() -> item { Empty("circle-check", "Nothing waiting for you", "Draft orders and workflow requests show here.") }
                     else -> list.groupBy { it.dt }.forEach { (dt, rows) -> item(dt) {
                         Heading("$dt  ${rows.size}")
-                        Card { rows.forEachIndexed { i, r -> if (i > 0) Divider(); Box(Modifier.clickable { app.openDoc(r.dt, r.name) }) { RecordRow(ListRow(r.name, r.title, r.detail, r.figure, "", "", "")) } } }
+                        Rows { rows.forEachIndexed { i, r -> if (i > 0) Divider(); Box(Modifier.clickable { app.openDoc(r.dt, r.name) }) { RecordRow(ListRow(r.name, r.title, r.detail, r.figure, "", "", "")) } } }
                     } }
                 }
             }
@@ -524,16 +524,16 @@ private fun PeopleScreen(app: App, entry: Entry) {
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = gutter), Arrangement.spacedBy(16.dp)) {
             if (me.data == null && me.busy) return@Column Skeleton(4)
             if (id.isBlank()) return@Column Empty("fingerprint-pattern", "No employee record", "Ask HR to link your user to an active employee.")
-            if (app.can("read", "Employee Checkin")) Card(pad = 18.dp) {
-                Txt(me.data?.str("employee_name").orEmpty(), Type.small, erp.faint)
+            if (app.can("read", "Employee Checkin")) Panel {
+                Txt(me.data?.str("employee_name").orEmpty(), Type.small, erp.soft)
                 Txt(if (last.isNullOrEmpty()) "Not checked in yet" else if (inside) "You are checked in" else "You are checked out", Type.title)
                 last?.firstOrNull()?.let { Txt((if (inside) "Since " else "At ") + it.str("time").drop(11).take(5) + ", " + app.agoWords(it.str("time")), Type.small, erp.faint) }
                 if (app.writable && app.can("create", "Employee Checkin")) {
                     Btn(if (inside) "Check out" else "Check in", Modifier.fillMaxWidth().padding(top = 14.dp), icon = if (inside) "log-out" else "log-in", busy = busy) { check(if (inside) "OUT" else "IN") }
-                    Txt("Your location is saved with it.", Type.small, erp.faint, Modifier.padding(top = 6.dp))
+                    Txt("Your location is saved with it.", Type.small, erp.soft, Modifier.padding(top = 6.dp))
                 }
             }
-            Card {
+            Rows {
                 val rows = listOf(Triple("Leave Application", "Leave", "tree-palm"), Triple("Expense Claim", "Expenses", "receipt"), Triple("Employee Checkin", "Check-in history", "history")).filter { app.can("read", it.first) }
                 rows.forEachIndexed { i, (dt, label, icon) ->
                     if (i > 0) Divider(48.dp)
@@ -558,13 +558,13 @@ private fun LeadsScreen(app: App, entry: Entry) {
     Page(app, "Leads and deals", actions = { IconBtn("list", "Full list") { app.openList(kind) } }) { pad ->
         val model = entry.model("leads/$kind") { ListModel(app, entry.scope, kind, JSONArray()) }
         Column(Modifier.fillMaxSize().padding(pad)) {
-            LazyRow(contentPadding = PaddingValues(horizontal = gutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) { items(kinds) { (dt, label) -> Choice(label, dt == kind) { kind = dt } } }
+            TextTabs(kinds.map { it.second }, kinds.first { it.first == kind }.second) { l -> kind = kinds.first { it.second == l }.first }
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(gutter, 6.dp, gutter, 24.dp)) {
                 when {
                     model.rows.isEmpty() && model.error != null -> item { Failure(model.error) { model.reload() } }
                     model.rows.isEmpty() && model.busy -> item { Skeleton(6) }
                     model.rows.isEmpty() -> item { Empty("handshake", "None yet", if (app.writable) "New ones will show here." else "") }
-                    else -> item { Card { model.rows.forEachIndexed { i, r -> if (i > 0) Divider(); Box(Modifier.clickable { app.openDoc(kind, r.name) }) { RecordRow(r) } } } }
+                    else -> item { Rows { model.rows.forEachIndexed { i, r -> if (i > 0) Divider(); Box(Modifier.clickable { app.openDoc(kind, r.name) }) { RecordRow(r) } } } }
                 }
             }
         }
