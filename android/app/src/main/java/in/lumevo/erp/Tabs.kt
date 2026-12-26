@@ -244,7 +244,7 @@ fun ProfileScreen(app: App) {
 /** Changes at once, so the example and everything behind it show what was chosen. */
 @Composable
 private fun TextSizeSheet(app: App, onClose: () -> Unit) = Sheet(tr("Text size"), onClose, footer = { Row(Modifier.padding(gutter, 10.dp)) { Btn(tr("Done"), Modifier.fillMaxWidth(), onClick = onClose) } }) {
-    Rows { RecordRow(ListRow("SO-26-0148", "Ridgeline Motorcycles", "SO-26-0148  ·  22 Dec", "₹ 13,760", "Draft", "gray", "")) }
+    Rows { RecordRow(ListRow("SO-26-0148", "Ridgeline Motorcycles", "SO-26-0148  ·  " + inWords("22 Dec"), "₹ 13,760", "Draft", "gray", "")) }
     Spacer(Modifier.height(14.dp))
     Rows {
         TextSize.entries.forEachIndexed { i, size ->
