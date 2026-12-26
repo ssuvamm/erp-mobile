@@ -1,5 +1,8 @@
 package `in`.lumevo.erp
 
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -64,7 +67,27 @@ val gutter = 16.dp
 fun Txt(
     text: String, style: TextStyle = Type.body, color: Color = erp.ink, modifier: Modifier = Modifier,
     lines: Int = Int.MAX_VALUE, align: TextAlign? = null, overflow: TextOverflow = TextOverflow.Ellipsis, fit: Boolean = false
-) = Text(text, modifier, color, if (fit) TextAutoSize.StepBased(style.fontSize * 0.7f, style.fontSize, 0.5.sp) else null, style = style, maxLines = lines, overflow = overflow, textAlign = align)
+) {
+    // Right to left, each text still reads its own way ("12 W light" stays in order) but lines up with the screen.
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val side = when {
+        !rtl -> align
+        align == null || align == TextAlign.Start -> TextAlign.Right
+        align == TextAlign.End -> TextAlign.Left
+        else -> align
+    }
+    Text(text, modifier, color, if (fit) TextAutoSize.StepBased(style.fontSize * 0.7f, style.fontSize, 0.5.sp) else null, style = if (rtl) style.copy(textDirection = TextDirection.Content) else style, maxLines = lines, overflow = overflow, textAlign = side)
+}
+
+/** Lays [content] out the way the words read. Sheets and dialogs open their own windows, so each needs this again. */
+@Composable
+fun Directed(content: @Composable () -> Unit) =
+    androidx.compose.runtime.CompositionLocalProvider(LocalLayoutDirection provides if (Words.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr, content = content)
+
+/** The same for what is being typed, so the cursor stays at the right end of an English value. */
+@Composable
+fun typed(style: TextStyle): TextStyle =
+    if (LocalLayoutDirection.current == LayoutDirection.Rtl) style.copy(textDirection = TextDirection.Content, textAlign = TextAlign.Right) else style
 
 /** Someone reads with large text. Things that sit side by side go under each other. */
 val roomy: Boolean @Composable get() = androidx.compose.ui.platform.LocalDensity.current.fontScale * Type.chosen.scale > 1.15f
@@ -81,9 +104,9 @@ fun Page(
         topBar = {
             Column(Modifier.background(erp.canvas).statusBarsPadding()) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (back) IconBtn("arrow-left", "Back") { if (onBack != null) onBack() else app.back() } else Spacer(Modifier.width(12.dp))
+                    if (back) IconBtn("arrow-left", tr("Back")) { if (onBack != null) onBack() else app.back() } else Spacer(Modifier.width(12.dp))
                     val open = if (onTitle == null) Modifier else
-                        Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = "Switch screen", onClick = onTitle)
+                        Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = tr("Switch screen"), onClick = onTitle)
                     Row(Modifier.weight(1f)) {
                         Row(open.padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f, fill = false)) {
@@ -95,7 +118,7 @@ fun Page(
                     }
                     actions()
                 }
-                if (app.offline) Banner("cloud-off", "Offline. Showing what is saved on this phone.")
+                if (app.offline) Banner("cloud-off", tr("Offline. Showing what is saved on this phone."))
             }
         },
         bottomBar = bottom, floatingActionButton = fab, content = content
@@ -179,7 +202,7 @@ fun NavRow(
 fun Pill(text: String, tone: String, style: TextStyle = Type.small) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).background(erp.tone(tone).fg, CircleShape))
-        Txt(text, style, erp.soft, lines = 1)
+        Txt(tr(text), style, erp.soft, lines = 1)
     }
 }
 
@@ -214,17 +237,17 @@ fun TextTabs(names: List<String>, current: String, modifier: Modifier = Modifier
                         .drawBehind { if (on) drawRoundRect(bar, Offset(0f, size.height - 3.dp.toPx()), Size(size.width, 3.dp.toPx()), CornerRadius(2.dp.toPx())) },
                     Arrangement.spacedBy(5.dp), Alignment.CenterVertically
                 ) {
-                    Txt(n, if (on) Type.strong else Type.body, if (on) erp.ink else erp.faint, lines = 1)
+                    Txt(tr(n), if (on) Type.strong else Type.body, if (on) erp.ink else erp.faint, lines = 1)
                     // How many required fields are still empty there. It turns red once a save has failed on them.
-                    marked[n]?.let { Txt("$it", Type.tiny, if (alarm) erp.tone("red").fg else erp.soft, Modifier.background(if (alarm) erp.tone("red").bg else erp.track, CircleShape).padding(horizontal = 6.dp).semantics { contentDescription = "$it to fill in" }) }
+                    marked[n]?.let { Txt("$it", Type.tiny, if (alarm) erp.tone("red").fg else erp.soft, Modifier.background(if (alarm) erp.tone("red").bg else erp.track, CircleShape).padding(horizontal = 6.dp).semantics { contentDescription = tr("{0} to fill in", it) }) }
                 }
             }
         }
             // Tabs past the edge are easy to miss, so all of them are one tap away.
             if (scroll.maxValue in 1 until Int.MAX_VALUE) VerticalDivider(Modifier.padding(start = 6.dp).height(24.dp), 1.dp, erp.line)
-            if (scroll.maxValue in 1 until Int.MAX_VALUE) IconBtn("chevron-down", "All sections", erp.soft) { all = true }
+            if (scroll.maxValue in 1 until Int.MAX_VALUE) IconBtn("chevron-down", tr("All sections"), erp.soft) { all = true }
         }
-        if (all) OptionSheet("Go to", names.map { n -> Option(n, detail = marked[n]?.let { "$it to fill in" }.orEmpty(), selected = n == current) { onPick(n) } }) { all = false }
+        if (all) OptionSheet(tr("Go to"), names.map { n -> Option(tr(n), detail = marked[n]?.let { tr("{0} to fill in", it) }.orEmpty(), selected = n == current) { onPick(n) } }) { all = false }
         if (line) HorizontalDivider(thickness = 1.dp, color = erp.line)
     }
 }
@@ -233,8 +256,9 @@ fun TextTabs(names: List<String>, current: String, modifier: Modifier = Modifier
 fun Modifier.fadeEnds(back: Color, before: () -> Float, after: () -> Float) = drawWithContent {
     drawContent()
     // Never over the first or last thing in the strip.
-    val left = minOf(44.dp.toPx(), before() - 8.dp.toPx())
-    val right = minOf(44.dp.toPx(), after() - 8.dp.toPx())
+    val rtl = layoutDirection == LayoutDirection.Rtl
+    val left = minOf(44.dp.toPx(), (if (rtl) after() else before()) - 8.dp.toPx())
+    val right = minOf(44.dp.toPx(), (if (rtl) before() else after()) - 8.dp.toPx())
     if (left > 0) drawRect(Brush.horizontalGradient(0f to back, 0.35f to back, 1f to back.copy(alpha = 0f), startX = 0f, endX = left), size = Size(left, size.height))
     if (right > 0) drawRect(Brush.horizontalGradient(0f to back.copy(alpha = 0f), 0.65f to back, 1f to back, startX = size.width - right, endX = size.width), Offset(size.width - right, 0f))
 }
@@ -284,7 +308,7 @@ fun Field(
             if (prefix.isNotBlank()) Txt(prefix, Type.body, erp.faint, Modifier.padding(end = 6.dp))
             BasicTextField(
                 value, onChange, Modifier.weight(1f).padding(vertical = 12.dp).semantics { if (label.isNotBlank()) contentDescription = label },
-                enabled, textStyle = Type.body.copy(color = if (enabled) erp.ink else erp.faint), cursorBrush = SolidColor(erp.ink),
+                enabled, textStyle = typed(Type.body.copy(color = if (enabled) erp.ink else erp.faint)), cursorBrush = SolidColor(erp.ink),
                 singleLine = lines == 1, minLines = lines,
                 keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = if (lines == 1) ime else ImeAction.Default),
                 keyboardActions = KeyboardActions { onIme() }, interactionSource = source,
@@ -320,7 +344,7 @@ fun PickField(label: String, value: String, hint: String, icon: String = "chevro
     Column(Modifier.fillMaxWidth()) {
         if (label.isNotBlank()) FieldLabel(label)
         Row(
-            Modifier.fillMaxWidth().fieldBox(enabled, wrong).clickable(enabled, "Choose $label", Role.Button, onClick = onClick)
+            Modifier.fillMaxWidth().fieldBox(enabled, wrong).clickable(enabled, tr("Choose {0}", label), Role.Button, onClick = onClick)
                 .heightIn(min = 48.dp).padding(start = 14.dp, end = if (onClear != null && value.isNotBlank()) 0.dp else 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -328,10 +352,10 @@ fun PickField(label: String, value: String, hint: String, icon: String = "chevro
                 Txt(value.ifBlank { hint }, Type.body, if (value.isBlank()) erp.faint else erp.ink, lines = 2)
                 if (note.isNotBlank()) Txt(note, Type.small, erp.faint, lines = 1)
             }
-            if (onClear != null && value.isNotBlank()) IconBtn("x", "Clear $label", erp.faint, onClick = onClear)
+            if (onClear != null && value.isNotBlank()) IconBtn("x", tr("Clear {0}", label), erp.faint, onClick = onClear)
             else ErpIcon(icon, erp.faint, 18.dp)
         }
-        if (wrong) Txt("Needed", Type.small, erp.danger, Modifier.padding(top = 4.dp))
+        if (wrong) Txt(tr("Needed"), Type.small, erp.danger, Modifier.padding(top = 4.dp))
     }
 }
 
@@ -342,7 +366,7 @@ fun Sheet(title: String, onClose: () -> Unit, scroll: Boolean = true, footer: @C
         onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = erp.sheet, contentColor = erp.ink,
         scrimColor = Color.Black.copy(alpha = if (erp.dark) 0.62f else 0.36f),
         dragHandle = { Box(Modifier.padding(top = 10.dp, bottom = 4.dp).size(36.dp, 4.dp).background(erp.track, CircleShape)) }
-    ) {
+    ) { Directed {
         Column(Modifier.fillMaxWidth().imePadding()) {
             if (title.isNotBlank()) Txt(title, Type.title, modifier = Modifier.padding(horizontal = gutter, vertical = 8.dp).semantics { heading() }, lines = 2)
             val body = Modifier.weight(1f, fill = false)
@@ -350,7 +374,7 @@ fun Sheet(title: String, onClose: () -> Unit, scroll: Boolean = true, footer: @C
             footer()
             Spacer(Modifier.height(12.dp))
         }
-    }
+    } }
 }
 
 /** A sheet with one choice per row. */
@@ -370,7 +394,7 @@ fun OptionSheet(title: String, options: List<Option>, onClose: () -> Unit) {
                         Txt(o.title, Type.body, color)
                         if (o.detail.isNotBlank()) Txt(o.detail, Type.small, erp.faint)
                     }
-                    if (o.selected) ErpIcon("check", erp.ink, 18.dp, "Selected")
+                    if (o.selected) ErpIcon("check", erp.ink, 18.dp, tr("Selected"))
                 }
             }
         }
@@ -395,19 +419,19 @@ fun Failure(error: ErpError?, retry: () -> Unit) {
     if (error == null) return
     val icon = when (error.kind) { "offline", "timeout" -> "wifi-off"; "permission", "read_only" -> "lock"; else -> "circle-alert" }
     val title = when (error.kind) {
-        "offline" -> "No connection"
-        "permission" -> "No access"
-        "not_found" -> "Not found"
-        else -> "That did not load"
+        "offline" -> tr("No connection")
+        "permission" -> tr("No access")
+        "not_found" -> tr("Not found")
+        else -> tr("That did not load")
     }
-    Empty(icon, title, error.message.orEmpty(), "Try again", retry)
+    Empty(icon, title, error.message.orEmpty(), tr("Try again"), retry)
 }
 
 @Composable
 fun Skeleton(rows: Int = 6, modifier: Modifier = Modifier) {
     val alpha by rememberInfiniteTransition(label = "loading").animateFloat(0.45f, 1f,
         infiniteRepeatable(tween(700, easing = LinearEasing), RepeatMode.Reverse), label = "loading")
-    Rows(modifier.semantics { contentDescription = "Loading" }) {
+    Rows(modifier.semantics { contentDescription = tr("Loading") }) {
         repeat(rows) {
             if (it > 0) Divider()
             Column(Modifier.alpha(alpha).padding(gutter, 14.dp)) {
@@ -429,7 +453,7 @@ fun Avatar(name: String, size: Dp = 36.dp, tone: Tone? = null) {
 @Composable
 fun NewMenu(onClick: () -> Unit) = Box(Modifier.padding(end = 10.dp).clip(RoundedCornerShape(13.dp)).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp), Alignment.Center) {
     Row(Modifier.heightIn(min = 38.dp).background(erp.action, RoundedCornerShape(13.dp)).padding(horizontal = 12.dp), Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
-        Txt("New", Type.smallStrong, erp.onAction, lines = 1)
+        Txt(tr("New"), Type.smallStrong, erp.onAction, lines = 1)
         ErpIcon("chevron-down", erp.onAction, 16.dp)
     }
 }

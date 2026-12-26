@@ -74,7 +74,7 @@ fun EditForm(app: App, m: FormModel, pad: PaddingValues) {
             TextTabs(names, current, marked = useful.associate { (t, s) -> t.title to s.sumOf { (_, f) -> f.count(m::empty) } }.filterValues { it > 0 }, alarm = m.tried > 0) { tab = it }
         }
         if (m.fresh && m.meta.str("autoname").equals("prompt", true)) item("name") {
-            Column(Modifier.padding(gutter, 10.dp)) { Field("Name *", m.doc.str("__newname")) { m.set("__newname", it) } }
+            Column(Modifier.padding(gutter, 10.dp)) { Field(tr("Name *"), m.doc.str("__newname")) { m.set("__newname", it) } }
         }
         useful.filter { it.first.title == current }.flatMap { it.second }.forEachIndexed { i, (section, fields) ->
             item("$current/$i") {
@@ -86,7 +86,7 @@ fun EditForm(app: App, m: FormModel, pad: PaddingValues) {
                         if (title.isNotBlank()) Row(Modifier.fillMaxWidth().clickable(section.head?.flag("collapsible") == true) { open = !open }.heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
                             val need = fields.any { it.str("fieldtype") in FormModel.tables && it.label() == title && m.required(it) }
                             Row(Modifier.weight(1f)) { Txt(title, Type.heading); if (need) Txt(" *", Type.heading, erp.danger) }
-                            if (section.head?.flag("collapsible") == true) ErpIcon(if (open) "chevron-up" else "chevron-down", erp.faint, 18.dp, if (open) "Close" else "Open")
+                            if (section.head?.flag("collapsible") == true) ErpIcon(if (open) "chevron-up" else "chevron-down", erp.faint, 18.dp, if (open) tr("Close") else tr("Open"))
                         }
                         if (open) Column(Modifier.padding(bottom = 18.dp, top = if (title.isBlank()) 14.dp else 0.dp), Arrangement.spacedBy(16.dp)) {
                             for (line in lines(fields, roomy)) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { for (f in line) key(f.str("fieldname")) { Box(Modifier.weight(1f)) {
@@ -98,7 +98,7 @@ fun EditForm(app: App, m: FormModel, pad: PaddingValues) {
                 }
             }
         }
-        item("every") { Box(Modifier.fillMaxWidth(), Alignment.Center) { Btn(if (every) "Only fields I can change" else "Show locked fields", look = Look.Quiet, icon = if (every) "eye-off" else "eye") { every = !every } } }
+        item("every") { Box(Modifier.fillMaxWidth(), Alignment.Center) { Btn(if (every) tr("Only fields I can change") else tr("Show locked fields"), look = Look.Quiet, icon = if (every) "eye-off" else "eye") { every = !every } } }
     }
 }
 
@@ -115,19 +115,19 @@ private fun EditTable(app: App, m: FormModel, table: JSONObject, labelled: Boole
         Column(if (wrong) Modifier.clip(RoundedCornerShape(12.dp)).border(2.dp, erp.danger, RoundedCornerShape(12.dp)) else Modifier) {
             rows.forEachIndexed { i, _ ->
                 if (i > 0) Divider(0.dp)
-                val face = if (child == null) RowFace("Row ${i + 1}", "", "") else rowFace(child, texts.getOrNull(i) ?: JSONObject())
+                val face = if (child == null) RowFace(tr("Row {0}", i + 1), "", "") else rowFace(child, texts.getOrNull(i) ?: JSONObject())
                 Row(Modifier.fillMaxWidth().clickable { m.openRow(table, i) }.heightIn(min = 54.dp).padding(vertical = 9.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) { Txt(face.title.ifBlank { "Row ${i + 1}" }, Type.body, lines = 1); if (face.detail.isNotBlank()) Txt(face.detail, Type.small, erp.faint, lines = 1) }
+                    Column(Modifier.weight(1f)) { Txt(face.title.ifBlank { tr("Row {0}", i + 1) }, Type.body, lines = 1); if (face.detail.isNotBlank()) Txt(face.detail, Type.small, erp.faint, lines = 1) }
                     Txt(round(face.figure), Type.money, lines = 1)
                     if (!m.locked(table)) ErpIcon("chevron-right", erp.faint, 17.dp)
                 }
             }
             if (!m.locked(table)) {
                 Row(Modifier.padding(top = if (rows.isEmpty()) 0.dp else 10.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(erp.field), verticalAlignment = Alignment.CenterVertically) {
-                    Btn("Add ${singular(table.label())}", Modifier.weight(1f), Look.Quiet, "plus") { m.addRow(table) }
+                    Btn(tr("Add {0}", singular(table.label())), Modifier.weight(1f), Look.Quiet, "plus") { m.addRow(table) }
                     if (child?.rows("fields")?.any { it.str("fieldname") == "item_code" } == true) VerticalDivider(Modifier.height(26.dp), 1.dp, erp.track)
-                    if (child?.rows("fields")?.any { it.str("fieldname") == "item_code" } == true) IconBtn("scan-barcode", "Scan an item to add", erp.accent) {
-                        app.media.scan { raw -> app.run(m.scope) { app.lookUp(raw)?.let { hit -> if (hit.str("item_code").isBlank()) app.say("Scan an item, not a warehouse.") else m.addRow(table, app.scannedRow(m.dt, hit)) } } }
+                    if (child?.rows("fields")?.any { it.str("fieldname") == "item_code" } == true) IconBtn("scan-barcode", tr("Scan an item to add"), erp.accent) {
+                        app.media.scan { raw -> app.run(m.scope) { app.lookUp(raw)?.let { hit -> if (hit.str("item_code").isBlank()) app.say(tr("Scan an item, not a warehouse.")) else m.addRow(table, app.scannedRow(m.dt, hit)) } } }
                     }
                 }
             }
@@ -167,11 +167,11 @@ fun RowSheet(app: App, m: FormModel, edit: RowEdit) {
     val fields = edit.child.rows("fields")
     fun visible(f: JSONObject) = states?.optJSONObject(f.str("fieldname"))?.flag("visible") ?: !f.flag("hidden")
     val face = rowFace(edit.child, text)
-    Sheet(if (edit.isNew) "Add ${singular(edit.table.label())}" else face.title.ifBlank { "Row ${edit.index + 1}" }, { m.row = null }, footer = {
+    Sheet(if (edit.isNew) tr("Add {0}", singular(edit.table.label())) else face.title.ifBlank { tr("Row {0}", edit.index + 1) }, { m.row = null }, footer = {
         if (editing) Row(Modifier.padding(gutter, 10.dp), Arrangement.spacedBy(10.dp)) {
-            if (!edit.isNew) Btn("Remove", Modifier.weight(1f), Look.Danger, "trash") { m.dropRow(edit) }
+            if (!edit.isNew) Btn(tr("Remove"), Modifier.weight(1f), Look.Danger, "trash") { m.dropRow(edit) }
             val sum = text.str("amount").ifBlank { text.str("basic_amount") }.takeIf { edit.row.num("amount") != 0.0 || edit.row.num("basic_amount") != 0.0 }
-            Btn((if (edit.isNew) "Add" else "Done") + if (sum == null) "" else "  ·  ${round(sum)}", Modifier.weight(1.4f), icon = "check") { m.keepRow(edit) }
+            Btn((if (edit.isNew) tr("Add") else tr("Done")) + if (sum == null) "" else "  ·  ${round(sum)}", Modifier.weight(1.4f), icon = "check") { m.keepRow(edit) }
         }
     }) {
         version
@@ -206,7 +206,7 @@ fun RowSheet(app: App, m: FormModel, edit: RowEdit) {
             for (f in if (every || main.isEmpty()) inputs else main) key(f.str("fieldname")) {
                 EditField(app, m, f, edit.row, text, need(f), fixed(f), fields, { k, v -> edit.row.put(k, v ?: JSONObject.NULL); if (k in listOf("qty", "rate", "basic_rate", "conversion_factor")) reckon(edit.row, fields.mapTo(HashSet()) { it.str("fieldname") }); version++ }) { target, v, label -> m.link(f, target, v, label, edit.row, fields) { version++ } }
             }
-            if (!every && inputs.size > main.size) Btn("All ${inputs.size} fields", Modifier.fillMaxWidth(), Look.Quiet, "chevron-down") { every = true }
+            if (!every && inputs.size > main.size) Btn(tr("All {0} fields", inputs.size), Modifier.fillMaxWidth(), Look.Quiet, "chevron-down") { every = true }
         } }
     }
 }
@@ -235,34 +235,34 @@ fun EditField(app: App, m: FormModel, f: JSONObject, doc: JSONObject, text: JSON
                 if (kind == "Autocomplete" && options.isEmpty()) TextInput(app, f, label, value, wrong, doc, set)
                 else if (options.size in 2..3 && options.sumOf { it.length } < 30) Column {
                     FieldLabel(label)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (o in options) Choice(o, o == value) { set(key, if (o == value && !required) "" else o) } }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (o in options) Choice(tr(o), o == value) { set(key, if (o == value && !required) "" else o) } }
                 } else {
-                    PickField(label, value, "Choose", wrong = wrong, onClear = if (required) null else ({ set(key, "") })) { sheet = true }
-                    if (sheet) OptionSheet(f.label(), options.map { o -> Option(o, selected = o == value) { set(key, o) } }) { sheet = false }
+                    PickField(label, tr(value), tr("Choose"), wrong = wrong, onClear = if (required) null else ({ set(key, "") })) { sheet = true }
+                    if (sheet) OptionSheet(f.label(), options.map { o -> Option(tr(o), selected = o == value) { set(key, o) } }) { sheet = false }
                 }
             }
             "Link", "Dynamic Link" -> {
                 val target = if (kind == "Link") f.str("options") else doc.str(f.str("options"))
                 val named = nameField(siblings, f, doc.str("doctype"))?.let { doc.str(it.str("fieldname")) }.orEmpty().takeIf { it.isNotBlank() && it != value && value.isNotBlank() }
-                PickField(label, named ?: value, if (target.isBlank()) "Choose ${f.str("options").replace('_', ' ')} first" else "Find ${target.lowercase()}", "search", target.isNotBlank(), if (required) null else ({ link(target, "", "") }), note = if (named != null) value else "", wrong = wrong) { sheet = true }
+                PickField(label, named ?: value, if (target.isBlank()) tr("Choose {0} first", tr(f.str("options")).replace('_', ' ')) else tr("Find {0}", tr(target).lowercase()), "search", target.isNotBlank(), if (required) null else ({ link(target, "", "") }), note = if (named != null) value else "", wrong = wrong) { sheet = true }
                 if (sheet) LinkSheet(app, target, f.label(), linkFilters(f, doc, m.doc), if (kind == "Link") narrow(m.dt, f, doc, m.doc) else null, m.dt, key, { sheet = false }, value) { v, l -> link(target, v, l) }
             }
-            "Date" -> PickField(label, text.str(key).ifBlank { value }, "Pick a date", "calendar", wrong = wrong, onClear = if (required) null else ({ set(key, "") })) { app.pickDate(value) { set(key, it) } }
-            "Time" -> PickField(label, value.take(5), "Pick a time", "clock", onClear = if (required) null else ({ set(key, "") })) { app.pickTime(value) { set(key, it) } }
-            "Datetime" -> PickField(label, text.str(key).ifBlank { value }, "Pick date and time", "calendar-clock", onClear = if (required) null else ({ set(key, "") })) {
+            "Date" -> PickField(label, text.str(key).ifBlank { value }, tr("Pick a date"), "calendar", wrong = wrong, onClear = if (required) null else ({ set(key, "") })) { app.pickDate(value) { set(key, it) } }
+            "Time" -> PickField(label, value.take(5), tr("Pick a time"), "clock", onClear = if (required) null else ({ set(key, "") })) { app.pickTime(value) { set(key, it) } }
+            "Datetime" -> PickField(label, text.str(key).ifBlank { value }, tr("Pick date and time"), "calendar-clock", onClear = if (required) null else ({ set(key, "") })) {
                 app.pickDate(value) { d -> app.pickTime(value.substringAfter(' ', "")) { t -> set(key, "$d $t") } }
             }
             "Rating" -> {
                 val stars = f.str("options").toIntOrNull()?.coerceIn(3, 10) ?: 5
                 FieldLabel(label)
-                Row { repeat(stars) { i -> val on = doc.num(key) * stars > i + 0.01; IconBtn("star", "${i + 1} of $stars", if (on) erp.tone("orange").fg else erp.faint) { set(key, (i + 1).toDouble() / stars) } } }
+                Row { repeat(stars) { i -> val on = doc.num(key) * stars > i + 0.01; IconBtn("star", tr("{0} of {1}", i + 1, stars), if (on) erp.tone("orange").fg else erp.faint) { set(key, (i + 1).toDouble() / stars) } } }
             }
-            "Attach", "Attach Image" -> PickField(label, value.substringAfterLast('/'), "Add a photo or file", "paperclip", onClear = { set(key, "") }) { app.media.attach(m.dt, m.doc.str("name")) { set(key, it) } }
+            "Attach", "Attach Image" -> PickField(label, value.substringAfterLast('/'), tr("Add a photo or file"), "paperclip", onClear = { set(key, "") }) { app.media.attach(m.dt, m.doc.str("name")) { set(key, it) } }
             "Signature" -> {
-                PickField(label, if (value.isBlank()) "" else "Signed", "Sign here", "signature", onClear = { set(key, "") }) { sheet = true }
+                PickField(label, if (value.isBlank()) "" else tr("Signed"), tr("Sign here"), "signature", onClear = { set(key, "") }) { sheet = true }
                 if (sheet) SignSheet({ sheet = false }) { set(key, it) }
             }
-            "Geolocation" -> PickField(label, if (value.isBlank()) "" else "Location saved", "Use current location", "map-pin", onClear = { set(key, "") }) {
+            "Geolocation" -> PickField(label, if (value.isBlank()) "" else tr("Location saved"), tr("Use current location"), "map-pin", onClear = { set(key, "") }) {
                 app.media.locate { lat, lon ->
                     val point = obj("type" to "Feature", "properties" to JSONObject(), "geometry" to obj("type" to "Point", "coordinates" to JSONArray().put(lon).put(lat)))
                     set(key, obj("type" to "FeatureCollection", "features" to JSONArray().put(point)).toString())
@@ -296,10 +296,10 @@ private fun TextInput(app: App, f: JSONObject, label: String, value: String, wro
     // A number without its unit or currency is easy to get wrong.
     val unit = if (key in listOf("qty", "stock_qty", "transfer_qty", "required_qty", "completed_qty")) doc.str(if (key == "qty") "uom" else "stock_uom").ifBlank { doc.str("stock_uom") } else ""
     val symbol = if (kind == "Currency") app.symbol(doc.str("currency")) else ""
-    val hint = when (kind) { "Currency", "Float", "Percent", "Int" -> "0"; "Duration" -> "Seconds"; else -> "" }
+    val hint = when (kind) { "Currency", "Float", "Percent", "Int" -> "0"; "Duration" -> tr("Seconds"); else -> "" }
     val counted = key == "qty" && kind == "Float"
-    @Composable fun box(modifier: Modifier) = Field(if (counted) "" else label, typed, modifier, hint = hint, prefix = symbol, keyboard = keyboard, lines = if (long) 3 else 1, error = if (wrong) "Needed" else "", secret = kind == "Password",
-        trailing = { if (kind == "Barcode" || key == "barcode") IconBtn("scan-barcode", "Scan") { app.media.scan { set(key, it) } } else if (kind == "Percent") Txt("%", Type.body, erp.faint, Modifier.padding(end = 10.dp)) else if (unit.isNotBlank()) Txt(unit, Type.body, erp.faint, Modifier.padding(end = 10.dp)) }) { t ->
+    @Composable fun box(modifier: Modifier) = Field(if (counted) "" else label, typed, modifier, hint = hint, prefix = symbol, keyboard = keyboard, lines = if (long) 3 else 1, error = if (wrong) tr("Needed") else "", secret = kind == "Password",
+        trailing = { if (kind == "Barcode" || key == "barcode") IconBtn("scan-barcode", tr("Scan")) { app.media.scan { set(key, it) } } else if (kind == "Percent") Txt("%", Type.body, erp.faint, Modifier.padding(end = 10.dp)) else if (unit.isNotBlank()) Txt(unit, Type.body, erp.faint, Modifier.padding(end = 10.dp)) }) { t ->
         typed = t
         val out: Any = when {
             rich -> t.split("\n").joinToString("") { "<p>" + android.text.TextUtils.htmlEncode(it) + "</p>" }
@@ -313,9 +313,9 @@ private fun TextInput(app: App, f: JSONObject, label: String, value: String, wro
     fun step(by: Int) { val n = ((typed.replace(',', '.').toDoubleOrNull() ?: 0.0) + by).coerceAtLeast(0.0); typed = neat(n); sent = typed; set(key, if (n % 1.0 == 0.0) n.toLong() else n) }
     FieldLabel(label)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        StepBtn("minus", "One less", (typed.replace(',', '.').toDoubleOrNull() ?: 0.0) > 0) { step(-1) }
+        StepBtn("minus", tr("One less"), (typed.replace(',', '.').toDoubleOrNull() ?: 0.0) > 0) { step(-1) }
         box(Modifier.weight(1f))
-        StepBtn("plus", "One more") { step(1) }
+        StepBtn("plus", tr("One more")) { step(1) }
     }
 }
 
@@ -356,20 +356,20 @@ fun LinkSheet(app: App, dt: String, title: String, filters: String = "", narrow:
         } catch (e: ErpError) { error = e.message.orEmpty(); hits = emptyList() }
     }
     Sheet(title, onClose, scroll = false) {
-        SearchBox(query, "Search ${dt.lowercase()}", Modifier.padding(bottom = 10.dp)) { query = it }
+        SearchBox(query, tr("Search {0}", tr(dt).lowercase()), Modifier.padding(bottom = 10.dp)) { query = it }
         val list = hits
         LazyColumn(Modifier.bleed().fillMaxWidth().heightIn(min = 320.dp)) {
             if (list == null) item { Skeleton(5) }
-            else if (list.isEmpty()) item { Empty(if (error.isBlank()) "search-x" else "circle-alert", error.ifBlank { "No match" }, if (error.isBlank()) "Try another word or part of the name." else "") }
+            else if (list.isEmpty()) item { Empty(if (error.isBlank()) "search-x" else "circle-alert", error.ifBlank { tr("No match") }, if (error.isBlank()) tr("Try another word or part of the name.") else "") }
             else itemsIndexed(list) { i, h ->
                 if (i > 0) Divider()
                 val value = h.str("value")
                 val name = plain(h.str("label")).ifBlank { value }
-                NavRow(name, listOf(value.takeIf { it != name }.orEmpty(), plain(h.str("description"))).filter { it.isNotBlank() && it != name }.distinct().joinToString("  ·  "), trailing = { if (value == current) ErpIcon("check", erp.accent, 20.dp, "Chosen now") }) { onClose(); onPick(value, name) }
+                NavRow(name, listOf(value.takeIf { it != name }.orEmpty(), plain(h.str("description"))).filter { it.isNotBlank() && it != name }.distinct().joinToString("  ·  "), trailing = { if (value == current) ErpIcon("check", erp.accent, 20.dp, tr("Chosen now")) }) { onClose(); onPick(value, name) }
             }
             if (list != null && app.writable && app.can("create", dt)) item("new") {
                 if (list.isNotEmpty()) Divider(0.dp)
-                Btn("New ${dt.lowercase()}", Modifier.fillMaxWidth(), Look.Quiet, "plus") { onClose(); app.create(dt) }
+                Btn(tr("New {0}", tr(dt).lowercase()), Modifier.fillMaxWidth(), Look.Quiet, "plus") { onClose(); app.create(dt) }
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -398,10 +398,10 @@ fun App.pickTime(value: String, done: (String) -> Unit) {
 private fun SignSheet(onClose: () -> Unit, done: (String) -> Unit) {
     val strokes = remember { mutableStateListOf<List<Offset>>() }
     var size by remember { mutableStateOf(IntSize.Zero) }
-    Sheet("Sign", onClose, scroll = false, footer = {
+    Sheet(tr("Sign"), onClose, scroll = false, footer = {
         Row(Modifier.padding(gutter, 10.dp), Arrangement.spacedBy(10.dp)) {
-            Btn("Clear", Modifier.weight(1f), Look.Plain) { strokes.clear() }
-            Btn("Done", Modifier.weight(1f), enabled = strokes.isNotEmpty()) { done(signatureImage(strokes, size)); onClose() }
+            Btn(tr("Clear"), Modifier.weight(1f), Look.Plain) { strokes.clear() }
+            Btn(tr("Done"), Modifier.weight(1f), enabled = strokes.isNotEmpty()) { done(signatureImage(strokes, size)); onClose() }
         }
     }) {
         Canvas(Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).onSizeChanged { size = it }.pointerInput(Unit) {

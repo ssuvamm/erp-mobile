@@ -14,6 +14,7 @@ pub mod html;
 pub mod meta;
 pub mod report;
 pub mod route;
+pub mod tr;
 pub mod update;
 pub mod value;
 

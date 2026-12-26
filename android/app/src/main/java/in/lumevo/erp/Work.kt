@@ -51,13 +51,13 @@ fun runningJob(app: App, entry: Entry): Load<List<JSONObject>>? {
 
 @Composable
 fun RunningJob(app: App, job: JSONObject) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(erp.deep).clickable(onClickLabel = "Open the job", role = Role.Button) { app.openDoc("Job Card", job.str("name")) }.padding(18.dp, 14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(erp.deep).clickable(onClickLabel = tr("Open the job"), role = Role.Button) { app.openDoc("Job Card", job.str("name")) }.padding(18.dp, 14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Live("Job running")
+            Live(tr("Job running"))
             Txt(job.str("operation").ifBlank { job.str("name") }, Type.heading, Color.White, Modifier.padding(top = 3.dp), 1)
             Txt(job.str("item_name").ifBlank { job.str("production_item") }, Type.small, erp.deepSoft, lines = 1)
         }
-        Txt("${neat(job.num("total_completed_qty"))} of ${neat(job.num("for_quantity"))}", Type.strong, Color.White)
+        Txt(tr("{0} of {1}", neat(job.num("total_completed_qty")), neat(job.num("for_quantity"))), Type.strong, Color.White)
         ErpIcon("chevron-right", erp.deepSoft, 20.dp)
     }
 }
@@ -81,18 +81,18 @@ fun WorkScreen(app: App, entry: Entry) {
     LaunchedEffect(Unit) { if (todos.data != null) todos.reload() }
     val mine = tools.filter { t -> t.needs.any { app.can("read", it) } }
     Column(Modifier.fillMaxSize()) {
-        RootTitle("Work")
+        RootTitle(tr("Work"))
         PullToRefreshBox(todos.busy && todos.data != null, { todos.reload(); job?.reload() }, Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(gutter, 4.dp, gutter, 24.dp)) {
                 job?.data?.firstOrNull()?.let { Box(Modifier.padding(bottom = 14.dp)) { RunningJob(app, it) } }
                 run {
                     val open = todos.data.orEmpty()
-                    Heading("Assigned to you", action = if (open.size > 3) "See all" else "") { app.openList("ToDo", where("allocated_to" to app.user, "status" to "Open")) }
-                    if (todos.data != null && open.isEmpty()) Txt("Nothing is waiting for you.", Type.body, erp.faint, Modifier.padding(bottom = 8.dp))
+                    Heading(tr("Assigned to you"), action = if (open.size > 3) tr("See all") else "") { app.openList("ToDo", where("allocated_to" to app.user, "status" to "Open")) }
+                    if (todos.data != null && open.isEmpty()) Txt(tr("Nothing is waiting for you."), Type.body, erp.faint, Modifier.padding(bottom = 8.dp))
                     else Rows { open.take(3).forEachIndexed { i, t -> if (i > 0) Divider(); TodoRow(app, t) } }
                 }
                 if (mine.isNotEmpty()) {
-                    Heading("Tools", Modifier.padding(top = 18.dp, bottom = 4.dp))
+                    Heading(tr("Tools"), Modifier.padding(top = 18.dp, bottom = 4.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         for (pair in mine.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             pair.forEach { t -> ToolTile(t, Modifier.weight(1f)) { app.go(Screen.Tool(t.name)) } }
@@ -110,7 +110,7 @@ fun WorkScreen(app: App, entry: Entry) {
 private fun ToolTile(t: Tool, modifier: Modifier, onClick: () -> Unit) {
     Column(modifier.clip(RoundedCornerShape(18.dp)).background(erp.field).clickable(role = Role.Button, onClick = onClick).padding(16.dp, 14.dp)) {
         ErpIcon(t.icon, erp.tone(t.tone).fg, 25.dp)
-        Txt(t.label, Type.strong, modifier = Modifier.padding(top = 14.dp), lines = 1, fit = true)
+        Txt(tr(t.label), Type.strong, modifier = Modifier.padding(top = 14.dp), lines = 1, fit = true)
     }
 }
 
@@ -122,7 +122,7 @@ private fun TodoRow(app: App, t: JSONObject) {
         Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Txt(plain(t.str("description")).ifBlank { ref }.take(140), Type.body, lines = 2)
-            val about = listOf(t.str("reference_type"), ref).filter { it.isNotBlank() }.joinToString(" ")
+            val about = listOf(tr(t.str("reference_type")), ref).filter { it.isNotBlank() }.joinToString(" ")
             if (about.isNotBlank()) Txt(about, Type.small, erp.faint, Modifier.padding(top = 1.dp), 1)
         }
         if (due.isNotBlank()) Txt(due, Type.smallStrong, if (urgent) erp.tone("orange").fg else erp.faint, lines = 1)

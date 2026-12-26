@@ -184,6 +184,10 @@ async fn dispatch_with(
             .ok_or_else(|| ApiError::new(ErrorKind::NotFound, "Not saved on this phone."));
     }
     match op {
+        // The user's translations, kept apart from the start-up data because they are large.
+        "messages" => Ok(json!({
+            "data": Store::open(input)?.get("messages", "").unwrap_or_else(|| json!({}))
+        })),
         "queue" => queue::list(Store::open(input)?),
         "queued" => queue::read(Store::open(input)?, &input["id"]),
         "discard" => queue::discard(Store::open(input)?, &input["id"]),
@@ -191,7 +195,11 @@ async fn dispatch_with(
         "sync" => queue::sync(Store::open(input)?, input, send).await,
         "save" => queue::save(input, send).await,
         "password" | "otp" | "oauth_finish" | "boot" => {
-            let result = send(input).await;
+            let mut result = send(input).await;
+            let messages = result
+                .as_mut()
+                .ok()
+                .and_then(|r| r.as_object_mut()?.remove("messages"));
             // Sign-in can be the only boot before the next offline launch.
             // A challenge has no user and must never enter the cache.
             if let Ok(response) = &result {
@@ -199,6 +207,9 @@ async fn dispatch_with(
                     && let Ok(mut store) = Store::for_user(input, user)
                 {
                     let _ = store.put("boot", "", &response["data"]);
+                    if let Some(words) = &messages {
+                        let _ = store.put("messages", "", words);
+                    }
                 }
             } else if op == "boot" {
                 return read_result(input, result);
@@ -281,6 +292,24 @@ mod tests {
         .await;
         assert_eq!(denied.unwrap_err().kind, ErrorKind::Permission);
         assert!(dispatch_with(&input, offline).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn translations_are_kept_per_account_and_left_out_of_the_reply() {
+        let (_dir, mut input) = fixture();
+        input["op"] = json!("password");
+        let reply = dispatch_with(&input, async |_| {
+            Ok(json!({"data":{"user":"alex"},"messages":{"Submit":"Buchen"}}))
+        })
+        .await
+        .unwrap();
+        assert_eq!(reply, json!({"data":{"user":"alex"}}));
+        assert_eq!(local(&input, "messages").await, json!({"Submit":"Buchen"}));
+        let mut other = input.clone();
+        other["user"] = json!("sam");
+        assert_eq!(local(&other, "messages").await, json!({}));
+        local(&input, "clear").await;
+        assert_eq!(local(&input, "messages").await, json!({}));
     }
 
     #[tokio::test]

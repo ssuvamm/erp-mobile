@@ -44,7 +44,7 @@ class ItemsModel(val m: FormModel) {
     suspend fun load() {
         val doc = m.current()
         val more = doc.optJSONObject("__onload") ?: JSONObject()
-        if (more.has("can_update_items") && !more.flag("can_update_items")) throw ErpError("validation", "The items of this order can no longer be changed.")
+        if (more.has("can_update_items") && !more.flag("can_update_items")) throw ErpError("validation", tr("The items of this order can no longer be changed."))
         // The server lets go of reserved stock when the rows change.
         reserved = more.flag("has_reserved_stock") && doc.num("per_picked") == 0.0
         seen = doc.str("modified")
@@ -86,7 +86,7 @@ class ItemsModel(val m: FormModel) {
 
     fun send(done: () -> Unit) {
         val empty = rows.firstOrNull { it.num("qty") <= 0 }
-        if (empty != null) return m.app.say("${empty.str("item_name").ifBlank { empty.str("item_code") }} needs a quantity. Remove the row if it is not wanted.")
+        if (empty != null) return m.app.say(tr("{0} needs a quantity. Remove the row if it is not wanted.", empty.str("item_name").ifBlank { empty.str("item_code") }))
         m.changeItems(seen, sent(), done)
     }
 }
@@ -102,13 +102,13 @@ fun ItemsSheet(app: App, m: FormModel, onClose: () -> Unit) {
     var shown by remember { mutableIntStateOf(0) }
     LaunchedEffect(tries) { error = null; try { model.load() } catch (e: ErpError) { error = e } }
     // By now the sheet has slid away. With changes in it, it comes straight back, under the question.
-    fun close() { if (model.changed) { shown++; ask = Ask("Discard changes?", "The changed items have not been saved.", "Discard", true, onClose) } else onClose() }
+    fun close() { if (model.changed) { shown++; ask = Ask(tr("Discard changes?"), tr("The changed items have not been saved."), tr("Discard"), true, onClose) } else onClose() }
     val money = app.symbol(m.doc.str("currency"))
-    key(shown) { Sheet("Change items", ::close, footer = {
+    key(shown) { Sheet(tr("Change items"), ::close, footer = {
         if (model.version > 0) Row(Modifier.padding(gutter, 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { Txt("Items", Type.small, erp.faint); Txt("$money ${neat(model.total)}", Type.strong, lines = 1) }
-            Btn("Update", Modifier.weight(1f), icon = "check", enabled = model.changed && model.rows.isNotEmpty(), busy = m.busy) {
-                if (model.reserved) ask = Ask("Update the items?", "The stock reserved for this order will be released.", "Update") { model.send(onClose) } else model.send(onClose)
+            Column(Modifier.weight(1f)) { Txt(tr("Items"), Type.small, erp.faint); Txt("$money ${neat(model.total)}", Type.strong, lines = 1) }
+            Btn(tr("Update"), Modifier.weight(1f), icon = "check", enabled = model.changed && model.rows.isNotEmpty(), busy = m.busy) {
+                if (model.reserved) ask = Ask(tr("Update the items?"), tr("The stock reserved for this order will be released."), tr("Update")) { model.send(onClose) } else model.send(onClose)
             }
         }
     }) {
@@ -122,20 +122,20 @@ fun ItemsSheet(app: App, m: FormModel, onClose: () -> Unit) {
                 }
             }
             if (model.rows.isNotEmpty()) Divider()
-            Btn("Add item", Modifier.fillMaxWidth(), Look.Quiet, "plus") { adding = true }
+            Btn(tr("Add item"), Modifier.fillMaxWidth(), Look.Quiet, "plus") { adding = true }
         }
         Spacer(Modifier.height(8.dp))
     } }
     ask?.let { AskDialog(it) { ask = null } }
     val code = model.fields.firstOrNull { it.str("fieldname") == "item_code" }
-    if (adding && code != null) LinkSheet(app, "Item", "Add item", "", narrow(m.dt, code, JSONObject(), m.doc), m.dt, "item_code", { adding = false }) { item, _ -> app.run(m.scope) { open = model.add(item) } }
+    if (adding && code != null) LinkSheet(app, "Item", tr("Add item"), "", narrow(m.dt, code, JSONObject(), m.doc), m.dt, "item_code", { adding = false }) { item, _ -> app.run(m.scope) { open = model.add(item) } }
 }
 
 @Composable
 private fun ItemLine(app: App, model: ItemsModel, row: JSONObject, open: Boolean, money: String, toggle: () -> Unit, remove: () -> Unit) {
     model.version
     val name = row.str("item_name").ifBlank { row.str("item_code") }
-    Row(Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Close" else "Change", onClick = toggle).heightIn(min = 56.dp).padding(gutter, 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable(onClickLabel = if (open) tr("Close") else tr("Change"), onClick = toggle).heightIn(min = 56.dp).padding(gutter, 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Txt(name, Type.body, lines = 2)
             Txt("${neat(row.num("qty"))} ${row.str("uom")} × $money ${neat(row.num("rate"))}", Type.small, erp.faint, lines = 1)
@@ -154,6 +154,6 @@ private fun ItemLine(app: App, model: ItemsModel, row: JSONObject, open: Boolean
                 if (k == "uom") app.run(model.m.scope) { model.unit(row, v) } else model.set(row, k, v)
             }
         }
-        Btn("Remove item", Modifier.fillMaxWidth(), Look.Danger, "trash", onClick = remove)
+        Btn(tr("Remove item"), Modifier.fillMaxWidth(), Look.Danger, "trash", onClick = remove)
     }
 }

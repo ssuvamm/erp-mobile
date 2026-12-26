@@ -26,7 +26,7 @@ private const val TEN_MINUTES = 600_000L
 fun App.finishBrowserSignIn(callback: Uri) {
     val pending = account.read("pending") ?: return
     account.prefs.edit().remove("pending").apply()
-    if (System.currentTimeMillis() - pending.optLong("time") > TEN_MINUTES) return say("The sign-in took too long. Please try again.")
+    if (System.currentTimeMillis() - pending.optLong("time") > TEN_MINUTES) return say(tr("The sign-in took too long. Please try again."))
     val previous = account.identity
     run(scope) {
         entered(call("oauth_finish", obj("site" to pending.str("site"), "pending" to pending.opt("pending"), "callback" to callback.toString())) as JSONObject, previous)
@@ -74,7 +74,7 @@ fun SignInScreen(app: App) {
         app.external(start.str("url"))
     }
     fun signIn() = attempt {
-        if (user.isBlank() || password.isEmpty()) throw ErpError("validation", "Enter your email and password.")
+        if (user.isBlank() || password.isEmpty()) throw ErpError("validation", tr("Enter your email and password."))
         val previous = app.account.identity
         val result = app.call("password", obj("site" to site, "usr" to user.trim(), "pwd" to password)) as JSONObject
         password = ""
@@ -95,41 +95,41 @@ fun SignInScreen(app: App) {
         horizontalAlignment = Alignment.CenterHorizontally
       ) {
         Spacer(Modifier.height(22.dp))
-        Txt(when (step) { "site" -> "Connect to your site"; "password" -> "Welcome back"; else -> "Check it is you" },
+        Txt(when (step) { "site" -> tr("Connect to your site"); "password" -> tr("Welcome back"); else -> tr("Check it is you") },
             Type.display, modifier = Modifier.padding(top = 10.dp), align = TextAlign.Center)
         Txt(when (step) {
-            "site" -> "Enter the address you use to open ERPNext in a browser."
+            "site" -> tr("Enter the address you use to open ERPNext in a browser.")
             "password" -> site.removePrefix("https://")
-            else -> plain(challenge.str("message")).ifBlank { "Enter the code from your authenticator app or message." }
+            else -> plain(challenge.str("message")).ifBlank { tr("Enter the code from your authenticator app or message.") }
         }, Type.body, erp.soft, Modifier.padding(top = 6.dp, bottom = 26.dp), align = TextAlign.Center)
 
         Column(Modifier.widthIn(max = 460.dp), Arrangement.spacedBy(12.dp)) {
             when (step) {
                 "site" -> {
-                    Field("Site address", address, hint = "erp.yourcompany.com", keyboard = KeyboardType.Uri, error = error, ime = ImeAction.Go,
+                    Field(tr("Site address"), address, hint = "erp.yourcompany.com", keyboard = KeyboardType.Uri, error = error, ime = ImeAction.Go,
                         onIme = ::next, modifier = Modifier.testTag("site"),
-                        trailing = { IconBtn("qr-code", "Scan a setup code", erp.accent) { app.media.scan { raw -> app.scanSetup(raw, ::useSetup) } } }) { address = it; error = "" }
-                    if (askClient) Field("Client ID", client, hint = "From your administrator") { client = it }
-                    Btn("Continue", Modifier.fillMaxWidth(), busy = busy, enabled = address.isNotBlank(), onClick = ::next)
-                    if (askClient) Btn("Use a password instead", Modifier.fillMaxWidth(), Look.Quiet, enabled = address.isNotBlank() && !busy) { attempt { checked(); step = "password" } }
-                    else Btn("Sign in through the browser instead", Modifier.fillMaxWidth(), Look.Quiet) { client = app.account.client("https://" + address.trim()); askClient = true }
+                        trailing = { IconBtn("qr-code", tr("Scan a setup code"), erp.accent) { app.media.scan { raw -> app.scanSetup(raw, ::useSetup) } } }) { address = it; error = "" }
+                    if (askClient) Field(tr("Client ID"), client, hint = tr("From your administrator")) { client = it }
+                    Btn(tr("Continue"), Modifier.fillMaxWidth(), busy = busy, enabled = address.isNotBlank(), onClick = ::next)
+                    if (askClient) Btn(tr("Use a password instead"), Modifier.fillMaxWidth(), Look.Quiet, enabled = address.isNotBlank() && !busy) { attempt { checked(); step = "password" } }
+                    else Btn(tr("Sign in through the browser instead"), Modifier.fillMaxWidth(), Look.Quiet) { client = app.account.client("https://" + address.trim()); askClient = true }
                 }
                 "password" -> {
-                    Field("Email or username", user, keyboard = KeyboardType.Email, ime = ImeAction.Next) { user = it; error = "" }
-                    Field("Password", password, keyboard = KeyboardType.Password, secret = true, error = error, ime = ImeAction.Go, onIme = ::signIn) { password = it; error = "" }
-                    Btn("Sign in", Modifier.fillMaxWidth(), busy = busy, onClick = ::signIn)
-                    Btn("Use another site", Modifier.fillMaxWidth(), Look.Quiet) { step = "site"; error = "" }
+                    Field(tr("Email or username"), user, keyboard = KeyboardType.Email, ime = ImeAction.Next) { user = it; error = "" }
+                    Field(tr("Password"), password, keyboard = KeyboardType.Password, secret = true, error = error, ime = ImeAction.Go, onIme = ::signIn) { password = it; error = "" }
+                    Btn(tr("Sign in"), Modifier.fillMaxWidth(), busy = busy, onClick = ::signIn)
+                    Btn(tr("Use another site"), Modifier.fillMaxWidth(), Look.Quiet) { step = "site"; error = "" }
                 }
                 else -> {
-                    Field("Code", code, keyboard = KeyboardType.NumberPassword, error = error, ime = ImeAction.Go, onIme = ::verify) { code = it; error = "" }
-                    Btn("Verify", Modifier.fillMaxWidth(), busy = busy, enabled = code.isNotBlank(), onClick = ::verify)
-                    Btn("Start again", Modifier.fillMaxWidth(), Look.Quiet) { step = "site"; error = "" }
+                    Field(tr("Code"), code, keyboard = KeyboardType.NumberPassword, error = error, ime = ImeAction.Go, onIme = ::verify) { code = it; error = "" }
+                    Btn(tr("Verify"), Modifier.fillMaxWidth(), busy = busy, enabled = code.isNotBlank(), onClick = ::verify)
+                    Btn(tr("Start again"), Modifier.fillMaxWidth(), Look.Quiet) { step = "site"; error = "" }
                 }
             }
         }
         Spacer(Modifier.weight(1f).heightIn(min = 32.dp))
-        if (step == "site") Btn("Look around with sample data", look = Look.Quiet, icon = "sparkles") { app.openSample() }
-        Txt("Your sign-in goes straight to your site. Nothing is sent to anyone else.", Type.small, erp.faint,
+        if (step == "site") Btn(tr("Look around with sample data"), look = Look.Quiet, icon = "sparkles") { app.openSample() }
+        Txt(tr("Your sign-in goes straight to your site. Nothing is sent to anyone else."), Type.small, erp.faint,
             Modifier.padding(top = 4.dp, bottom = 16.dp), align = TextAlign.Center)
       }
     }
@@ -140,6 +140,6 @@ private fun App.scanSetup(raw: String, use: (Uri) -> Unit) {
     when {
         uri.scheme == "in.lumevo.erp" && uri.host == "setup" -> use(uri)
         uri.scheme == "https" -> use(Uri.parse("in.lumevo.erp://setup?site=" + enc(raw.trim())))
-        else -> say("That is not a setup code. Ask your administrator for one.")
+        else -> say(tr("That is not a setup code. Ask your administrator for one."))
     }
 }

@@ -33,7 +33,7 @@ object Native {
     external fun dispatch(input:String):String
     fun invoke(op:String,args:JSONObject):JSONObject = try {
         JSONObject(dispatch(args.put("op",op).toString()))
-    } catch (_:Exception) { obj("error" to obj("message" to "Could not read this response.")) }
+    } catch (_:Exception) { obj("error" to obj("message" to tr("Could not read this response."))) }
 }
 
 class Account(val context:Context) {
@@ -83,7 +83,7 @@ class Account(val context:Context) {
         val guard:Lock=if(login||expiring||op in listOf("clear","sync"))lock.writeLock() else lock.readLock()
         guard.lock()
         try {
-            if(expected!=identity) return obj("error" to obj("message" to "Account changed."))
+            if(expected!=identity) return obj("error" to obj("message" to tr("Account changed.")))
             val target=if(login) args.getString("site") else site
             args.put("site",target).put("user",user).put("db",context.noBackupFilesDir.resolve("erp.sqlite").path)
                 .put("writable",writable).put("session",if(login)null else session())
@@ -101,7 +101,7 @@ class Account(val context:Context) {
             if(op=="boot"&&!args.has("cache"))result.optJSONObject("data")?.let{seal("boot",it)}
             result.remove("session")
             return result
-        } catch(_:Exception) { return obj("error" to obj("message" to "Secure storage is unavailable. Unlock your phone and sign in again.")) }
+        } catch(_:Exception) { return obj("error" to obj("message" to tr("Secure storage is unavailable. Unlock your phone and sign in again."))) }
         finally { guard.unlock() }
     }
     /** Public client IDs by site, so signing in again takes one tap. */
@@ -113,6 +113,7 @@ class Account(val context:Context) {
         if(site.isNotBlank())prefs.edit().putString("clients",clients().apply{remove(site);put(site,id.ifBlank{str(site)})}.toString()).apply()
     }
     val identity get()=site+"|"+user
+    fun words():JSONObject = Native.invoke("messages",obj("site" to site,"user" to user,"db" to context.noBackupFilesDir.resolve("erp.sqlite").path)).optJSONObject("data")?:JSONObject()
     fun forget() {
         if(user.isNotEmpty())invoke("clear")
         // The address and its public client ID are no secret, and typing them again is a chore.
@@ -144,9 +145,9 @@ class SyncWorker(context:Context,params:WorkerParameters):Worker(context,params)
         if(issues==0 && (latest.isEmpty() || latest==a.prefs.getString("lastAlert",null)))return Result.success()
         val manager=c.getSystemService(NotificationManager::class.java)
         if(!manager.areNotificationsEnabled())return Result.success()
-        manager.createNotificationChannel(NotificationChannel("erp","ERP updates",NotificationManager.IMPORTANCE_DEFAULT))
+        manager.createNotificationChannel(NotificationChannel("erp",tr("ERP updates"),NotificationManager.IMPORTANCE_DEFAULT))
         val intent=PendingIntent.getActivity(c,0,Intent(c,MainActivity::class.java).putExtra("alerts",true),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val text=if(issues>0)"Review offline changes in Profile" else "You have unread ERP notifications"
+        val text=if(issues>0)tr("Review offline changes in Profile") else tr("You have unread ERP notifications")
         manager.notify(1,Notification.Builder(c,"erp").setSmallIcon(R.drawable.ic_notify)
             .setContentTitle("ERP Mobile").setContentText(text).setContentIntent(intent).setAutoCancel(true).build())
         a.prefs.edit().putString("lastAlert",latest).apply()

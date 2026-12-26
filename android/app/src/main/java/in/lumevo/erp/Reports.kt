@@ -1,5 +1,7 @@
 package `in`.lumevo.erp
 
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -212,7 +214,7 @@ class ReportModel(private val app: App, private val scope: CoroutineScope, val n
 
     fun export(format: String) = app.run(scope) {
         val file = name.replace(Regex("[^\\p{L}\\p{N} _.-]"), "_").take(70)
-        app.say("Getting $file…")
+        app.say(tr("Getting {0}…", file))
         val sheet = if (builder != null) null else try {
             app.media.fetch("/api/method/frappe.desk.query_report.export_query", obj("report_name" to name, "filters" to sent().toString(), "file_format_type" to format))
         } catch (e: ErpError) { if (e.kind != "not_found") throw e else null }
@@ -242,9 +244,9 @@ fun ReportScreen(app: App, entry: Entry, name: String, preset: JSONObject) {
     val room = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
     val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale * Type.chosen.scale
     val sizes = remember(m.columns, m.text, room, scale) { widths(m.columns, m.text, room, scale) }
-    Page(app, name, actions = {
-        if (m.fields.isNotEmpty()) IconBtn("list-filter", "Filters") { sheet = "filters" }
-        IconBtn("ellipsis-vertical", "More") { sheet = "more" }
+    Page(app, tr(name), actions = {
+        if (m.fields.isNotEmpty()) IconBtn("list-filter", tr("Filters")) { sheet = "filters" }
+        IconBtn("ellipsis-vertical", tr("More")) { sheet = "more" }
     }, bottom = { if (m.totals && m.text.isNotEmpty() && m.error == null) TotalRow(m, across, sizes) }) { pad ->
         when {
             m.error != null -> Box(Modifier.padding(pad)) { Failure(m.error) { m.run() } }
@@ -262,12 +264,12 @@ fun ReportScreen(app: App, entry: Entry, name: String, preset: JSONObject) {
                 }
                 m.chart?.let { c -> if (chartData(c) != null) item("chart") { Column(Modifier.padding(gutter, 12.dp)) {
                     val name = chartData(c)?.series?.firstOrNull()?.name.orEmpty()
-                    Chart(app, c, c.str("fieldtype") == "Currency" || m.columns.any { it.str("fieldtype") == "Currency" && it.label() == name }, if (name.isBlank()) "" else name + (m.columns.firstOrNull()?.let { " by " + it.label().lowercase() } ?: ""), m.total(name))
+                    Chart(app, c, c.str("fieldtype") == "Currency" || m.columns.any { it.str("fieldtype") == "Currency" && it.label() == name }, if (name.isBlank()) "" else name + (m.columns.firstOrNull()?.let { tr(" by ") + it.label().lowercase() } ?: ""), m.total(name))
                 } } }
                 if (m.message.isNotBlank()) item("message") { Txt(m.message, Type.body, erp.soft, Modifier.padding(20.dp, 12.dp)) }
                 if (m.text.isEmpty()) item("none") {
-                    if (m.missing.isNotEmpty()) Empty("list-filter", "Choose filters first", "This report needs " + m.missing.joinToString { it.label().lowercase() } + ".", "Choose") { sheet = "filters" }
-                    else if (m.message.isBlank()) Empty("inbox", "No results", "Nothing matches these filters.", if (m.fields.isEmpty()) "" else "Change filters") { sheet = "filters" }
+                    if (m.missing.isNotEmpty()) Empty("list-filter", tr("Choose filters first"), tr("This report needs {0}.", m.missing.joinToString { tr(it.label()).lowercase() }), tr("Choose")) { sheet = "filters" }
+                    else if (m.message.isBlank()) Empty("inbox", tr("No results"), tr("Nothing matches these filters."), if (m.fields.isEmpty()) "" else tr("Change filters")) { sheet = "filters" }
                 } else reportTable(app, m, across, sizes)
             }
         }
@@ -275,10 +277,10 @@ fun ReportScreen(app: App, entry: Entry, name: String, preset: JSONObject) {
     when (sheet) {
         "filters" -> ReportFilters(app, m) { sheet = "" }
         "more" -> OptionSheet(name, listOfNotNull(
-            Option("Refresh", "refresh-cw") { m.run() },
-            if (m.builder == null) Option("Export to Excel", "sheet") { m.export("Excel") } else null,
-            Option("Export to CSV", "file-down") { m.export("CSV") },
-            Option("Open in browser", "external-link") { app.desk("/desk/query-report/" + enc(name)) }
+            Option(tr("Refresh"), "refresh-cw") { m.run() },
+            if (m.builder == null) Option(tr("Export to Excel"), "sheet") { m.export("Excel") } else null,
+            Option(tr("Export to CSV"), "file-down") { m.export("CSV") },
+            Option(tr("Open in browser"), "external-link") { app.desk("/desk/query-report/" + enc(name)) }
         )) { sheet = "" }
     }
 }
@@ -290,7 +292,7 @@ private fun FilterChips(m: ReportModel, onClick: () -> Unit) {
     FlowRow(Modifier.padding(horizontal = gutter), Arrangement.spacedBy(8.dp)) {
         for (f in set.take(6)) {
             val v = m.shown(f)
-            Choice(if (f.str("fieldtype") == "Check") f.label() else "${f.label()}: ${v.take(24)}", false, if (f.str("fieldtype").startsWith("Date")) "calendar" else "", onClick)
+            Choice(if (f.str("fieldtype") == "Check") tr(f.label()) else "${tr(f.label())}: ${tr(v).take(24)}", false, if (f.str("fieldtype").startsWith("Date")) "calendar" else "", onClick)
         }
     }
 }
@@ -315,8 +317,14 @@ private fun rightAligned(c: JSONObject) = c.str("fieldtype") in setOf("Currency"
 private fun androidx.compose.foundation.lazy.LazyListScope.reportTable(app: App, m: ReportModel, across: ScrollState, sizes: List<Dp>) {
     fun Modifier.more() = drawWithContent {
         drawContent()
-        // A soft edge says there is more to the right.
-        if (across.canScrollForward) drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.14f)), size.width - 20.dp.toPx(), size.width), Offset(size.width - 20.dp.toPx(), 0f))
+        // A soft edge says there is more past the end.
+        if (across.canScrollForward) {
+            val rtl = layoutDirection == LayoutDirection.Rtl
+            val wide = 20.dp.toPx()
+            val from = if (rtl) 0f else size.width - wide
+            val shade = listOf(Color.Transparent, Color.Black.copy(alpha = 0.14f))
+            drawRect(Brush.horizontalGradient(if (rtl) shade.reversed() else shade, from, from + wide), Offset(from, 0f), androidx.compose.ui.geometry.Size(wide, size.height))
+        }
     }
     val first = m.columns.firstOrNull() ?: return
     val rest = m.columns.drop(1)
@@ -340,7 +348,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.reportTable(app: App,
             Divider(0.dp)
         }
     }
-    item("end") { if (m.totals) Spacer(Modifier.height(4.dp)) else Txt("${m.text.size} rows", Type.small, erp.faint, Modifier.padding(gutter)) }
+    item("end") { if (m.totals) Spacer(Modifier.height(4.dp)) else Txt(tr("{0} rows", m.text.size), Type.small, erp.faint, Modifier.padding(gutter)) }
 }
 
 /** What it all adds up to stays in sight, and moves sideways with the table. */
@@ -350,7 +358,7 @@ private fun TotalRow(m: ReportModel, across: ScrollState, sizes: List<Dp>) {
     Column(Modifier.background(erp.field)) {
         HorizontalDivider(thickness = 1.dp, color = erp.edge)
         Row(Modifier.fillMaxWidth().navigationBarsPadding().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            Txt(plain(cells.getOrNull(0).orEmpty()).ifBlank { "Total" }, Type.smallStrong, modifier = Modifier.width(sizes[0]).padding(start = gutter, end = 8.dp), lines = 1)
+            Txt(plain(cells.getOrNull(0).orEmpty()).ifBlank { tr("Total") }, Type.smallStrong, modifier = Modifier.width(sizes[0]).padding(start = gutter, end = 8.dp), lines = 1)
             Row(Modifier.horizontalScroll(across)) {
                 for (n in 1 until m.columns.size) Txt(plain(cells.getOrNull(n).orEmpty()), Type.smallStrong, modifier = Modifier.width(sizes[n]).padding(horizontal = 8.dp), lines = 1, align = if (rightAligned(m.columns[n])) TextAlign.End else null)
             }
@@ -362,10 +370,10 @@ private fun TotalRow(m: ReportModel, across: ScrollState, sizes: List<Dp>) {
 private fun Head(m: ReportModel, n: Int, modifier: Modifier) {
     val c = m.columns[n]
     val on = m.by == n
-    Row(Modifier.clickable(m.sortable, "Sort by ${c.label()}") { m.sort(n) }.heightIn(min = 48.dp).then(modifier), if (rightAligned(c)) Arrangement.End else Arrangement.Start, Alignment.CenterVertically) {
+    Row(Modifier.clickable(m.sortable, tr("Sort by {0}", c.label())) { m.sort(n) }.heightIn(min = 48.dp).then(modifier), if (rightAligned(c)) Arrangement.End else Arrangement.Start, Alignment.CenterVertically) {
         Txt(c.label(), Type.tiny, if (on) erp.ink else erp.faint, Modifier.weight(1f, false), 2, if (rightAligned(c)) TextAlign.End else null)
         if (!on && m.sortable) ErpIcon("chevrons-up-down", erp.faint, 12.dp, modifier = Modifier.padding(start = 2.dp))
-        if (on) ErpIcon(if (m.down) "arrow-down" else "arrow-up", erp.ink, 13.dp, if (m.down) "Highest first" else "Lowest first", Modifier.padding(start = 3.dp))
+        if (on) ErpIcon(if (m.down) "arrow-down" else "arrow-up", erp.ink, 13.dp, if (m.down) tr("Highest first") else tr("Lowest first"), Modifier.padding(start = 3.dp))
     }
 }
 
@@ -382,31 +390,31 @@ private fun Cell(app: App, c: JSONObject, row: JSONObject, text: String, style: 
 @Composable
 private fun ReportFilters(app: App, m: ReportModel, onClose: () -> Unit) {
     var pick by remember { mutableStateOf<JSONObject?>(null) }
-    Sheet("Filters", onClose, footer = { Row(Modifier.padding(gutter, 10.dp)) { Btn("Show report", Modifier.fillMaxWidth(), enabled = m.missing.isEmpty()) { onClose(); m.run() } } }) {
+    Sheet(tr("Filters"), onClose, footer = { Row(Modifier.padding(gutter, 10.dp)) { Btn(tr("Show report"), Modifier.fillMaxWidth(), enabled = m.missing.isEmpty()) { onClose(); m.run() } } }) {
         Column(Modifier.padding(bottom = 6.dp), Arrangement.spacedBy(12.dp)) {
             for (f in m.fields) {
                 val key = f.str("fieldname")
-                val label = f.label() + if (f.flag("reqd") || f.flag("mandatory")) " *" else ""
+                val label = tr(f.label()) + if (f.flag("reqd") || f.flag("mandatory")) " *" else ""
                 val list = m.values.optJSONArray(key)
                 val value = list?.strings()?.joinToString(", ") ?: m.values.str(key)
                 val clear: (() -> Unit) = { m.set(key, null) }
                 when (f.str("fieldtype")) {
                     "Check" -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         val on = m.values.flag(key) || value == "1"
-                        Txt(f.label(), Type.body, modifier = Modifier.weight(1f)); Choice("No", !on) { m.set(key, 0) }; Choice("Yes", on) { m.set(key, 1) }
+                        Txt(tr(f.label()), Type.body, modifier = Modifier.weight(1f)); Choice(tr("No"), !on) { m.set(key, 0) }; Choice(tr("Yes"), on) { m.set(key, 1) }
                     }
-                    "Date", "Datetime" -> PickField(label, m.shown(f), "Any", "calendar", onClear = clear) { app.pickDate(value) { m.set(key, it) } }
-                    "DateRange" -> PickField(label, value, "Any", "calendar", onClear = clear) { app.pickDate(list?.optString(0).orEmpty()) { a -> app.pickDate(list?.optString(1).orEmpty()) { b -> m.set(key, JSONArray().put(a).put(b)) } } }
+                    "Date", "Datetime" -> PickField(label, m.shown(f), tr("Any"), "calendar", onClear = clear) { app.pickDate(value) { m.set(key, it) } }
+                    "DateRange" -> PickField(label, value, tr("Any"), "calendar", onClear = clear) { app.pickDate(list?.optString(0).orEmpty()) { a -> app.pickDate(list?.optString(1).orEmpty()) { b -> m.set(key, JSONArray().put(a).put(b)) } } }
                     "Link", "MultiSelectList", "Dynamic Link" -> {
                         val target = if (f.str("fieldtype") == "Dynamic Link") m.values.str(f.str("options")) else f.str("options")
-                        if (target.isBlank() || '\n' in target) Field(label, value, hint = "Separate with commas") { t -> m.set(key, if (t.isBlank()) null else if (f.str("fieldtype") == "MultiSelectList") JSONArray(t.split(',').map { it.trim() }.filter { it.isNotBlank() }) else t) }
-                        else PickField(label, value, "Any", "search", onClear = clear) { pick = f }
+                        if (target.isBlank() || '\n' in target) Field(label, value, hint = tr("Separate with commas")) { t -> m.set(key, if (t.isBlank()) null else if (f.str("fieldtype") == "MultiSelectList") JSONArray(t.split(',').map { it.trim() }.filter { it.isNotBlank() }) else t) }
+                        else PickField(label, value, tr("Any"), "search", onClear = clear) { pick = f }
                     }
                     "Select", "Autocomplete" -> {
                         var open by remember { mutableStateOf(false) }
                         val options = f.str("options").lines().map { it.trim() }.filter { it.isNotBlank() }
-                        PickField(label, value, "Any", onClear = clear) { open = true }
-                        if (open) OptionSheet(f.label(), options.map { o -> Option(o, selected = o == value) { m.set(key, o) } }) { open = false }
+                        PickField(label, value, tr("Any"), onClear = clear) { open = true }
+                        if (open) OptionSheet(tr(f.label()), options.map { o -> Option(tr(o), selected = o == value) { m.set(key, o) } }) { open = false }
                     }
                     else -> Field(label, value) { m.set(key, it.ifBlank { null }) }
                 }
@@ -416,7 +424,7 @@ private fun ReportFilters(app: App, m: ReportModel, onClose: () -> Unit) {
     pick?.let { f ->
         val key = f.str("fieldname")
         val target = if (f.str("fieldtype") == "Dynamic Link") m.values.str(f.str("options")) else f.str("options")
-        LinkSheet(app, target, f.label(), onClose = { pick = null }) { v, _ ->
+        LinkSheet(app, target, tr(f.label()), onClose = { pick = null }) { v, _ ->
             if (f.str("fieldtype") == "MultiSelectList") m.set(key, JSONArray((m.values.optJSONArray(key).strings() + v).distinct())) else m.set(key, v)
         }
     }
@@ -466,7 +474,7 @@ private suspend fun metric(app: App, name: String, saved: Boolean): Metric {
         }
         return Metric(label, app.short(value ?: 0.0, money)) { app.go(Screen.Report(report, filters.toString())) }
     }
-    if (kind == "Custom") throw ErpError("validation", "Desk only")
+    if (kind == "Custom") throw ErpError("validation", tr("Desk only"))
     val dt = doc.str("document_type")
     val filters = app.widgetFilters(doc, false) as JSONArray
     val card = obj("function" to doc.str("function"), "document_type" to dt, "aggregate_function_based_on" to doc.str("aggregate_function_based_on"), "parent_document_type" to doc.str("parent_document_type"))
@@ -528,7 +536,7 @@ private suspend fun chart(app: App, name: String, saved: Boolean): JSONObject {
                 "Account Balance Timeline" -> "erpnext.accounts.dashboard_chart_source.account_balance_timeline.account_balance_timeline.get"
                 "Stock Value by Item Group" -> "erpnext.stock.dashboard_chart_source.stock_value_by_item_group.stock_value_by_item_group.get"
                 "Warehouse wise Stock Value" -> "erpnext.stock.dashboard_chart_source.warehouse_wise_stock_value.warehouse_wise_stock_value.get"
-                else -> throw ErpError("validation", "Desk only")
+                else -> throw ErpError("validation", tr("Desk only"))
             }
             app.get(source, obj("chart_name" to name, "filters" to filters.toString())).optJSONObject("message") ?: JSONObject()
         }
@@ -581,7 +589,7 @@ fun Chart(app: App, json: JSONObject, money: Boolean, by: String = "", total: Do
     val line = erp.line
     val faded = erp.faint
     val count = c.labels.size
-    Column(Modifier.semantics { contentDescription = "Chart. " + c.labels.zip(c.series[0].values).takeLast(12).joinToString { "${it.first}: ${"%.0f".format(it.second)}" } }) {
+    Column(Modifier.semantics { contentDescription = tr("Chart. ") + c.labels.zip(c.series[0].values).takeLast(12).joinToString { "${it.first}: ${"%.0f".format(it.second)}" } }) {
         val at = if (picked in 0 until count) picked else count - 1
         Row(Modifier.padding(bottom = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Txt(c.labels[at], Type.small, erp.faint, lines = 1)
@@ -616,10 +624,12 @@ fun Chart(app: App, json: JSONObject, money: Boolean, by: String = "", total: Do
             }
             if (low < 0) drawLine(faded, Offset(0f, zero), Offset(size.width, zero), 1.dp.toPx())
         }
-        Row(Modifier.padding(top = 6.dp)) {
-            Txt(c.labels.first(), Type.tiny, erp.faint, Modifier.weight(1f), 1)
-            if (count > 4) Txt(c.labels[count / 2], Type.tiny, erp.faint, lines = 1)
-            Txt(c.labels.last(), Type.tiny, erp.faint, Modifier.weight(1f), 1, TextAlign.End)
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(Modifier.padding(top = 6.dp)) {
+                Txt(c.labels.first(), Type.tiny, erp.faint, Modifier.weight(1f), 1)
+                if (count > 4) Txt(c.labels[count / 2], Type.tiny, erp.faint, lines = 1)
+                Txt(c.labels.last(), Type.tiny, erp.faint, Modifier.weight(1f), 1, TextAlign.End)
+            }
         }
     }
 }
@@ -684,14 +694,14 @@ private fun Split(rows: List<Pair<String, Double>>, whole: Double, color: Color)
 fun DashboardScreen(app: App, entry: Entry, name: String) {
     val cards = entry.model("cards") { Load(entry.scope) { app.get("frappe.desk.doctype.dashboard.dashboard.get_permitted_cards", obj("dashboard_name" to name)).rows("message").map { c -> c.str("card") } } }
     val charts = entry.model("charts") { Load(entry.scope) { app.get("frappe.desk.doctype.dashboard.dashboard.get_permitted_charts", obj("dashboard_name" to name)).rows("message").map { c -> c.str("chart") } } }
-    Page(app, name, actions = { IconBtn("external-link", "Open in browser") { app.desk("/desk/dashboard-view/" + enc(name)) } }) { pad ->
+    Page(app, tr(name), actions = { IconBtn("external-link", tr("Open in browser")) { app.desk("/desk/dashboard-view/" + enc(name)) } }) { pad ->
         val error = charts.error ?: cards.error
         if (error != null && charts.data == null && cards.data == null) return@Page Box(Modifier.padding(pad)) { Failure(error) { cards.reload(); charts.reload() } }
         if (charts.busy && charts.data == null) return@Page Skeleton(6, Modifier.padding(pad).padding(gutter, 4.dp))
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = gutter), contentPadding = pad, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item("cards") { Cards(app, entry, cards.data.orEmpty()) }
             items(charts.data.orEmpty()) { ChartCard(app, entry, it) }
-            if (charts.data?.isEmpty() == true && cards.data?.isEmpty() == true) item("none") { Empty("layout-dashboard", "Nothing on this dashboard", "You may not have access to its charts.") }
+            if (charts.data?.isEmpty() == true && cards.data?.isEmpty() == true) item("none") { Empty("layout-dashboard", tr("Nothing on this dashboard"), tr("You may not have access to its charts.")) }
             item("end") { Spacer(Modifier.height(16.dp)) }
         }
     }

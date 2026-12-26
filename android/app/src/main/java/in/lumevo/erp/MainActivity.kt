@@ -42,7 +42,7 @@ class MainActivity : ComponentActivity() {
         app.scope.launch(Dispatchers.Default) { Icons.preload() }
         val crashed = Crash.watch(this)
         app.start(savedInstanceState != null, crashed)
-        setContent { ErpTheme(app.boot == null || app.stack.lastOrNull()?.screen == Screen.Home) { Root(app) } }
+        setContent { Directed { ErpTheme(app.boot == null || app.stack.lastOrNull()?.screen == Screen.Home) { Root(app) } } }
         handle(intent)
         checkUpdates()
     }
@@ -55,7 +55,7 @@ class MainActivity : ComponentActivity() {
         if (i.action == Intent.ACTION_SEND) {
             val link = Regex("https://\\S+").find(i.getStringExtra(Intent.EXTRA_TEXT).orEmpty())?.value
             i.action = null
-            if (link == null) app.say("There is no link in what was shared.") else app.openLink(android.net.Uri.parse(link))
+            if (link == null) app.say(tr("There is no link in what was shared.")) else app.openLink(android.net.Uri.parse(link))
             return
         }
         val uri = i.data ?: return
@@ -90,7 +90,7 @@ class MainActivity : ComponentActivity() {
     fun local(op: String, args: JSONObject) = Native.invoke(op, args).optJSONObject("data") ?: JSONObject()
     fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     fun external(address: String) = app.external(address)
-    fun openWeb(address: String) { runCatching { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(address))) }.onFailure { toast("No browser found.") } }
+    fun openWeb(address: String) { runCatching { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(address))) }.onFailure { toast(tr("No browser found.")) } }
 
     @Deprecated("The scanner and the camera still report back this way")
     override fun onActivityResult(request: Int, result: Int, data: Intent?) {
@@ -139,7 +139,7 @@ private fun Stack(app: App, modifier: Modifier) {
     val forward = app.stack.size >= depth
     AnimatedContent(top, modifier, contentKey = { it.id }, label = "screen", transitionSpec = {
         val from = if (forward) 1 else -1
-        (slideInHorizontally(tween(230)) { it / 7 * from } + fadeIn(tween(180))) togetherWith fadeOut(tween(110))
+        (slideInHorizontally(tween(230)) { it / 7 * from * if (Words.rtl) -1 else 1 } + fadeIn(tween(180))) togetherWith fadeOut(tween(110))
     }) { entry ->
         // Bottom insets belong to the tab bar on the four main screens.
         val root = app.stack.size <= 1
@@ -188,7 +188,7 @@ private fun TabBar(app: App) {
                             Txt(count, Type.tiny, red.bg, Modifier.align(Alignment.TopEnd).offset(x = 9.dp, y = (-5).dp).background(erp.card, CircleShape).padding(2.dp).background(red.fg, CircleShape).padding(horizontal = 5.dp))
                         }
                     }
-                    Txt(t.label, Type.tiny, if (on) erp.ink else erp.faint, Modifier.padding(top = 3.dp))
+                    Txt(tr(t.label), Type.tiny, if (on) erp.ink else erp.faint, Modifier.padding(top = 3.dp))
                 }
             }
         }

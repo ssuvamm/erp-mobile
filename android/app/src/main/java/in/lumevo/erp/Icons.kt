@@ -1,5 +1,8 @@
 package `in`.lumevo.erp
 
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -94,9 +97,13 @@ fun entryIcon(icon: String, kind: String): String = icon.takeIf { it.isNotBlank(
     else -> "file-text"
 }
 
+private val pointing = setOf("arrow-left", "arrow-right", "arrow-up-right", "chevron-right", "external-link", "log-in", "log-out", "send")
+
 @Composable
 fun ErpIcon(name: String, tint: Color = erp.ink, size: Dp = 20.dp, label: String? = null, modifier: Modifier = Modifier) {
-    Icon(remember(name) { Icons.get(name) }, label, modifier.size(size), tint)
+    // Icons that point somewhere turn around when the screen reads right to left.
+    val turned = name in pointing && LocalLayoutDirection.current == LayoutDirection.Rtl
+    Icon(remember(name) { Icons.get(name) }, label, modifier.size(size).then(if (turned) Modifier.scale(-1f, 1f) else Modifier), tint)
 }
 
 @Composable

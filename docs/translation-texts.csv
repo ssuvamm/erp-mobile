@@ -1,0 +1,899 @@
+text,kind,kotlin,flutter,engine
+ Cr,ours,Reports.kt:482,reports.dart:656,
+ Territory,ours,,,report.rs:108
+ and {0} more,has values,FormModel.kt:304,form_model.dart:464,
+-{symbol} {abs},has values,,,format.rs:96
+A change for this document is already in the queue. Review it before saving again.,ours,,,queue.rs:81
+Absent,in Frappe,,,meta.rs:390
+Accepted,in Frappe,,,meta.rs:367
+Account,in Frappe,Fill.kt:98 Fill.kt:103,fill.dart:84 fill.dart:89,
+Account Balance Timeline,ours,Reports.kt:528,reports.dart:793,
+Account changed.,ours,Native.kt:86,native.dart:116,
+Accounts,in Frappe,Icons.kt:78,icons.dart:96,
+Accumulated Values,in Frappe,,,report.rs:378
+Actions,in Frappe,Bulk.kt:216,bulk.dart:352,
+Active,in Frappe,Tools.kt:508,tools.dart:996,meta.rs:367
+Activity,in Frappe,FormScreen.kt:32,form_screen.dart:17,
+Add,in Frappe,FormEdit.kt:174 FormScreen.kt:423 Actions.kt:97,actions.dart:190 form_screen.dart:495 form_edit.dart:481,
+Add a file,ours,Media.kt:86,media.dart:90,
+Add a photo or file,ours,FormEdit.kt:260,form_edit.dart:622,
+Add a tag,ours,Bulk.kt:134,bulk.dart:212,
+Add item,ours,Items.kt:125 Items.kt:131,items.dart:149 items.dart:149,
+Add person,ours,Tools.kt:290 Tools.kt:292,tools.dart:543 tools.dart:543,
+Add tag,ours,Bulk.kt:146,bulk.dart:232,
+Add {0},has values,FormEdit.kt:127 FormEdit.kt:170,form_edit.dart:279 form_edit.dart:355,
+Added {0},has values,Media.kt:97,media.dart:109,
+Address,in Frappe,Fill.kt:96,fill.dart:82,
+Administrator,in Frappe,App.kt:234 FormModel.kt:158,form_model.dart:245 app.dart:335,form.rs:59
+After saving,ours,Tools.kt:184,tools.dart:335,
+Alerts,ours,MainActivity.kt:110 Tabs.kt:146,tabs.dart:245 main.dart:193,
+All,in Frappe,Lists.kt:283 Lists.kt:283 Lists.kt:283 Lists.kt:284 Lists.kt:284,lists.dart:206 lists.dart:206 lists.dart:206 lists.dart:208 lists.dart:208,
+All sections,ours,Ui.kt:225,ui.dart:430,
+All {0},has values,Tools.kt:54,tools.dart:83,
+All {0} fields,has values,FormEdit.kt:209,form_edit.dart:449,
+Allow,in Frappe,Tabs.kt:201,tabs.dart:359,
+Allow changes,ours,Tabs.kt:197,tabs.dart:347 tabs.dart:353,
+Allow changes to {0}?,has values,Tabs.kt:201,tabs.dart:359,
+Amend,in Frappe,FormScreen.kt:131,form_screen.dart:172,
+Any,in Frappe,Reports.kt:398 Reports.kt:399 Reports.kt:403 Reports.kt:408 Lists.kt:418 Lists.kt:421 Lists.kt:427 Lists.kt:434 Lists.kt:441,lists.dart:381 lists.dart:383 lists.dart:393 lists.dart:402 lists.dart:415 reports.dart:579 reports.dart:584 reports.dart:597 reports.dart:601,
+Appearance,in Frappe,Tabs.kt:210 Tabs.kt:240,tabs.dart:374 tabs.dart:374,
+Approvals,ours,Work.kt:32 Tools.kt:486,tools.dart:926 work.dart:22,
+Approved,in Frappe,FormModel.kt:416,form_model.dart:603,meta.rs:367
+Apr,in Frappe,,text.dart:5,
+April,ours,,lists.dart:164,
+Ask HR to link your user to an active employee.,ours,Tools.kt:526,tools.dart:1006,
+Assets,in Frappe,Icons.kt:79,icons.dart:97,
+Assign to,ours,FormScreen.kt:86,form_screen.dart:197,
+Assign to someone,ours,FormScreen.kt:473 Bulk.kt:132,form_screen.dart:197 bulk.dart:210,
+Assign {0} to,has values,Bulk.kt:142,bulk.dart:210,
+Assigned to,in Frappe,,,filters.rs:56
+Assigned to me,ours,Lists.kt:379,lists.dart:297,
+Assigned to you,ours,Work.kt:90 FormScreen.kt:215,form_screen.dart:369 work.dart:127,
+Assigned to {0},has values,FormModel.kt:344,form_model.dart:512,
+Assignment removed,ours,Actions.kt:59,actions.dart:101,
+At ,ours,Tools.kt:530,tools.dart:1025,
+Attach,in Frappe,FormEdit.kt:260 FormScreen.kt:247 FormScreen.kt:254 Bulk.kt:88,form_screen.dart:404 form_edit.dart:621 bulk.dart:148,
+Attach Image,internal: keep English,FormEdit.kt:260 FormScreen.kt:247 FormScreen.kt:254 Bulk.kt:88,form_screen.dart:404 form_edit.dart:621 bulk.dart:148,
+Attach a file or photo,ours,FormScreen.kt:438 FormScreen.kt:475,form_screen.dart:206 form_screen.dart:732,
+Attach as PDF,ours,Actions.kt:123,actions.dart:224,
+Attached PDF,ours,Actions.kt:120,actions.dart:224,
+Attendance,in Frappe,Work.kt:33 Tools.kt:523,tools.dart:1000 work.dart:23,
+Audit Trail,in Frappe,Icons.kt:68,icons.dart:85,
+Aug,in Frappe,,text.dart:5,
+August,ours,,lists.dart:164,
+Authorization,in Frappe,,,realtime.rs:28
+Autocomplete,internal: keep English,Reports.kt:405 FormEdit.kt:232 FormEdit.kt:235,form_edit.dart:559 form_edit.dart:562 reports.dart:600,
+Average,in Frappe,Reports.kt:465 Reports.kt:537,reports.dart:712 reports.dart:825,
+BOM Explorer,in Frappe,Tools.kt:106,tools.dart:195,
+Back,in Frappe,Tabs.kt:69 Ui.kt:84,ui.dart:119 tabs.dart:108,
+Barcode,in Frappe,FormEdit.kt:302 Bulk.kt:88,form_edit.dart:734 bulk.dart:148,
+Based On,in Frappe,,,report.rs:389
+Batch,in Frappe,Fill.kt:91 Tools.kt:382,fill.dart:77 tools.dart:719,
+Becomes {0},has values,FormScreen.kt:91,form_screen.dart:179,
+Between,in Frappe,Lists.kt:443 Lists.kt:445,lists.dart:417 lists.dart:422,filters.rs:88
+Bin,in Frappe,Work.kt:31 Tools.kt:400,tools.dart:742 work.dart:21,
+Browse,ours,Tabs.kt:79,tabs.dart:141,
+Button,in Frappe,Reports.kt:105 FormEdit.kt:53 FormEdit.kt:179 FormScreen.kt:184 FormScreen.kt:297 Bulk.kt:86,form_screen.dart:253 form_edit.dart:20 form_edit.dart:80 form_edit.dart:365 reports.dart:121 bulk.dart:145,meta.rs:50
+Buying,in Frappe,Icons.kt:78,icons.dart:96,
+CRM Deal,ours,Work.kt:34 Tools.kt:107 Tools.kt:555,tools.dart:196 tools.dart:1067 work.dart:24,
+CRM Lead,ours,Work.kt:34 Tools.kt:107 Tools.kt:555,tools.dart:196 tools.dart:1067 work.dart:24,
+Call,in Frappe,Tools.kt:334,tools.dart:642,
+Can read,ours,FormScreen.kt:88,form_screen.dart:201,
+Can read and change,ours,FormScreen.kt:88,form_screen.dart:202,
+Cancel,in Frappe,FormScreen.kt:489 FormModel.kt:301 FormModel.kt:308 Bulk.kt:129,form_model.dart:461 form_model.dart:468 form_screen.dart:221 bulk.dart:206,queue.rs:47
+Cancel document,ours,FormScreen.kt:488,form_screen.dart:221,
+Cancel it,ours,FormScreen.kt:489,form_screen.dart:221,
+Cancel them,ours,Bulk.kt:129,bulk.dart:206,
+Cancel {0} {1}?,has values,Bulk.kt:129,bulk.dart:206,
+Cancel {0}?,has values,FormScreen.kt:489,form_screen.dart:221,
+Cancelled,in Frappe,Lists.kt:281 FormModel.kt:308 Tools.kt:146,lists.dart:198 form_model.dart:468 tools.dart:261,meta.rs:333 meta.rs:389 filters.rs:63
+Change,in Frappe,Items.kt:138,items.dart:212,
+Change a field,ours,Bulk.kt:131,bulk.dart:209,
+Change filters,ours,Reports.kt:270,reports.dart:402,
+Change items,ours,Items.kt:107 FormScreen.kt:470,form_screen.dart:194 items.dart:136,
+Change the order,ours,Lists.kt:289,lists.dart:217,
+Change {0},has values,Bulk.kt:168,bulk.dart:286,
+Change {0} {1},has values,Bulk.kt:166,bulk.dart:249,
+Changed on the server,ours,Tabs.kt:285,tabs.dart:486,
+Chart. ,ours,Reports.kt:584,,
+Chart. {0},has values,,reports.dart:941,
+Chat,in Frappe,Tools.kt:335,tools.dart:643,
+Check,in Frappe,Reports.kt:123 Reports.kt:293 Reports.kt:394 Lists.kt:152 Lists.kt:365 Lists.kt:424 FormEdit.kt:182 FormEdit.kt:226 FormEdit.kt:228 FormScreen.kt:188 FormScreen.kt:254 FormScreen.kt:255 FormScreen.kt:297 Bulk.kt:192,records.dart:27 lists.dart:284 lists.dart:387 form_screen.dart:257 form_screen.dart:422 form_screen.dart:428 form_edit.dart:20 form_edit.dart:373 form_edit.dart:527 form_edit.dart:531 reports.dart:145 reports.dart:373 reports.dart:571 bulk.dart:270,format.rs:134 report.rs:378 meta.rs:59 form.rs:189
+Check for updates,ours,Tabs.kt:218,,
+Check in,ours,Tools.kt:532,tools.dart:1027,
+Check it is you,ours,SignIn.kt:98,sign_in.dart:140,
+Check out,ours,Tools.kt:532,tools.dart:1027,
+Check the server,ours,Tabs.kt:285,tabs.dart:486,
+Check the server before saving again. This change may already have been saved.,ours,,,queue.rs:8
+Check-in history,ours,Tools.kt:537,tools.dart:1008,
+Checked in,ours,Tools.kt:520,tools.dart:984,
+Checked out,ours,Tools.kt:520,tools.dart:984,
+Choose,ours,Reports.kt:269 FormEdit.kt:240,form_edit.dart:572 reports.dart:400,
+Choose a field,ours,Bulk.kt:178 Bulk.kt:200,bulk.dart:268 bulk.dart:301,
+Choose a file,ours,Media.kt:86,media.dart:93,
+Choose a photo,ours,Media.kt:86,media.dart:92,
+Choose an item,ours,Tools.kt:451 Tools.kt:463,tools.dart:855,
+Choose dates,in Frappe,Lists.kt:444,lists.dart:418,
+Choose filters first,ours,Reports.kt:269,reports.dart:400,
+Choose or scan an item to see each warehouse.,ours,Tools.kt:459,tools.dart:879,
+Choose up to $_prints documents to print at once.,has values,,bulk.dart:108,
+Choose up to {0} documents to print at once.,has values,Bulk.kt:73,,
+Choose {0},has values,Ui.kt:323,ui.dart:667,
+Choose {0} first,has values,FormEdit.kt:247,form_edit.dart:583,
+Chosen now,ours,Tabs.kt:255 FormEdit.kt:368,tabs.dart:424 link_sheet.dart:136,
+Clear,in Frappe,Lists.kt:261 Lists.kt:372 FormEdit.kt:403 Tools.kt:455,lists.dart:340 ui.dart:1090 tools.dart:864 form_edit.dart:819,
+Clear all,in Frappe,Lists.kt:217,lists.dart:141,
+Clear {0},has values,Ui.kt:331,ui.dart:692,
+Client ID,in Frappe,SignIn.kt:112,sign_in.dart:201,
+Close,in Frappe,Items.kt:138 Home.kt:201 FormEdit.kt:89 Actions.kt:34 Actions.kt:35 Actions.kt:41 Actions.kt:46,home.dart:345 actions.dart:66 actions.dart:67 actions.dart:77 actions.dart:83 items.dart:212 form_edit.dart:173,
+Close search,ours,Lists.kt:184,lists.dart:62,
+Closed,in Frappe,Items.kt:22 Items.kt:23 Actions.kt:33 Actions.kt:34 Actions.kt:35 Actions.kt:39 Actions.kt:41 Actions.kt:45 Actions.kt:46 FormModel.kt:415 Tools.kt:146,actions.dart:65 actions.dart:66 actions.dart:67 actions.dart:74 actions.dart:77 actions.dart:82 actions.dart:83 form_model.dart:602 items.dart:23 items.dart:24 tools.dart:261,meta.rs:367
+Code,in Frappe,FormEdit.kt:288 SignIn.kt:124 FormScreen.kt:291,form_screen.dart:427 form_edit.dart:710 sign_in.dart:221,
+Column Break,internal: keep English,Reports.kt:105 FormEdit.kt:179 FormScreen.kt:297 FormModel.kt:30 Bulk.kt:86,form_model.dart:52 form_edit.dart:20 form_edit.dart:365 reports.dart:121 bulk.dart:145,meta.rs:42 meta.rs:273
+Coming up,ours,Lists.kt:314,lists.dart:166,
+Comment,in Frappe,FormScreen.kt:472,form_screen.dart:196,
+Comment on {0},has values,FormScreen.kt:447,form_screen.dart:234,
+Company,in Frappe,Fill.kt:96 Fill.kt:97 Fill.kt:116,fill.dart:82 fill.dart:83 fill.dart:141,report.rs:371 report.rs:371 report.rs:387 report.rs:387 report.rs:400 report.rs:400 form.rs:177
+Completed,in Frappe,Actions.kt:39 Tools.kt:146,actions.dart:74 tools.dart:261,meta.rs:367
+Connect to your site,ours,SignIn.kt:98,sign_in.dart:140,
+Contact,in Frappe,Fill.kt:97 Tools.kt:107,fill.dart:83 tools.dart:196,
+Contains,in Frappe,Lists.kt:450,lists.dart:428,
+Continue,in Frappe,SignIn.kt:113,sign_in.dart:202,
+Continue editing,ours,Tabs.kt:298,tabs.dart:506,
+Converted,ours,,,meta.rs:368
+Cookie,ours,,,realtime.rs:27
+Cost Center,in Frappe,Fill.kt:105 Fill.kt:105,fill.dart:91 fill.dart:91,
+Could not connect to the ERP site. Check the address and your connection.,ours,,,client.rs:60
+Could not fill in the details of {0}. {1},has values,FormModel.kt:234,form_model.dart:373,
+Could not fill in the item. {0},has values,FormModel.kt:252,form_model.dart:397,
+Could not find your location. Try again near a window.,ours,Media.kt:61,media.dart:64,
+Could not prepare this request.,ours,,,client.rs:56
+Could not read this response.,ours,Native.kt:36,engine.dart:58,
+Could not set up a secure connection.,ours,,,client.rs:27
+Could not use the storage on this phone: {e},has values,,,error.rs:49
+Count,in Frappe,Reports.kt:465 Reports.kt:474,reports.dart:709 reports.dart:724,
+Create,in Frappe,FormScreen.kt:129,form_screen.dart:168,
+Create from {0},has values,FormScreen.kt:89,form_screen.dart:168,
+Created,in Frappe,,,filters.rs:58
+Created ,ours,Lists.kt:302,lists.dart:157,
+Created by,ours,,,filters.rs:55
+Created by me,ours,Lists.kt:380,lists.dart:298,
+Created this,ours,FormScreen.kt:400,form_screen.dart:480,
+Credit Note Issued,in Frappe,,,meta.rs:395
+Currency,in Frappe,Reports.kt:125 Reports.kt:168 Reports.kt:265 Reports.kt:265 Reports.kt:312 Reports.kt:462 Reports.kt:474 Lists.kt:149 Lists.kt:155 Lists.kt:338 FormEdit.kt:140 FormEdit.kt:182 FormEdit.kt:214 FormEdit.kt:298 FormEdit.kt:299 FormScreen.kt:189 FormScreen.kt:198 FormScreen.kt:300 FormScreen.kt:311,records.dart:22 records.dart:31 lists.dart:243 form_screen.dart:258 form_screen.dart:320 form_edit.dart:26 form_edit.dart:40 form_edit.dart:306 form_edit.dart:373 form_edit.dart:504 form_edit.dart:728 form_edit.dart:729 reports.dart:34 reports.dart:147 reports.dart:210 reports.dart:391 reports.dart:391 reports.dart:705 reports.dart:728,format.rs:129 format.rs:130 boot.rs:261 meta.rs:59 form.rs:178
+Custom,in Frappe,Reports.kt:469 Reports.kt:514 Reports.kt:526 Reports.kt:537,reports.dart:717 reports.dart:801 reports.dart:819 reports.dart:825,
+Customer,in Frappe,Tabs.kt:78 Fill.kt:72 Fill.kt:79 Fill.kt:93 Fill.kt:136 FormModel.kt:424 FormModel.kt:425 Tools.kt:107,fill.dart:57 fill.dart:64 fill.dart:79 fill.dart:172 tabs.dart:134 form_model.dart:614 form_model.dart:615 tools.dart:196,report.rs:108 report.rs:403 report.rs:403
+Dark,in Frappe,Theme.kt:121,theme.dart:96,
+Dashboard,in Frappe,App.kt:142 App.kt:162 App.kt:269 App.kt:297 App.kt:297 Home.kt:293 Home.kt:298 Icons.kt:91,home.dart:509 home.dart:522 app.dart:387 app.dart:413 app.dart:414 icons.dart:111,boot.rs:91
+Dashboard Chart,in Frappe,Reports.kt:512,reports.dart:799,
+Data,in Frappe,Reports.kt:142 Lists.kt:338 Lists.kt:365 Fill.kt:27 FormScreen.kt:299,fill.dart:31 lists.dart:243 lists.dart:284 form_edit.dart:24 reports.dart:169,report.rs:45
+Date,in Frappe,Reports.kt:80 Reports.kt:293 Reports.kt:398 Lists.kt:152 Lists.kt:153 Lists.kt:298 Lists.kt:338 Lists.kt:365 Lists.kt:430 FormEdit.kt:140 FormEdit.kt:250 Bulk.kt:182,records.dart:27 records.dart:29 lists.dart:153 lists.dart:243 lists.dart:284 lists.dart:398 form_edit.dart:306 form_edit.dart:592 reports.dart:75 reports.dart:373 reports.dart:578 bulk.dart:274,format.rs:135 report.rs:373 report.rs:374 report.rs:401 report.rs:402 meta.rs:235 form.rs:191
+Date Range,in Frappe,,,report.rs:372
+Datetime,internal: keep English,Reports.kt:398 Lists.kt:298 Lists.kt:338 Lists.kt:365 Lists.kt:430 FormEdit.kt:252,lists.dart:153 lists.dart:243 lists.dart:284 lists.dart:398 form_edit.dart:602 reports.dart:578,format.rs:136 form.rs:192
+Deals,ours,Tools.kt:555,tools.dart:1067,
+Debit Note,in Frappe,FormModel.kt:434,form_model.dart:624,
+Debit Note Issued,in Frappe,,,meta.rs:396
+Dec,in Frappe,,text.dart:5,
+December,ours,,lists.dart:164,
+Delete,in Frappe,FormScreen.kt:491 FormScreen.kt:492 Bulk.kt:138 Bulk.kt:138,form_screen.dart:224 form_screen.dart:224 bulk.dart:221 bulk.dart:221,
+Delete {0},has values,Actions.kt:64,actions.dart:109,
+Delete {0} {1}?,has values,Bulk.kt:138,bulk.dart:221,
+Delete {0}?,has values,FormScreen.kt:492,form_screen.dart:224,
+Deleted $_name,has values,,form_model.dart:488,
+Deleted {0},has values,FormModel.kt:322,,
+Delivered,ours,Items.kt:23,items.dart:24,meta.rs:367
+Delivery Note,in Frappe,Fill.kt:13 Actions.kt:22 Actions.kt:43 FormModel.kt:427 FormModel.kt:428 FormModel.kt:429 FormModel.kt:429 Tools.kt:295 Tools.kt:385,actions.dart:49 actions.dart:80 fill.dart:10 form_model.dart:617 form_model.dart:618 form_model.dart:619 form_model.dart:619 tools.dart:561 tools.dart:699,
+Desk only,ours,Reports.kt:469 Reports.kt:531,reports.dart:717 reports.dart:820,
+Details,in Frappe,FormModel.kt:17,form_model.dart:23,
+Disabled,in Frappe,,,meta.rs:356
+Discard,in Frappe,Items.kt:105 FormScreen.kt:54,form_screen.dart:71 items.dart:186,
+Discard changes?,in Frappe,Items.kt:105 FormScreen.kt:54,form_screen.dart:71 items.dart:186,
+Do Not Contact,in Frappe,Tools.kt:328,tools.dart:630,
+Doc,ours,App.kt:139 App.kt:161,,
+Document {} {word},has values,,,filters.rs:66
+Documents made from this one will show here.,ours,FormScreen.kt:371,form_screen.dart:686,
+Domain Enrichment,ours,Icons.kt:66,icons.dart:83,
+Done,in Frappe,Tabs.kt:246 FormEdit.kt:174 FormEdit.kt:404 Actions.kt:58,actions.dart:100 tabs.dart:433 form_edit.dart:481 form_edit.dart:825,
+Done so far,ours,Tools.kt:184,tools.dart:335,
+Draft,in Frappe,App.kt:140 App.kt:161 Lists.kt:281 Tabs.kt:247 Actions.kt:33 Actions.kt:34,actions.dart:65 actions.dart:66 lists.dart:198 tabs.dart:413,meta.rs:338 filters.rs:61
+Draft orders and workflow requests show here.,ours,Tools.kt:493,tools.dart:944,
+Drafts saved while offline,ours,Tabs.kt:205,tabs.dart:370,
+Due ,ours,Tools.kt:71,,
+Due {0}{1},has values,,tools.dart:124,
+Duplicate,in Frappe,FormScreen.kt:481,form_screen.dart:213,
+Duration,in Frappe,Reports.kt:312 FormEdit.kt:214 FormEdit.kt:299,form_edit.dart:504 form_edit.dart:728 reports.dart:34,format.rs:138 meta.rs:59
+Dynamic Link,internal: keep English,Reports.kt:374 Reports.kt:400 Reports.kt:401 Reports.kt:418 FormEdit.kt:244 FormScreen.kt:243 FormScreen.kt:299 FormModel.kt:211,form_model.dart:335 form_screen.dart:403 form_edit.dart:24 form_edit.dart:575 reports.dart:491 reports.dart:590 reports.dart:591,
+ERP Mobile,ours,SignIn.kt:91 Native.kt:151,main.dart:121 sign_in.dart:160 crash.dart:10,
+"ERP Mobile {0} ({1}), Android {2}, {3} {4} ",has values,Crash.kt:30,,
+ERP updates,ours,Native.kt:147,,
+ERPNext leads,ours,Tools.kt:555,tools.dart:1067,
+Each one moves to its next step.,ours,Bulk.kt:126,bulk.dart:199,
+Earlier,ours,Tabs.kt:153,tabs.dart:240,
+Earlier this month,ours,Lists.kt:318,lists.dart:174,
+Edit,in Frappe,FormScreen.kt:122 FormScreen.kt:465,form_screen.dart:159 form_screen.dart:191,
+Editing {0},has values,FormScreen.kt:67,form_screen.dart:102,
+Email,in Frappe,FormEdit.kt:292 FormScreen.kt:249 Tools.kt:336,form_screen.dart:413 tools.dart:644 form_edit.dart:715,
+Email on its way,ours,FormModel.kt:369,form_model.dart:544,
+Email or username,ours,SignIn.kt:118,sign_in.dart:215,
+Email {0},has values,Actions.kt:115,actions.dart:214,
+Employee,in Frappe,App.kt:512 App.kt:513 Tabs.kt:78 Fill.kt:94 Tools.kt:292 Tools.kt:508,fill.dart:80 tabs.dart:134 tools.dart:543 tools.dart:996 app.dart:783 app.dart:784,
+Employee Checkin,in Frappe,Work.kt:33 Tools.kt:514 Tools.kt:519 Tools.kt:527 Tools.kt:531 Tools.kt:537 Tools.kt:541,tools.dart:981 tools.dart:1007 tools.dart:1008 tools.dart:1012 tools.dart:1026 tools.dart:1039 work.dart:23,
+Empty,in Frappe,FormScreen.kt:330,form_screen.dart:609,
+Empty fields,ours,,form_screen.dart:306,
+Enabled,in Frappe,,,meta.rs:358 meta.rs:399
+End Date,in Frappe,,,report.rs:374
+End Year,in Frappe,,,report.rs:376
+Enough materials for this many: ,ours,Tools.kt:170,tools.dart:290,
+Enter the address of your ERPNext site.,ours,,,route.rs:204
+Enter the address you use to open ERPNext in a browser.,ours,SignIn.kt:101,sign_in.dart:143,
+Enter the code from your authenticator app or message.,ours,SignIn.kt:103,sign_in.dart:145,
+Enter the code from your authenticator app.,ours,,,auth.rs:135
+Enter your email and password.,ours,SignIn.kt:77,sign_in.dart:100,
+Error,in Frappe,,,meta.rs:390
+Every document that points here changes with it.,ours,Actions.kt:78,actions.dart:157,
+Every row of {0} gets this value.,has values,Bulk.kt:185,bulk.dart:277,
+Excel,in Frappe,Reports.kt:279,reports.dart:347,
+Expected an object of request parameters.,ours,,,client.rs:222
+Expense Claim,in Frappe,Work.kt:33 FormModel.kt:416 FormModel.kt:419 Tools.kt:537,form_model.dart:603 form_model.dart:608 tools.dart:1008 work.dart:23,
+Expenses,in Frappe,Icons.kt:81 Tools.kt:537,tools.dart:1008 icons.dart:99,
+Expired,in Frappe,Items.kt:24 Items.kt:25,items.dart:25 items.dart:26,meta.rs:389
+Exploded materials,ours,Tools.kt:106,tools.dart:195,
+Export as CSV,ours,Bulk.kt:137,bulk.dart:219,
+Export to CSV,ours,Reports.kt:280,reports.dart:348,
+Export to Excel,ours,Reports.kt:279,reports.dart:347,
+Failed,in Frappe,,,meta.rs:390
+Feature,ours,FormEdit.kt:267,form_edit.dart:629,
+Feb,in Frappe,,text.dart:5,
+February,ours,,lists.dart:164,
+Field,in Frappe,Bulk.kt:178,bulk.dart:268,
+File deleted,ours,Actions.kt:65,actions.dart:109,
+Files,in Frappe,FormScreen.kt:423,form_screen.dart:495,
+Filter Based On,in Frappe,,,report.rs:372
+Filters,in Frappe,Reports.kt:246 Reports.kt:385 Lists.kt:189 Lists.kt:370,lists.dart:69 lists.dart:280 reports.dart:344 reports.dart:543,
+Filters saved as {0},has values,Lists.kt:133,records.dart:193,
+"Filters, {0} in use",has values,Lists.kt:189,lists.dart:69,
+Find {0},has values,FormEdit.kt:247,form_edit.dart:583,
+Fiscal Year,in Frappe,,,report.rs:375 report.rs:376 report.rs:391 report.rs:391
+Fiscal Year Date Range,ours,,,report.rs:372
+Float,internal: keep English,Reports.kt:125 Reports.kt:312 Lists.kt:155 Lists.kt:338 FormEdit.kt:140 FormEdit.kt:182 FormEdit.kt:214 FormEdit.kt:299 FormEdit.kt:300 FormScreen.kt:189 FormScreen.kt:300 FormScreen.kt:311,records.dart:31 lists.dart:243 form_screen.dart:258 form_edit.dart:26 form_edit.dart:40 form_edit.dart:306 form_edit.dart:373 form_edit.dart:504 form_edit.dart:724 form_edit.dart:728 reports.dart:34 reports.dart:147,format.rs:131 meta.rs:59
+Fold,internal: keep English,Reports.kt:105 FormEdit.kt:179 FormModel.kt:30 Bulk.kt:86,form_model.dart:52 form_edit.dart:365 reports.dart:121 bulk.dart:145,meta.rs:42 meta.rs:273
+Follow,in Frappe,FormScreen.kt:480,form_screen.dart:212,
+For example: Open this month,ours,Actions.kt:134,actions.dart:242,
+Form,in Frappe,App.kt:294 App.kt:294,app.dart:407,
+Free and open source,ours,Tabs.kt:226,tabs.dart:390,
+From Date,in Frappe,,,report.rs:401
+From your administrator,ours,SignIn.kt:112,sign_in.dart:201,
+Full list,ours,Tools.kt:558,tools.dart:1079,
+GST India,ours,Icons.kt:80,icons.dart:98,
+Geolocation,internal: keep English,FormEdit.kt:265 Bulk.kt:88,form_edit.dart:625 bulk.dart:148,
+Getting {0}…,has values,Reports.kt:215 Media.kt:144,media.dart:126 reports.dart:272,
+Go to,ours,Ui.kt:227,ui.dart:432,
+Good pieces made: ,ours,Tools.kt:170,tools.dart:290,
+Group By,in Frappe,,,report.rs:390
+Guest,ours,,,boot.rs:138 client.rs:148 client.rs:159
+HR Setup,in Frappe,Home.kt:46 Icons.kt:80,home.dart:14 icons.dart:98,
+HTML Editor,internal: keep English,FormEdit.kt:282 FormScreen.kt:291,form_screen.dart:427 form_edit.dart:665,format.rs:140
+Half Day,in Frappe,,,meta.rs:385
+Heading,in Frappe,Reports.kt:105 FormEdit.kt:225 FormScreen.kt:184 Bulk.kt:86,form_screen.dart:253 form_edit.dart:526 reports.dart:121 bulk.dart:145,meta.rs:50
+Hide empty fields,ours,FormScreen.kt:169,form_screen.dart:306,
+Highest first,ours,Reports.kt:368,reports.dart:480,
+Hold,in Frappe,Actions.kt:35,actions.dart:67,
+Home,in Frappe,App.kt:287 MainActivity.kt:109 Home.kt:183,home.dart:308 main.dart:193 app.dart:402,
+How many good pieces since this run started?,ours,Tools.kt:282,tools.dart:514,
+"If you save a draft without a connection, it waits here until you are back online.",ours,Tabs.kt:281,tabs.dart:481,
+Image,in Frappe,FormEdit.kt:53 FormEdit.kt:179 FormScreen.kt:184 FormScreen.kt:297 Bulk.kt:86,form_screen.dart:253 form_edit.dart:20 form_edit.dart:80 form_edit.dart:365 bulk.dart:145,meta.rs:50
+In Process,in Frappe,Tools.kt:37 Tools.kt:295,tools.dart:27 tools.dart:561,meta.rs:370
+In process,ours,Tools.kt:37,tools.dart:27,
+Incoming,in Frappe,Tools.kt:295 Tools.kt:295 Tools.kt:295,tools.dart:561 tools.dart:561 tools.dart:561,
+India,ours,Tools.kt:335,tools.dart:643,
+Insights,in Frappe,Icons.kt:66,icons.dart:83,
+Inspect quality,ours,Tools.kt:313,tools.dart:606,
+Inspect which item?,ours,Tools.kt:314,tools.dart:606,
+Int,internal: keep English,Reports.kt:124 Reports.kt:312 Lists.kt:155 Lists.kt:338 FormEdit.kt:140 FormEdit.kt:182 FormEdit.kt:214 FormEdit.kt:290 FormEdit.kt:299 FormScreen.kt:189 FormScreen.kt:300 FormScreen.kt:311,records.dart:31 lists.dart:243 form_screen.dart:258 form_edit.dart:26 form_edit.dart:40 form_edit.dart:306 form_edit.dart:373 form_edit.dart:504 form_edit.dart:712 form_edit.dart:728 reports.dart:34 reports.dart:146,format.rs:133 meta.rs:59
+Invalid file contents.,ours,,,client.rs:244
+Invalid file name.,ours,,,client.rs:236
+Invalid request.,ours,,,lib.rs:287
+Invalid sign-in address.,ours,,,auth.rs:192
+Issued,in Frappe,,,meta.rs:369
+It will no longer wait for an invoice.,ours,Actions.kt:46,actions.dart:83,
+Item,in Frappe,Work.kt:31 Items.kt:131 Home.kt:114 Tabs.kt:70 Tabs.kt:78 Fill.kt:82 Fill.kt:141 Tools.kt:105 Tools.kt:233 Tools.kt:348 Tools.kt:381 Tools.kt:412 Tools.kt:444 Tools.kt:463,home.dart:168 fill.dart:68 fill.dart:69 fill.dart:70 fill.dart:71 fill.dart:178 tabs.dart:109 tabs.dart:134 items.dart:149 tools.dart:189 tools.dart:421 tools.dart:718 tools.dart:756 tools.dart:822 tools.dart:855 work.dart:21 app.dart:654,report.rs:389 report.rs:392 report.rs:392
+Item Item Group {party} {party} Group{more} Project,has values,,,report.rs:389
+Item {party},has values,,,report.rs:390
+Items,in Frappe,Items.kt:109,items.dart:169,
+Items updated,ours,FormModel.kt:385,form_model.dart:561,
+"Items, batches, serial numbers and warehouses are recognised.",ours,Tools.kt:375,tools.dart:714,
+Jan,in Frappe,,text.dart:5,
+January,ours,,lists.dart:164,
+Job Card,in Frappe,Work.kt:29 Work.kt:40 Work.kt:43 Work.kt:54 FormModel.kt:179 FormModel.kt:181 Tools.kt:34 Tools.kt:104 Tools.kt:131 Tools.kt:147 Tools.kt:147 Tools.kt:154 Tools.kt:248 Tools.kt:255,form_model.dart:270 form_model.dart:274 tools.dart:25 tools.dart:62 tools.dart:66 tools.dart:187 tools.dart:236 tools.dart:265 tools.dart:266 tools.dart:280 tools.dart:384 tools.dart:396 work.dart:19 work.dart:29 work.dart:31 work.dart:53,meta.rs:336
+Job cards,ours,Work.kt:29 Tools.kt:34,tools.dart:25 work.dart:19,
+Job running,ours,Work.kt:56,work.dart:64,
+Jul,ours,,text.dart:5,
+July,in Frappe,,lists.dart:164,
+Jun,ours,,text.dart:5,
+June,in Frappe,,lists.dart:164,
+Large,in Frappe,Theme.kt:126,theme.dart:108,
+Largest,ours,Theme.kt:126,theme.dart:109,
+Last 7 days,ours,Lists.kt:317 Lists.kt:434,lists.dart:172 lists.dart:404,
+Last month,ours,Lists.kt:436,lists.dart:406,
+Last updated,in Frappe,,,filters.rs:57
+Lead,in Frappe,Work.kt:34 Fill.kt:95 FormModel.kt:424 Tools.kt:107 Tools.kt:555,fill.dart:81 form_model.dart:614 tools.dart:196 tools.dart:1067 work.dart:24,
+Lead Syncing,ours,Icons.kt:66,icons.dart:83,
+Leads,in Frappe,Work.kt:34 Tools.kt:555,tools.dart:1067 work.dart:24,
+Leads and deals,ours,Tools.kt:557 Tools.kt:558,tools.dart:1073 tools.dart:1078,
+Leave,in Frappe,Tools.kt:537,tools.dart:1008,
+Leave Application,in Frappe,Work.kt:33 Tools.kt:537 Tools.kt:543,tools.dart:1008 tools.dart:1043 work.dart:23,
+Leave sample data,ours,Tabs.kt:233,tabs.dart:396,
+Leaves,in Frappe,Icons.kt:80,icons.dart:98,
+"Left empty, the field is cleared in all of them.",ours,Bulk.kt:184,bulk.dart:276,
+Light,in Frappe,Theme.kt:121,theme.dart:95,
+Link,in Frappe,Reports.kt:134 Reports.kt:134 Reports.kt:157 Reports.kt:374 Reports.kt:400 Lists.kt:338 Lists.kt:365 Lists.kt:418 FormEdit.kt:186 FormEdit.kt:244 FormEdit.kt:245 FormEdit.kt:248 Fill.kt:21 Fill.kt:26 FormScreen.kt:191 FormScreen.kt:243 FormScreen.kt:299,fill.dart:20 fill.dart:28 lists.dart:243 lists.dart:284 lists.dart:380 form_screen.dart:261 form_screen.dart:403 form_edit.dart:24 form_edit.dart:382 form_edit.dart:575 form_edit.dart:576 form_edit.dart:590 reports.dart:158 reports.dart:158 reports.dart:195 reports.dart:491 reports.dart:590,report.rs:371 report.rs:375 report.rs:376 report.rs:387 report.rs:391 report.rs:400 report.rs:403 form.rs:176
+Linked,in Frappe,FormScreen.kt:31,form_screen.dart:16,
+Links,in Frappe,Home.kt:289,home.dart:505,
+Links are off in the sample.,ours,App.kt:320,app.dart:447,
+List,in Frappe,App.kt:289 App.kt:289 App.kt:483 Home.kt:37 Home.kt:186 Home.kt:233 Tabs.kt:50,home.dart:311 home.dart:388 tabs.dart:127 app.dart:146 app.dart:405 app.dart:758,
+List Filter,in Frappe,Lists.kt:132 Lists.kt:362,records.dart:192 lists.dart:277,
+Listing,ours,App.kt:138 App.kt:160,,
+Lists,in Frappe,Tabs.kt:87,tabs.dart:162,
+Live updates are unavailable.,ours,,,realtime.rs:12
+Loading,in Frappe,Ui.kt:410,ui.dart:859,
+Location is needed for this. You can allow it in Android settings.,ours,Media.kt:68,,
+Location is needed for this. You can allow it in the phone settings.,ours,,media.dart:59,
+Location is not allowed for this app.,ours,Media.kt:63,,
+Location saved,ours,FormEdit.kt:265,form_edit.dart:626,
+Long Int,internal: keep English,FormEdit.kt:214,form_edit.dart:504,format.rs:133 meta.rs:59
+Long Text,internal: keep English,FormEdit.kt:288 FormScreen.kt:291,form_screen.dart:427 form_edit.dart:710,format.rs:140
+Look around with sample data,ours,SignIn.kt:131,sign_in.dart:183,
+Look up,ours,Tools.kt:374,tools.dart:710,
+Look up what is in stock,ours,Tools.kt:459,tools.dart:879,
+Lost,in Frappe,Items.kt:24,items.dart:25,meta.rs:389
+Lowest first,ours,Reports.kt:368 Lists.kt:343,lists.dart:255 reports.dart:480,
+Made,ours,Tools.kt:120,tools.dart:218,
+Made-up data you can change freely,ours,Tabs.kt:220,tabs.dart:383,
+Manufacture,in Frappe,Tools.kt:167 Tools.kt:170 Tools.kt:170,tools.dart:289 tools.dart:301,
+Manufactured,ours,,,meta.rs:369
+Manufacturing,in Frappe,Icons.kt:78,icons.dart:96,
+Mar,in Frappe,,text.dart:5,
+March,ours,,lists.dart:164,
+Mark all read,ours,Tabs.kt:146,tabs.dart:245,
+Mark my part as done,ours,Actions.kt:58,actions.dart:100,
+Markdown Editor,internal: keep English,FormEdit.kt:288 FormScreen.kt:291,form_screen.dart:427 form_edit.dart:710,format.rs:141
+Material Request,in Frappe,Fill.kt:15 Fill.kt:86 Actions.kt:22 Actions.kt:37 FormModel.kt:427 FormModel.kt:430 Tools.kt:357 Tools.kt:385,actions.dart:49 actions.dart:69 fill.dart:12 fill.dart:71 form_model.dart:617 form_model.dart:620 tools.dart:699 app.dart:665,
+Material Transfer for Manufacture,in Frappe,Tools.kt:165,tools.dart:296,
+Material Transferred,in Frappe,Tools.kt:34,tools.dart:25,meta.rs:392
+Materials moved,ours,Tools.kt:122,tools.dart:221,
+Maximum,in Frappe,Reports.kt:465,reports.dart:710,
+May,in Frappe,,text.dart:5 lists.dart:164,
+"Mentions, assignments and shared documents show up here.",ours,Tabs.kt:152,tabs.dart:256,
+Message,in Frappe,Actions.kt:119,actions.dart:222,
+Minimum,in Frappe,Reports.kt:465,reports.dart:711,
+Missing account or absolute database path.,ours,,,cache.rs:24
+Missing draft ID.,ours,,,queue.rs:112
+Missing file contents.,ours,,,client.rs:242
+Missing or invalid {key}.,has values,,,client.rs:21
+Module,in Frappe,App.kt:136 App.kt:160,,
+Modules,in Frappe,Home.kt:54,home.dart:37,
+Monthly,in Frappe,,,report.rs:388
+Monthly Quarterly Half-Yearly Yearly,ours,,,report.rs:377 report.rs:388
+More,in Frappe,Reports.kt:247 Home.kt:54,home.dart:37 reports.dart:345,
+More actions,in Frappe,FormScreen.kt:70,form_screen.dart:107,
+More fields,ours,Lists.kt:395,lists.dart:324,
+"Most fields lock after this, and stock or accounts may be posted.",ours,FormScreen.kt:124 FormScreen.kt:467 Bulk.kt:128,form_screen.dart:176 bulk.dart:203,
+Move materials,ours,Tools.kt:165 Tools.kt:170,tools.dart:290 tools.dart:296,
+Move {0},has values,FormScreen.kt:90,form_screen.dart:178,
+Movements,ours,Tools.kt:428,tools.dart:786,
+My settings,ours,Tabs.kt:217,tabs.dart:378,
+Name,in Frappe,Actions.kt:134 FormModel.kt:300,actions.dart:242 form_model.dart:460,
+Name *,ours,FormEdit.kt:77,form_edit.dart:135,
+Needed,ours,FormEdit.kt:301 Ui.kt:334,ui.dart:700 form_edit.dart:732,
+Needs a fix,ours,Tabs.kt:285,tabs.dart:486,
+New,in Frappe,App.kt:295 App.kt:295 App.kt:295 Home.kt:222 Ui.kt:432,home.dart:318 ui.dart:913 app.dart:409 app.dart:410 app.dart:410,
+New name,ours,Actions.kt:77,actions.dart:156,
+New ones will show here.,ours,Tools.kt:566,tools.dart:1093,
+New tag,ours,Actions.kt:96,actions.dart:189,
+New {0},has values,Lists.kt:190 Tabs.kt:89 FormEdit.kt:372 FormScreen.kt:67 FormModel.kt:84 Tools.kt:541,lists.dart:70 tabs.dart:168 form_model.dart:131 form_screen.dart:101 link_sheet.dart:146 tools.dart:1040,
+Newest or highest first,ours,Lists.kt:342,lists.dart:254,
+Next step,in Frappe,FormScreen.kt:126,form_screen.dart:162,
+No,in Frappe,Reports.kt:396 Lists.kt:427 FormEdit.kt:182 FormScreen.kt:254,lists.dart:393 form_screen.dart:423 form_edit.dart:373 reports.dart:575,format.rs:134
+No App,ours,,,auth.rs:147
+No access,in Frappe,Ui.kt:399,ui.dart:830,
+No app on this phone can do that.,ours,Media.kt:79,,
+No app on this phone can open that file.,ours,Media.kt:156,media.dart:140,
+No app on this phone can open that.,ours,App.kt:324,app.dart:451 app.dart:453,
+No browser found.,ours,MainActivity.kt:93,,
+No changes,ours,FormScreen.kt:109,form_screen.dart:129,
+No connection,ours,Ui.kt:398,ui.dart:830,
+No date,ours,Lists.kt:310,lists.dart:159,
+No employee record,ours,Tools.kt:526,tools.dart:1006,
+No linked documents,ours,FormScreen.kt:353,form_screen.dart:663,
+No longer shared,ours,Actions.kt:62,actions.dart:106,
+No match,ours,FormEdit.kt:363 Bulk.kt:203,link_sheet.dart:125 bulk.dart:318,
+"No more can be delivered, received or made against it until it is reopened.",ours,Actions.kt:30,actions.dart:60,
+No one chosen. The time will be logged without a name.,ours,Tools.kt:287,tools.dart:535,
+No results,in Frappe,Reports.kt:270,reports.dart:402,
+No {0} is {1}.,has values,Tools.kt:63,tools.dart:103,
+No {0} yet,has values,Lists.kt:218,lists.dart:147,
+Nobody will be assigned to these {0} {1} any more.,has values,Bulk.kt:133,bulk.dart:211,
+None,in Frappe,Actions.kt:120,actions.dart:224,boot.rs:116
+None yet,ours,Tools.kt:566,tools.dart:1093,
+Normal,in Frappe,Theme.kt:126,theme.dart:107,
+Not Started,in Frappe,Tools.kt:37,tools.dart:27,meta.rs:389
+Not checked in yet,ours,Tools.kt:529,tools.dart:1024,
+Not found,in Frappe,Ui.kt:400,home.dart:303 ui.dart:830 tools.dart:34,
+Not now,ours,FormScreen.kt:41,actions.dart:30,
+Not part of your account,ours,Tools.kt:557,tools.dart:1073,
+Not running,ours,Tools.kt:214,tools.dart:486,
+Not saved on this phone.,ours,,,cache.rs:184
+Not saved yet,ours,FormScreen.kt:109,form_screen.dart:129,
+Not set,in Frappe,FormScreen.kt:254,form_screen.dart:426,
+Not started,ours,Tools.kt:37,tools.dart:27,
+Nothing added yet,ours,FormScreen.kt:330,form_screen.dart:609,
+Nothing found for “{0}”,has values,Tabs.kt:106,tabs.dart:198,
+Nothing here,ours,Tools.kt:63,tools.dart:103,
+Nothing in your ERP has the code {0}.,has values,Tools.kt:349,app.dart:656,
+Nothing is waiting for you.,ours,Work.kt:91,work.dart:129,
+Nothing linked yet,ours,FormScreen.kt:371,form_screen.dart:686,
+Nothing matches,ours,Lists.kt:217,lists.dart:141,
+Nothing matches these filters.,ours,Reports.kt:270,reports.dart:402,
+Nothing more can be made on this order. It cannot be reopened.,ours,Actions.kt:41,actions.dart:77,
+Nothing on this dashboard,ours,Reports.kt:694,reports.dart:1139,
+Nothing waiting,ours,Tabs.kt:281,tabs.dart:481,
+Nothing waiting for you,ours,Tools.kt:493,tools.dart:944,
+Notifications,in Frappe,Tabs.kt:214,,
+Nov,in Frappe,,text.dart:5,
+November,ours,,lists.dart:164,
+Now,in Frappe,,,form.rs:191 form.rs:192 form.rs:193
+Number Card,in Frappe,Reports.kt:453,reports.dart:694,
+Oct,in Frappe,,text.dart:5,
+October,ours,,lists.dart:164,
+Off,in Frappe,Tabs.kt:214,,
+Off in this preview build. It can only read.,ours,Tabs.kt:198,tabs.dart:348,
+Offline. Showing what is saved on this phone.,ours,Home.kt:118 Ui.kt:98,home.dart:175 ui.dart:136,
+On Hold,in Frappe,Items.kt:23 Actions.kt:34 Actions.kt:35 FormModel.kt:415,actions.dart:66 actions.dart:67 form_model.dart:602 items.dart:24,meta.rs:383
+On hand in all warehouses,ours,Tools.kt:413,tools.dart:759,
+One less,ours,FormEdit.kt:316 Tools.kt:190,tools.dart:345 form_edit.dart:750,
+One more,ours,FormEdit.kt:318 Tools.kt:192,tools.dart:350 form_edit.dart:752,
+Only fields I can change,ours,FormEdit.kt:101,form_edit.dart:137,
+Only the copy on this phone is removed. Anything already on the server stays.,ours,Tabs.kt:301,tabs.dart:508,
+Open,in Frappe,Work.kt:78 Work.kt:90 Home.kt:201 FormEdit.kt:89 FormScreen.kt:279 Media.kt:158 Tools.kt:34 Tools.kt:34 Tools.kt:475,home.dart:345 media.dart:138 tools.dart:25 tools.dart:25 tools.dart:903 work.dart:108 form_edit.dart:173,meta.rs:384
+Open in browser,ours,Reports.kt:281 Reports.kt:687 Home.kt:189 Home.kt:267 FormScreen.kt:486,home.dart:316 home.dart:465 form_screen.dart:218 reports.dart:349 reports.dart:1121,
+Open profile,ours,Home.kt:105,home.dart:141,
+Open the job,ours,Work.kt:54,work.dart:49,
+Opens in browser,ours,Home.kt:212,home.dart:364,
+Opportunities,in Frappe,Tools.kt:555,tools.dart:1067,
+Opportunity,in Frappe,Work.kt:34 FormModel.kt:424 FormModel.kt:425 Tools.kt:107 Tools.kt:555,form_model.dart:614 form_model.dart:615 tools.dart:196 tools.dart:1067 work.dart:24,
+Or type a code,ours,Tools.kt:374,tools.dart:709,
+Ordered,in Frappe,Items.kt:24 Items.kt:25,items.dart:25 items.dart:26,meta.rs:369
+"Orders, items, people, reports",ours,Tabs.kt:70,tabs.dart:109,
+Origin,ours,,,realtime.rs:25
+Outgoing,in Frappe,Tools.kt:295 Tools.kt:295,tools.dart:561 tools.dart:561,
+Output saved,ours,Tools.kt:282,tools.dart:515,
+Overdue,in Frappe,,,meta.rs:389
+POS Invoice,in Frappe,Fill.kt:13,fill.dart:10,
+Packing Slip,in Frappe,FormModel.kt:429,form_model.dart:619,
+Page,in Frappe,Home.kt:293,home.dart:509,boot.rs:92
+Paid,in Frappe,FormModel.kt:416,form_model.dart:603,meta.rs:367
+Partially Delivered,in Frappe,,,meta.rs:386
+Partially Ordered,in Frappe,,,meta.rs:372
+Partially Received,in Frappe,,,meta.rs:373
+Partially Transferred,in Frappe,,,meta.rs:391
+Partly Paid,in Frappe,,,meta.rs:374
+Password,in Frappe,FormEdit.kt:293 FormEdit.kt:301 SignIn.kt:119 Bulk.kt:88,form_edit.dart:733 sign_in.dart:216 bulk.dart:148,format.rs:142 meta.rs:67
+Password Reset,in Frappe,,,auth.rs:141
+"Password and preferences, in the browser",ours,Tabs.kt:217,tabs.dart:378,
+Pause,in Frappe,Tools.kt:276,tools.dart:511,
+Paused,in Frappe,Tools.kt:69 Tools.kt:214,tools.dart:119 tools.dart:486,
+Paused. Time saved.,ours,Tools.kt:276,tools.dart:511,
+Payable,in Frappe,Fill.kt:100,fill.dart:86,
+Payment,in Frappe,FormModel.kt:419,form_model.dart:608,
+Payment Entry,in Frappe,FormModel.kt:412,form_model.dart:599,
+Payment Gateways,ours,Icons.kt:67,icons.dart:84,
+Payments,in Frappe,Icons.kt:67,icons.dart:84,
+Payroll,in Frappe,Icons.kt:81,icons.dart:99,
+Pending,in Frappe,,,meta.rs:375
+Pending Review,in Frappe,,,meta.rs:382
+People and files,ours,FormScreen.kt:98,form_screen.dart:210,
+Percent,in Frappe,Reports.kt:125 Reports.kt:312 Lists.kt:155 Lists.kt:338 FormEdit.kt:140 FormEdit.kt:182 FormEdit.kt:214 FormEdit.kt:299 FormEdit.kt:302 FormScreen.kt:189 FormScreen.kt:300 FormScreen.kt:311,records.dart:31 lists.dart:243 form_screen.dart:258 form_edit.dart:26 form_edit.dart:40 form_edit.dart:306 form_edit.dart:373 form_edit.dart:504 form_edit.dart:728 form_edit.dart:736 form_edit.dart:737 reports.dart:34 reports.dart:147,format.rs:132 meta.rs:59
+Performance,in Frappe,Icons.kt:81,icons.dart:99,
+Period,in Frappe,,,report.rs:388
+Periodicity,in Frappe,,,report.rs:377
+Phone,in Frappe,FormEdit.kt:291 FormEdit.kt:291 FormScreen.kt:248 FormScreen.kt:248,form_screen.dart:411 form_screen.dart:411 form_edit.dart:713 form_edit.dart:713,
+Pick List,in Frappe,Fill.kt:85,fill.dart:70,
+Pick a date,ours,FormEdit.kt:250,form_edit.dart:593,
+Pick a time,ours,FormEdit.kt:251,form_edit.dart:598,
+Pick date and time,ours,FormEdit.kt:252,form_edit.dart:603,
+Please sign in again to continue.,ours,,,auth.rs:45
+Please try again.,in Frappe,App.kt:376,app.dart:510 app.dart:535,
+Point,ours,FormEdit.kt:267,form_edit.dart:629,
+Point at a barcode or QR code,ours,Media.kt:50 Tools.kt:375,media.dart:39 tools.dart:714,
+Post,in Frappe,FormScreen.kt:447,form_screen.dart:238,
+Post comment,ours,FormScreen.kt:440,form_screen.dart:739,
+Prepare stock entry,ours,Tools.kt:170,tools.dart:290,
+Present,in Frappe,,,meta.rs:368
+Price List,in Frappe,Fill.kt:107,fill.dart:93,
+Print Designer,ours,Icons.kt:67,icons.dart:84,
+Print as PDF,ours,FormScreen.kt:456,form_screen.dart:182,
+Print as one PDF,ours,Bulk.kt:136 Bulk.kt:143,bulk.dart:215 bulk.dart:215,
+Print or share,ours,FormScreen.kt:69,form_screen.dart:106,
+Production,in Frappe,Work.kt:30 Tools.kt:37,tools.dart:27 work.dart:20,
+Production Plan,in Frappe,FormModel.kt:427,form_model.dart:617,
+Profile,in Frappe,MainActivity.kt:110 Tabs.kt:185,tabs.dart:317 main.dart:193,
+Project,in Frappe,FormModel.kt:427,form_model.dart:617,
+Projects,in Frappe,Icons.kt:79,icons.dart:97,
+Purchase Invoice,in Frappe,Fill.kt:14 FormModel.kt:414 FormModel.kt:431 FormModel.kt:432 FormModel.kt:433 FormModel.kt:434 FormModel.kt:434 Tools.kt:295 Tools.kt:300,fill.dart:11 form_model.dart:601 form_model.dart:621 form_model.dart:622 form_model.dart:623 form_model.dart:624 form_model.dart:624 tools.dart:561 tools.dart:585,
+Purchase Order,in Frappe,Work.kt:32 Items.kt:23 Tabs.kt:78 Fill.kt:14 Actions.kt:21 Actions.kt:22 Actions.kt:32 FormModel.kt:415 FormModel.kt:430 FormModel.kt:431 FormModel.kt:432 Tools.kt:477,actions.dart:48 actions.dart:49 actions.dart:62 fill.dart:11 tabs.dart:134 form_model.dart:602 form_model.dart:620 form_model.dart:621 form_model.dart:622 items.dart:24 tools.dart:907 work.dart:22,
+Purchase Receipt,in Frappe,Fill.kt:14 Actions.kt:22 FormModel.kt:432 FormModel.kt:433 FormModel.kt:433 FormModel.kt:434 Tools.kt:295 Tools.kt:385,actions.dart:49 fill.dart:11 form_model.dart:622 form_model.dart:623 form_model.dart:623 form_model.dart:624 tools.dart:561 tools.dart:699,
+Purchase Return,in Frappe,FormModel.kt:433,form_model.dart:623,
+Purchase Taxes and Charges Template,in Frappe,Fill.kt:106,fill.dart:92,
+Put my version over the newest,ours,Tabs.kt:298,tabs.dart:505,
+Quality,in Frappe,Icons.kt:79,icons.dart:97,
+Quality Inspection,in Frappe,Fill.kt:85 Tools.kt:302 Tools.kt:319,fill.dart:70 tools.dart:587 tools.dart:609,
+Quantity done,ours,Tools.kt:214,tools.dart:486,
+Quotation,in Frappe,Items.kt:24 Fill.kt:13 Fill.kt:136 FormModel.kt:424 FormModel.kt:425 FormModel.kt:426 FormModel.kt:431,fill.dart:10 fill.dart:170 form_model.dart:614 form_model.dart:615 form_model.dart:616 form_model.dart:621 items.dart:25,
+Rating,in Frappe,FormEdit.kt:255,form_edit.dart:609,format.rs:139 meta.rs:59
+Read Only,internal: keep English,Fill.kt:27 Bulk.kt:88,fill.dart:31 bulk.dart:148,form.rs:105
+Read only. Turn on to create and edit.,ours,Tabs.kt:198,tabs.dart:348,
+Ready,ours,Tools.kt:34,tools.dart:25,
+Ready to save,ours,FormScreen.kt:109,form_screen.dart:129,
+Receivable,in Frappe,Fill.kt:99,fill.dart:85,
+Received,in Frappe,,,meta.rs:368
+Recent,in Frappe,Home.kt:88 Tabs.kt:75,home.dart:98 tabs.dart:137,
+Recently ,ours,Lists.kt:290,lists.dart:200,
+Recently created,ours,Lists.kt:331,lists.dart:184,
+Recently updated,ours,Lists.kt:331,lists.dart:184,
+Record output,ours,Tools.kt:277 Tools.kt:282,tools.dart:514 tools.dart:514,
+Record production,ours,Tools.kt:166 Tools.kt:170,tools.dart:290 tools.dart:299,
+Recruitment,in Frappe,Icons.kt:81,icons.dart:99,
+Refresh,in Frappe,Reports.kt:278,reports.dart:346,
+Rejected,in Frappe,,,meta.rs:389
+Related,in Frappe,FormScreen.kt:375,form_screen.dart:692,
+Remove,in Frappe,Tabs.kt:301 FormEdit.kt:172 Bulk.kt:133,tabs.dart:508 form_edit.dart:474 bulk.dart:211,
+Remove all assignments,ours,Bulk.kt:133,bulk.dart:211,
+Remove assignments?,ours,Bulk.kt:133,bulk.dart:211,
+Remove item,ours,Items.kt:157,items.dart:256,
+Remove my version,ours,Tabs.kt:300,tabs.dart:508,
+Remove people or files,ours,FormScreen.kt:478,form_screen.dart:210,
+Remove this draft?,ours,Tabs.kt:301,tabs.dart:508,
+Remove {0},has values,Actions.kt:92 Tools.kt:288,actions.dart:182 tools.dart:540,
+Rename,in Frappe,FormScreen.kt:482 Actions.kt:76 Actions.kt:76,actions.dart:151 actions.dart:160 form_screen.dart:214,
+Renamed to {0},has values,FormModel.kt:360,form_model.dart:533,
+Reopen,in Frappe,Actions.kt:33 Actions.kt:37 Actions.kt:45,actions.dart:65 actions.dart:71 actions.dart:82,
+Replied,in Frappe,,,meta.rs:393
+Report,in Frappe,Reports.kt:99 Reports.kt:456 Reports.kt:514 Reports.kt:516 App.kt:141 App.kt:161 App.kt:268 App.kt:296 App.kt:296 Home.kt:293 Home.kt:297 Tabs.kt:51 Icons.kt:90,home.dart:509 home.dart:520 tabs.dart:128 reports.dart:110 reports.dart:697 reports.dart:801 reports.dart:803 app.dart:386 app.dart:411 app.dart:412 icons.dart:110,boot.rs:89
+Report Builder,in Frappe,Reports.kt:101,reports.dart:116,
+Reports,in Frappe,Tabs.kt:93,tabs.dart:172,
+Request for Quotation,in Frappe,FormModel.kt:425 FormModel.kt:430,form_model.dart:615 form_model.dart:620,
+Reserved,in Frappe,Tools.kt:37,tools.dart:27,
+Resume,in Frappe,Actions.kt:34 Actions.kt:40 Tools.kt:279,actions.dart:66 actions.dart:76 tools.dart:520,
+Resumed,ours,Actions.kt:40,actions.dart:76,
+Return,in Frappe,,,meta.rs:394
+Review offline changes in Profile,ours,Native.kt:149,,
+Row,in Frappe,FormScreen.kt:299,form_edit.dart:25,
+Row {0},has values,FormEdit.kt:118 FormEdit.kt:120 FormEdit.kt:170 FormScreen.kt:333 FormScreen.kt:336,form_screen.dart:613 form_screen.dart:628 form_edit.dart:244 form_edit.dart:259 form_edit.dart:355,
+Running,in Frappe,Tools.kt:34 Tools.kt:214,tools.dart:25 tools.dart:486,
+Running again,ours,Tools.kt:255,tools.dart:396,
+Sales Invoice,in Frappe,Tabs.kt:78 Fill.kt:13 FormModel.kt:414 FormModel.kt:426 FormModel.kt:427 FormModel.kt:428 FormModel.kt:428 FormModel.kt:429 Tools.kt:295 Tools.kt:300,fill.dart:10 tabs.dart:134 form_model.dart:601 form_model.dart:616 form_model.dart:617 form_model.dart:618 form_model.dart:618 form_model.dart:619 tools.dart:561 tools.dart:585,
+Sales Order,in Frappe,Work.kt:32 Items.kt:22 Tabs.kt:78 Fill.kt:13 Actions.kt:22 Actions.kt:32 Actions.kt:33 FormModel.kt:415 FormModel.kt:426 FormModel.kt:427 Tools.kt:477,actions.dart:49 actions.dart:62 actions.dart:65 fill.dart:10 tabs.dart:134 form_model.dart:602 form_model.dart:616 form_model.dart:617 items.dart:23 tools.dart:907 work.dart:22,
+Sales Return,in Frappe,FormModel.kt:428 FormModel.kt:429,form_model.dart:618 form_model.dart:619,
+Sales Taxes and Charges Template,in Frappe,Fill.kt:106,fill.dart:92,
+Same as the phone,ours,Theme.kt:121,theme.dart:94,
+Sample data. Nothing here is real.,ours,Home.kt:103,home.dart:135,
+Sample workshop,ours,Tabs.kt:190,tabs.dart:328,
+Save,in Frappe,App.kt:427 FormScreen.kt:111 FormScreen.kt:111 Actions.kt:131 FormModel.kt:297,actions.dart:244 form_model.dart:457 form_screen.dart:130 app.dart:590,queue.rs:47 queue.rs:63 queue.rs:182
+Save and stop timer,ours,Tools.kt:282,tools.dart:515,
+Save these filters,ours,Lists.kt:396 Actions.kt:131,actions.dart:240 lists.dart:328,
+Saved,in Frappe,FormModel.kt:308,form_model.dart:468,
+Saved filters,ours,Lists.kt:384,lists.dart:301,
+Saved on this phone. It will be sent when you are online.,ours,App.kt:429,app.dart:593,
+Scan,in Frappe,FormEdit.kt:302 Tools.kt:372,tools.dart:702 form_edit.dart:735,
+Scan a code,ours,Home.kt:114 Lists.kt:261 Tools.kt:372,home.dart:168 ui.dart:1092 tools.dart:703,
+Scan a setup code,ours,SignIn.kt:111,sign_in.dart:200,
+Scan an item,ours,Tools.kt:456,tools.dart:865,
+Scan an item to add,ours,FormEdit.kt:129,form_edit.dart:282,
+"Scan an item, not a warehouse.",ours,FormEdit.kt:130,form_edit.dart:285,
+Scan another,ours,Tools.kt:372,tools.dart:703,
+Screen,ours,App.kt:286 App.kt:308 Home.kt:35 Home.kt:181,home.dart:306 app.dart:144 app.dart:400 app.dart:402 app.dart:435,
+Search fields,in Frappe,Bulk.kt:201,bulk.dart:309,
+Search orders and items,ours,Home.kt:112,home.dart:163,
+Search {0},has values,Lists.kt:184 Lists.kt:193 FormEdit.kt:359,lists.dart:62 lists.dart:78 link_sheet.dart:111,
+Seconds,in Frappe,FormEdit.kt:299,form_edit.dart:728,
+Section Break,internal: keep English,Reports.kt:105 FormEdit.kt:179 FormScreen.kt:297 FormModel.kt:29 Bulk.kt:86,form_model.dart:49 form_edit.dart:20 form_edit.dart:365 reports.dart:121 bulk.dart:145,boot.rs:370 meta.rs:42 meta.rs:272
+Secure storage is unavailable. Unlock your phone and sign in again.,ours,Native.kt:104,native.dart:120,
+See all,ours,Work.kt:90 Tools.kt:54 Tools.kt:63,tools.dart:83 tools.dart:103 work.dart:127,
+See the copy on the server,ours,Tabs.kt:299,tabs.dart:507,
+Select,in Frappe,Reports.kt:405 Lists.kt:205 Lists.kt:276 Lists.kt:365 Lists.kt:419 FormEdit.kt:232 FormScreen.kt:299,lists.dart:194 lists.dart:284 lists.dart:382 form_edit.dart:24 form_edit.dart:559 reports.dart:600,report.rs:372 report.rs:377 report.rs:388 report.rs:389 report.rs:390 form.rs:182
+Select all {0},has values,Bulk.kt:215,bulk.dart:347,
+Select none,ours,Bulk.kt:215,bulk.dart:347,
+Selected,in Frappe,Lists.kt:348 Ui.kt:373,lists.dart:260 ui.dart:783,
+Selling,in Frappe,Icons.kt:78,icons.dart:96,
+Send,in Frappe,Actions.kt:115,actions.dart:230,
+Send by email,ours,FormScreen.kt:476,form_screen.dart:207,
+Send now,ours,Tabs.kt:271,tabs.dart:466,
+Sep,in Frappe,,text.dart:5,
+Separate several with commas,ours,Actions.kt:117,actions.dart:220,
+Separate with commas,ours,Reports.kt:402,reports.dart:593,
+September,ours,,lists.dart:164,
+Serial No,in Frappe,Tools.kt:382,tools.dart:719,
+Settings,in Frappe,Home.kt:198,home.dart:328,
+Setup,in Frappe,Home.kt:46 Home.kt:198 Icons.kt:80,home.dart:14 home.dart:328 icons.dart:98,
+Share,in Frappe,Media.kt:159,media.dart:142,
+Share link,ours,FormScreen.kt:485,form_screen.dart:217,
+"Share where it happened, so it can be fixed. It holds no business data.",ours,Tabs.kt:223,tabs.dart:385,
+Share with,ours,FormScreen.kt:87,form_screen.dart:199,
+Share with a colleague,ours,FormScreen.kt:474,form_screen.dart:199,
+Share with {0},has values,FormScreen.kt:88,form_screen.dart:200,
+Shared with {0},has values,FormModel.kt:350,form_model.dart:518,
+Shift & Attendance,in Frappe,Icons.kt:80,icons.dart:98,
+Shipment,in Frappe,FormModel.kt:429,form_model.dart:619,
+Shortcuts,in Frappe,Home.kt:274,home.dart:479,
+Show,in Frappe,Lists.kt:373,lists.dart:345,
+Show all {0},has values,FormScreen.kt:342,form_screen.dart:641,
+Show empty fields,ours,FormScreen.kt:169,form_screen.dart:306,
+Show locked fields,ours,FormEdit.kt:101,form_edit.dart:137,
+Show report,ours,Reports.kt:385,reports.dart:555,
+Show the first one,ours,FormScreen.kt:110,,
+Show {0} ,has values,Lists.kt:373,,
+Show {0} {1},has values,,lists.dart:345,
+Sign,ours,FormEdit.kt:401,form_edit.dart:785,
+Sign here,ours,FormEdit.kt:262,form_edit.dart:624,
+Sign in,in Frappe,SignIn.kt:120,sign_in.dart:217,
+Sign in through the browser instead,ours,SignIn.kt:115,sign_in.dart:209,
+Sign out,ours,Tabs.kt:230 Tabs.kt:233,tabs.dart:393 tabs.dart:396,
+Sign out?,ours,Tabs.kt:230,tabs.dart:393,
+Sign-in failed. Check your details and try again.,ours,,,client.rs:124
+Signature,in Frappe,FormEdit.kt:261 Bulk.kt:88,form_edit.dart:623 bulk.dart:148,
+Signed,in Frappe,FormEdit.kt:262,form_edit.dart:624,
+Signing out could not clear everything. Restart the app and sign out again.,ours,,app.dart:322,
+Since ,ours,Tools.kt:530,tools.dart:1025,
+Site address,ours,SignIn.kt:109,sign_in.dart:199,
+Site: {0},has values,Tabs.kt:190,tabs.dart:328,
+Small,in Frappe,Theme.kt:126,theme.dart:106,
+Small Text,internal: keep English,FormEdit.kt:288 Fill.kt:27 FormScreen.kt:291 FormScreen.kt:299,fill.dart:31 form_screen.dart:427 form_edit.dart:24 form_edit.dart:710,format.rs:140
+Someone else has just changed this order. Close this and open it again to see the newest items.,ours,FormModel.kt:383,form_model.dart:559,
+Someone else just changed this job. Look again before you continue.,ours,Tools.kt:249,tools.dart:387,
+Something in the answer was not as expected. Try again.,ours,App.kt:45,app.dart:125,
+"Something went wrong on the server. Try again, and tell your administrator if it keeps happening.",ours,,,error.rs:196
+Sort,in Frappe,Lists.kt:333,lists.dart:187,
+Sort by,in Frappe,Lists.kt:340,lists.dart:247,
+Sort by {0},has values,Reports.kt:365,reports.dart:470,
+Source code and help,ours,Tabs.kt:226,tabs.dart:390,
+Standard,in Frappe,FormModel.kt:395,form_model.dart:575,
+Start,in Frappe,Tools.kt:280 Tools.kt:284,tools.dart:521 tools.dart:552,
+Start Date,in Frappe,,,report.rs:373
+Start Year,in Frappe,,,report.rs:375
+Start a document with it,ours,Tools.kt:387,tools.dart:723,
+Start again,ours,SignIn.kt:126 Tools.kt:280,tools.dart:521 sign_in.dart:223,
+Started,in Frappe,Tools.kt:284,tools.dart:554,
+Still needed: ,ours,FormModel.kt:304,,
+Still needed: {0}{1},has values,,form_model.dart:464,
+Stock,in Frappe,Lists.kt:404 Icons.kt:78 Tools.kt:404,text.dart:28 tools.dart:755 icons.dart:96,
+Stock Entry,in Frappe,Fill.kt:85 FormModel.kt:430 Tools.kt:146 Tools.kt:261 Tools.kt:295 Tools.kt:301 Tools.kt:385,fill.dart:70 form_model.dart:620 tools.dart:262 tools.dart:402 tools.dart:561 tools.dart:586 tools.dart:699,
+Stock Ledger,in Frappe,Tools.kt:428,tools.dart:786,
+Stock Partially Reserved,in Frappe,,,meta.rs:388
+Stock Reconciliation,in Frappe,Fill.kt:85,fill.dart:70,
+Stock Reserved,in Frappe,Tools.kt:37,tools.dart:27,meta.rs:397
+Stock Value by Item Group,in Frappe,Reports.kt:529,reports.dart:794,
+Stock balance,ours,Tools.kt:105,tools.dart:190,
+Stock check,ours,Work.kt:31 Tools.kt:448,tools.dart:846 work.dart:21,
+Stop,in Frappe,Actions.kt:38 Actions.kt:40,actions.dart:72 actions.dart:76,
+Stop following,ours,FormScreen.kt:480,form_screen.dart:212,
+Stop sharing with {0},has values,Actions.kt:61,actions.dart:106,
+Stopped,in Frappe,Items.kt:25 Actions.kt:37 Actions.kt:38 Actions.kt:40 Actions.kt:40 Tools.kt:146,actions.dart:71 actions.dart:72 actions.dart:76 actions.dart:76 items.dart:26 tools.dart:261,meta.rs:389
+Subcontracting Receipt,in Frappe,Tools.kt:295,tools.dart:561,
+Subject,in Frappe,Actions.kt:118,actions.dart:221,
+Submit,in Frappe,FormScreen.kt:123 FormScreen.kt:124 FormScreen.kt:124 FormScreen.kt:466 FormScreen.kt:467 FormScreen.kt:467 FormModel.kt:308 Bulk.kt:128 Bulk.kt:128,form_model.dart:468 form_screen.dart:160 form_screen.dart:176 form_screen.dart:176 form_screen.dart:192 bulk.dart:203 bulk.dart:203,queue.rs:47
+Submit {0} {1}?,has values,Bulk.kt:128,bulk.dart:203,
+Submit {0}?,has values,FormScreen.kt:124 FormScreen.kt:467,form_screen.dart:176,
+Submitted,in Frappe,Lists.kt:281 Actions.kt:33 Actions.kt:37 Actions.kt:45 FormModel.kt:308,actions.dart:65 actions.dart:71 actions.dart:82 lists.dart:198 form_model.dart:468,meta.rs:354 meta.rs:387 filters.rs:62
+Success,in Frappe,,,meta.rs:368
+Sum,in Frappe,Reports.kt:537,reports.dart:825,
+Supplier,in Frappe,Tabs.kt:78 Fill.kt:79 Fill.kt:93 Tools.kt:107,fill.dart:64 fill.dart:79 tabs.dart:134 tools.dart:196,report.rs:111
+Supplier Quotation,in Frappe,Items.kt:25 Fill.kt:14 FormModel.kt:425 FormModel.kt:430 FormModel.kt:431,fill.dart:11 form_model.dart:615 form_model.dart:620 form_model.dart:621 items.dart:26,
+Support,in Frappe,Icons.kt:79,icons.dart:97,
+Switch screen,ours,Ui.kt:86,,
+Tab Break,internal: keep English,Reports.kt:105 FormEdit.kt:179 FormScreen.kt:297 FormModel.kt:28 Bulk.kt:86,form_model.dart:45 form_edit.dart:20 form_edit.dart:365 reports.dart:121 bulk.dart:145,meta.rs:42 meta.rs:271
+Table,in Frappe,FormEdit.kt:179 Fill.kt:52 FormModel.kt:123 FormModel.kt:391 Bulk.kt:96,fill.dart:126 form_model.dart:70 form_model.dart:196 form_edit.dart:365 bulk.dart:166,meta.rs:54
+Table MultiSelect,internal: keep English,FormEdit.kt:179 FormModel.kt:391,form_model.dart:70 form_edit.dart:365,meta.rs:54
+Tag,in Frappe,Bulk.kt:147,bulk.dart:231,
+Tag added,ours,Actions.kt:87,actions.dart:174,
+Tag removed,ours,Actions.kt:92,actions.dart:182,
+Tag {0} {1},has values,Bulk.kt:146,bulk.dart:230,
+Tags,in Frappe,FormScreen.kt:477 Actions.kt:88,actions.dart:168 form_screen.dart:208,
+Take a photo,ours,Media.kt:86,media.dart:91,
+Take {0} off this,has values,Actions.kt:59,actions.dart:101,
+Tap + above to add the first one.,ours,Lists.kt:218,lists.dart:147,
+Text,in Frappe,FormEdit.kt:288 FormScreen.kt:291,form_screen.dart:427 form_edit.dart:710,format.rs:140
+Text Editor,internal: keep English,FormEdit.kt:282 FormScreen.kt:291,form_screen.dart:427 form_edit.dart:665,format.rs:140
+Text size,ours,Tabs.kt:208 Tabs.kt:246,tabs.dart:373 tabs.dart:407,
+That did not load,ours,Ui.kt:401,ui.dart:830,
+That file could not be read.,ours,Media.kt:105,media.dart:86,
+That file is over 10 MB. Choose a smaller one.,ours,Media.kt:111,media.dart:99,
+That is a warehouse. Scan an item.,ours,Tools.kt:456,tools.dart:868,
+That is not a setup code. Ask your administrator for one.,ours,SignIn.kt:143,sign_in.dart:128,
+The ERP server is not answering right now. It may be restarting. Try again in a minute.,ours,,,error.rs:190
+The app stopped unexpectedly,ours,Tabs.kt:223,tabs.dart:385,
+The camera is not allowed for this app.,ours,Media.kt:69,,
+The camera is not available. You can allow it in the phone settings.,ours,,media.dart:41,
+The camera or photos are not allowed for this app.,ours,,media.dart:76,
+The changed items have not been saved.,ours,Items.kt:105,items.dart:186,
+The connection closed before the response was complete.,ours,,,client.rs:65
+The items of this order can no longer be changed.,ours,Items.kt:47,items.dart:62,
+The response is too large to open on this device.,ours,,,client.rs:114
+The scanner and the camera still report back this way,ours,MainActivity.kt:95,,
+The server did not accept this. Check the values and try again.,ours,,,error.rs:193
+The server did not confirm this. Check the list before trying again.,ours,App.kt:430,app.dart:596,
+The server did not keep the file. Try again.,ours,Media.kt:96,media.dart:108,
+The server did not return a draft {0}.,has values,FormModel.kt:333,form_model.dart:501,
+The server did not return a stock entry.,ours,Tools.kt:260,tools.dart:401,
+The server had nothing to put in that file.,ours,,,client.rs:315
+The server sent {what} this app could not read ({e}).,has values,,,error.rs:55
+The server took too long to respond.,ours,,,client.rs:54
+The sign-in took too long. Please try again.,ours,SignIn.kt:29,sign_in.dart:18,
+The site must use https. A plain http address would expose your password.,ours,,,route.rs:225
+The site redirected this request. Check the site address.,ours,,,client.rs:99
+The stock reserved for this order will be released.,ours,Items.kt:111,items.dart:175,
+The text size in your phone's settings counts too.,ours,Tabs.kt:259,tabs.dart:429,
+The update was refused because it could not be verified: {why}.,has values,,,update.rs:68
+There is no link in what was shared.,ours,MainActivity.kt:58,,
+This account is read only in the app.,ours,Media.kt:83,media.dart:70,
+This action could not be completed.,ours,,,lib.rs:291
+"This address answered, but not like an ERPNext desk. Check the site address and that your user has desk access.",ours,,,boot.rs:103
+This cannot be undone.,ours,FormScreen.kt:492 Bulk.kt:138,form_screen.dart:224 bulk.dart:221,
+This document was changed by someone else after you opened it.,ours,,,error.rs:186
+This draft is already gone.,ours,,,queue.rs:127
+This draft requires review.,ours,,,queue.rs:186
+This file is not available.,ours,Media.kt:139,media.dart:121,
+This is not a valid web address.,ours,,,route.rs:211 route.rs:218 route.rs:228
+This kind of document has no related lists.,ours,FormScreen.kt:353,form_screen.dart:663,
+This link cannot be opened.,ours,App.kt:314 App.kt:322,app.dart:441 app.dart:449,
+This link is not for the site you are signed in to.,ours,App.kt:307,app.dart:433,
+This month,in Frappe,Lists.kt:435,lists.dart:405,
+This person asked not to be contacted.,ours,Tools.kt:328,tools.dart:630,
+This record was not found. It may have been deleted or renamed.,ours,,,error.rs:183
+"This removes saved data from this phone, including drafts that were not sent.",ours,Tabs.kt:230,tabs.dart:393,
+This report needs ,ours,Reports.kt:269,,
+This report needs {0}.,has values,,reports.dart:400,
+"This reverses what the document posted. It cannot be submitted again, only amended.",ours,FormScreen.kt:489,form_screen.dart:221,
+"This reverses what they posted. They cannot be submitted again, only amended.",ours,Bulk.kt:129,bulk.dart:206,
+This site is read-only.,ours,,,cache.rs:176
+This user does not have desk access.,ours,,,auth.rs:150
+Time,in Frappe,FormEdit.kt:140 FormEdit.kt:251,form_edit.dart:306 form_edit.dart:597,format.rs:137 form.rs:193
+To,in Frappe,Actions.kt:117,actions.dart:220,
+To Bill,in Frappe,,,meta.rs:379
+To Date,in Frappe,,,report.rs:402
+To Deliver,in Frappe,,,meta.rs:380
+To Deliver and Bill,in Frappe,,,meta.rs:377
+To Receive,in Frappe,,,meta.rs:381
+To Receive and Bill,in Frappe,,,meta.rs:378
+Today,in Frappe,App.kt:493 Lists.kt:315 Lists.kt:434 Tabs.kt:153,lists.dart:168 lists.dart:403 tabs.dart:240 app.dart:730,form.rs:191 form.rs:192
+Tomorrow,in Frappe,App.kt:494,app.dart:731,
+Too many requests. Wait a moment and try again.,ours,,,error.rs:188
+Tool,in Frappe,App.kt:143 App.kt:162,,
+Tools,in Frappe,Work.kt:95,work.dart:133,
+Total,in Frappe,Reports.kt:353,reports.dart:510,
+Transferred,in Frappe,,,meta.rs:368
+"Try a document number, a customer or an item code.",ours,Tabs.kt:106,tabs.dart:198,
+Try again,in Frappe,Ui.kt:403,ui.dart:831,
+Try another word or part of the name.,ours,FormEdit.kt:363,link_sheet.dart:125,
+Try fewer filters or another word.,ours,Lists.kt:217,lists.dart:141,
+Try the sample workshop,ours,Tabs.kt:220,tabs.dart:383,
+"Turn on location, then try again.",ours,Media.kt:58,media.dart:60,
+Unexpected,ours,App.kt:42 App.kt:49,,
+Unknown definition.,ours,,,lib.rs:79
+Unknown document action.,ours,,,queue.rs:50
+Unpaid,in Frappe,,,meta.rs:376
+Unsupported operation.,ours,,,client.rs:266
+Unsupported request method.,ours,,,client.rs:264
+Update,in Frappe,Items.kt:110 Items.kt:111 FormScreen.kt:111 FormScreen.kt:111 FormScreen.kt:122,form_screen.dart:130 form_screen.dart:159 items.dart:173 items.dart:175,queue.rs:47
+Update the items?,ours,Items.kt:111,items.dart:175,
+Updated ,ours,Lists.kt:302,lists.dart:157,
+Uploading…,ours,Media.kt:90,media.dart:100,
+Use a password instead,ours,SignIn.kt:114,sign_in.dart:204,
+Use a path on this ERP site.,ours,,,client.rs:187
+Use a secure HTTPS site.,ours,,,lib.rs:166
+Use a site address without credentials.,ours,,,route.rs:213
+Use another site,ours,SignIn.kt:121,sign_in.dart:218,
+Use current location,ours,FormEdit.kt:265,form_edit.dart:626,
+Use remaining {0},has values,Tools.kt:187,tools.dart:339,
+User,in Frappe,FormScreen.kt:86 FormScreen.kt:87 Bulk.kt:142,form_screen.dart:197 form_screen.dart:199 bulk.dart:210,
+VAT India,ours,Icons.kt:68,icons.dart:85,
+Verify,in Frappe,SignIn.kt:125,sign_in.dart:222,
+Version,in Frappe,,tabs.dart:381,
+Version ,ours,Tabs.kt:218,,
+Vue Component,in Frappe,FormEdit.kt:53 FormScreen.kt:184 Bulk.kt:86,form_screen.dart:253 form_edit.dart:80 bulk.dart:145,
+Waiting,in Frappe,Tabs.kt:285,tabs.dart:486,
+Waiting to send,ours,Tabs.kt:205 Tabs.kt:269,tabs.dart:370 tabs.dart:462,
+Warehouse,in Frappe,Fill.kt:89 Fill.kt:89 Fill.kt:89 Fill.kt:89 Tools.kt:378 Tools.kt:378,fill.dart:72 fill.dart:73 fill.dart:75 fill.dart:75 tools.dart:716 tools.dart:716,
+Warehouse wise Stock Value,ours,Reports.kt:530,reports.dart:795,
+Web,ours,App.kt:285 App.kt:285 Home.kt:36 Home.kt:36 Home.kt:212 Home.kt:267 Icons.kt:93,home.dart:364 home.dart:465 app.dart:145 app.dart:145 app.dart:399 app.dart:399 icons.dart:113,
+Welcome back,ours,SignIn.kt:98,sign_in.dart:140,
+What you had not saved is still here.,ours,App.kt:166,app.dart:245,
+What you typed here has not been saved.,ours,FormScreen.kt:54,form_screen.dart:71,
+Which item?,ours,Tools.kt:454,tools.dart:863,
+Who is working on this?,ours,Tools.kt:283,tools.dart:529,
+Won,ours,,,meta.rs:368
+Work,ours,MainActivity.kt:109 Work.kt:84,main.dart:193 work.dart:114,
+Work In Progress,in Frappe,Work.kt:44 Tools.kt:34,tools.dart:25 work.dart:32,meta.rs:371
+Work Order,in Frappe,Work.kt:30 Tabs.kt:78 Fill.kt:85 Fill.kt:165 Actions.kt:22 Actions.kt:39 FormModel.kt:180 FormModel.kt:328 FormModel.kt:399 FormModel.kt:399 Tools.kt:37 Tools.kt:103 Tools.kt:146,actions.dart:49 actions.dart:73 fill.dart:70 fill.dart:195 tabs.dart:134 form_model.dart:273 form_model.dart:495 form_model.dart:584 form_model.dart:584 tools.dart:27 tools.dart:185 tools.dart:260 work.dart:20,
+Workflow,in Frappe,FormModel.kt:80 Bulk.kt:110,form_model.dart:122 bulk.dart:180,meta.rs:177
+Workflow Action,in Frappe,Tools.kt:475 Tools.kt:475,tools.dart:902 tools.dart:903,
+Working,in Frappe,,,meta.rs:398
+Workspace,in Frappe,App.kt:137 App.kt:160 App.kt:270 App.kt:298 App.kt:298 Home.kt:181 Home.kt:181 Home.kt:183 Home.kt:299 Icons.kt:92,home.dart:306 home.dart:306 home.dart:308 home.dart:524 app.dart:388 app.dart:415 app.dart:416 icons.dart:112,boot.rs:90 boot.rs:309
+Write a comment,ours,FormScreen.kt:439 FormScreen.kt:448,form_screen.dart:235 form_screen.dart:737,
+Wrong document type.,ours,,,lib.rs:193
+Yearly,in Frappe,,,report.rs:377
+Yes,in Frappe,Reports.kt:396 Lists.kt:427,lists.dart:393 reports.dart:576,format.rs:134
+Yesterday,in Frappe,App.kt:492 Lists.kt:316,lists.dart:170 app.dart:729,
+You,in Frappe,FormScreen.kt:215,form_screen.dart:369,
+You are all caught up,ours,Tabs.kt:152,tabs.dart:256,
+You are checked in,ours,Tools.kt:529,tools.dart:1024,
+You are checked out,ours,Tools.kt:529,tools.dart:1024,
+You can check it before saving,ours,Tabs.kt:298,tabs.dart:505,
+"You can create, edit and submit.",ours,Tabs.kt:198,tabs.dart:348,
+You do not have permission to do this.,ours,,,error.rs:181
+You have unread ERP notifications,ours,Native.kt:149,,
+You may not have access to its charts.,ours,Reports.kt:694,reports.dart:1139,
+"You will be able to create, edit, submit and delete whatever your ERPNext account permits.",ours,Tabs.kt:201,tabs.dart:359,
+Your ERP administrator can give you access to leads.,ours,Tools.kt:557,tools.dart:1073,
+Your location is saved with it.,ours,Tools.kt:533,tools.dart:1028,
+Your password has expired. Check your email to reset it.,ours,,,auth.rs:144
+Your sign-in goes straight to your site. Nothing is sent to anyone else.,ours,SignIn.kt:132,sign_in.dart:184,
+Your sign-in has expired. Please sign in again.,ours,,,boot.rs:141 error.rs:180
+and {0} more,has values,FormScreen.kt:397,form_screen.dart:477,
+assigned to {0},has values,Bulk.kt:66,bulk.dart:92,
+bad public key,ours,,,update.rs:79 update.rs:80
+bad signature,ours,,,update.rs:81
+bad signing key,ours,,,update.rs:93
+cannot parse expression: {0},has values,,,expr.rs:12
+ends too early,ours,,,expr.rs:289
+erp: unexpected {0},has values,,app.dart:129,
+expected '{op}',has values,,,expr.rs:160
+expected a name after '.',ours,,,expr.rs:229
+is not,ours,,,filters.rs:86
+just now,in Frappe,App.kt:477,app.dart:720,format.rs:223
+last 7 days,ours,Lists.kt:304,lists.dart:181,
+light blue,ours,,,meta.rs:317
+materials ready,ours,Tools.kt:39,tools.dart:68,
+moved on: {0},has values,Bulk.kt:64,bulk.dart:86,
+nested too deeply,ours,,,expr.rs:167
+no DocType in the answer,ours,,,meta.rs:137
+not supported in expressions: {0},has values,,,expr.rs:14
+on order,ours,Tools.kt:419,tools.dart:774,
+text without a closing quote,ours,,,expr.rs:102
+the download address is not secure,ours,,,update.rs:87
+the signature does not match,ours,,,update.rs:83
+this document,ours,,,lib.rs:106
+this week,ours,Lists.kt:304,lists.dart:181,
+unexpected '{c}',has values,,,expr.rs:75
+unexpected '{o}',has values,,,expr.rs:288
+unexpected text at the end,ours,,,expr.rs:303
+without an assignment now,ours,Bulk.kt:67,bulk.dart:97,
+work order from bom,ours,FormModel.kt:408,form_model.dart:580,
+{0} $_name was not found.,has values,,form_model.dart:555,
+{0} days late,has values,App.kt:492,app.dart:729,
+{0} need a look in Profile,has values,App.kt:441,app.dart:613,
+{0} needs a quantity. Remove the row if it is not wanted.,has values,Items.kt:89,items.dart:118,
+{0} not possible: {1}{2},has values,Bulk.kt:47,bulk.dart:62,
+{0} of {1} done,has values,Bulk.kt:213,bulk.dart:342,
+{0} required {1} left  ›,has values,FormScreen.kt:109,form_screen.dart:129,
+{0} saved on the server,has values,App.kt:441,app.dart:613,
+{0} table rows changed,has values,FormScreen.kt:397,form_screen.dart:477,
+{0} to fill in,has values,Ui.kt:219 Ui.kt:227,ui.dart:434,
+{0} {1} was not found.,has values,App.kt:418 FormModel.kt:379,app.dart:577,
+{0}: done,has values,Actions.kt:27,actions.dart:56,
+{0}m logged before,has values,Tools.kt:221,,
+{0}{1}m logged before,has values,,tools.dart:474,
+{label} {op} {value},has values,,,filters.rs:91
+{symbol} {n},has values,,,format.rs:97
+{} d ago,has values,,,format.rs:226
+{} h ago,has values,,,format.rs:225
+{} min ago,has values,,,format.rs:224
+{} row {}: {},has values,,,form.rs:141
+"{} {dir}, {} {dir}",has values,,,filters.rs:168
+{} {time},has values,,,format.rs:116
+{} {}: {message},has values,,,queue.rs:235
+Open in ERP Mobile,ours,res/values/styles.xml,,
+Scan barcodes and take photos to attach to documents.,ours,,ios/Runner/Info.plist,
+Attach pictures to documents.,ours,,ios/Runner/Info.plist,
+Save your location with a check-in or a location field.,ours,,ios/Runner/Info.plist,
+now,ours,App.kt ago(),app.dart ago(),
+{0} ago,has values,App.kt agoWords(),app.dart agoWords(),

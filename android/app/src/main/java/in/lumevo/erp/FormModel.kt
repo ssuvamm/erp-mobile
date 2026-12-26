@@ -14,7 +14,7 @@ import java.util.UUID
 
 /** A section of a form with the fields it holds, in the order the DocType lists them. */
 class FormSection(val head: JSONObject?, val fields: List<JSONObject>)
-class FormTab(val head: JSONObject?, val sections: List<FormSection>) { val title get() = head?.str("label").orEmpty().ifBlank { "Details" } }
+class FormTab(val head: JSONObject?, val sections: List<FormSection>) { val title get() = head?.str("label").orEmpty().ifBlank { tr("Details") } }
 
 fun formTabs(meta: JSONObject): List<FormTab> {
     val tabs = mutableListOf<FormTab>()
@@ -81,7 +81,7 @@ class FormModel(val app: App, val scope: CoroutineScope, val dt: String, name: S
     val canWrite get() = app.writable && rights.flag(if (fresh) "create" else "write") && stage < 2
     /** A submitted document only opens for editing when something in it may still change. */
     val canEdit get() = canWrite && (stage == 0 || meta.rows("fields").any { it.flag("allow_on_submit") && !it.flag("hidden") && !it.flag("read_only") })
-    val title: String get() { version; return doc.str(meta.str("title_field")).ifBlank { if (fresh) "New ${dt.lowercase()}" else name } }
+    val title: String get() { version; return doc.str(meta.str("title_field")).ifBlank { if (fresh) tr("New {0}", tr(dt).lowercase()) else name } }
 
     init { load(true) }
 
@@ -231,7 +231,7 @@ class FormModel(val app: App, val scope: CoroutineScope, val dt: String, name: S
                 if (into.str(key) != value) return@launch
                 fetched.forEach { val source = it.str("fetch_from").substringAfter('.'); if (data.has(source)) into.put(it.str("fieldname"), data.opt(source)) }
                 if (into === doc) set(key, value) else changed()
-            } catch (e: ErpError) { app.say("Could not fill in the details of $value. ${e.message}") }
+            } catch (e: ErpError) { app.say(tr("Could not fill in the details of {0}. {1}", value, e.message)) }
         }
     }
 
@@ -249,7 +249,7 @@ class FormModel(val app: App, val scope: CoroutineScope, val dt: String, name: S
         app.run(scope) {
             val start = evaluate("new", values, obj("meta" to child, "children" to JSONArray())).getJSONObject("doc")
             start.put("doctype", child.str("name"))
-            try { fillItem(start, child.rows("fields"), values.keys().asSequence().toSet() - "item_code") } catch (e: ErpError) { app.say("Could not fill in the item. ${e.message}") }
+            try { fillItem(start, child.rows("fields"), values.keys().asSequence().toSet() - "item_code") } catch (e: ErpError) { app.say(tr("Could not fill in the item. {0}", e.message)) }
             val index = doc.rows(table.str("fieldname")).size
             start.remove("docstatus")
             adopt(start, table, index, doc.str("name"))
@@ -297,15 +297,15 @@ class FormModel(val app: App, val scope: CoroutineScope, val dt: String, name: S
     fun save(action: String = "Save") = work {
         val result = evaluate("save")
         val missing = result.list("missing").toMutableList()
-        if (fresh && meta.str("autoname").equals("prompt", true) && doc.str("__newname").isBlank()) missing.add(0, "Name")
+        if (fresh && meta.str("autoname").equals("prompt", true) && doc.str("__newname").isBlank()) missing.add(0, tr("Name"))
         if (missing.isNotEmpty() && action != "Cancel") {
             editing = true
             tried++
-            throw ErpError("validation", "Still needed: " + missing.take(4).joinToString(", ") + if (missing.size > 4) " and ${missing.size - 4} more" else "")
+            throw ErpError("validation", tr("Still needed: ") + missing.take(4).joinToString(", ") + if (missing.size > 4) tr(" and {0} more", missing.size - 4) else "")
         }
         val saved = app.save(result.getJSONObject("doc"), action)
         if (saved == null) { app.back(); return@work }
-        app.say(when (action) { "Submit" -> "Submitted"; "Cancel" -> "Cancelled"; else -> "Saved" })
+        app.say(when (action) { "Submit" -> tr("Submitted"); "Cancel" -> tr("Cancelled"); else -> tr("Saved") })
         val wasFresh = fresh
         dirty = false
         editing = false
@@ -315,11 +315,11 @@ class FormModel(val app: App, val scope: CoroutineScope, val dt: String, name: S
 
     fun move(action: String) = work {
         app.post("frappe.model.workflow.apply_workflow", obj("doc" to obj("doctype" to dt, "name" to name).toString(), "action" to action))
-        app.say("$action done")
+        app.say(tr("{0} done", action))
         read(false)
     }
 
-    fun delete() = work({ app.back() }) { app.post("frappe.client.delete", obj("doctype" to dt, "name" to name)); app.say("Deleted $name") }
+    fun delete() = work({ app.back() }) { app.post("frappe.client.delete", obj("doctype" to dt, "name" to name)); app.say(tr("Deleted {0}", name)) }
 
     fun copy(amend: Boolean) = app.run(scope) { app.create(dt, evaluate(if (amend) "amend" else "duplicate").getJSONObject("doc")) }
 
@@ -330,7 +330,7 @@ class FormModel(val app: App, val scope: CoroutineScope, val dt: String, name: S
         val draft = (if (method.endsWith("get_payment_entry")) app.get(method, obj("dt" to dt, "dn" to name))
             else if (method.endsWith("get_payment_entry_for_employee")) app.get(method, obj("dt" to dt, "dn" to name))
             else app.post("frappe.model.mapper.make_mapped_doc", obj("method" to method, "source_name" to name))).optJSONObject("message")
-        if (draft == null || draft.str("doctype").isBlank()) throw ErpError("server", "The server did not return a draft $target.")
+        if (draft == null || draft.str("doctype").isBlank()) throw ErpError("server", tr("The server did not return a draft {0}.", tr(target)))
         app.create(draft.str("doctype"), draft)
     }
 
@@ -341,13 +341,13 @@ class FormModel(val app: App, val scope: CoroutineScope, val dt: String, name: S
 
     fun assign(user: String) = work {
         app.post("frappe.desk.form.assign_to.add", obj("assign_to" to JSONArray().put(user).toString(), "doctype" to dt, "name" to name))
-        app.say("Assigned to $user")
+        app.say(tr("Assigned to {0}", user))
         read(false)
     }
 
     fun share(user: String, edit: Boolean) = work {
         app.post("frappe.share.add", obj("doctype" to dt, "name" to name, "user" to user, "read" to 1, "write" to if (edit) 1 else 0, "notify" to 1))
-        app.say("Shared with $user")
+        app.say(tr("Shared with {0}", user))
         read(false)
     }
 
@@ -357,7 +357,7 @@ class FormModel(val app: App, val scope: CoroutineScope, val dt: String, name: S
 
     fun rename(to: String, done: () -> Unit) = work(done) {
         val now = app.post("frappe.model.rename_doc.update_document_title", obj("doctype" to dt, "docname" to name, "name" to to)).str("message").ifBlank { to }
-        app.say("Renamed to $now")
+        app.say(tr("Renamed to {0}", now))
         name = now
         app.replace(Screen.Doc(dt, now))
     }
@@ -366,7 +366,7 @@ class FormModel(val app: App, val scope: CoroutineScope, val dt: String, name: S
         val args = obj("doctype" to dt, "name" to name, "recipients" to to.replace(';', ','), "subject" to subject, "content" to android.text.Html.escapeHtml(text).replace("&#10;", "<br>").replace("\n", "<br>"), "send_email" to 1)
         if (format.isNotBlank()) args.put("print_format", format)
         app.post("frappe.core.doctype.communication.email.make", args)
-        app.say("Email on its way")
+        app.say(tr("Email on its way"))
         read(false)
     }
 
@@ -376,13 +376,13 @@ class FormModel(val app: App, val scope: CoroutineScope, val dt: String, name: S
     }
 
     /** The document as the desk loads it, with what the server says about it on the side. */
-    suspend fun current(): JSONObject = app.get("frappe.desk.form.load.getdoc", obj("doctype" to dt, "name" to name)).rows("docs").firstOrNull() ?: throw ErpError("not_found", "$dt $name was not found.")
+    suspend fun current(): JSONObject = app.get("frappe.desk.form.load.getdoc", obj("doctype" to dt, "name" to name)).rows("docs").firstOrNull() ?: throw ErpError("not_found", tr("{0} {1} was not found.", tr(dt), name))
 
     /** Replaces the rows of a submitted order. The server does not notice a change made in between, so that is checked here. */
     fun changeItems(seen: String, rows: JSONArray, done: () -> Unit) = work(done) {
-        if (current().str("modified") != seen) throw ErpError("validation", "Someone else has just changed this order. Close this and open it again to see the newest items.")
+        if (current().str("modified") != seen) throw ErpError("validation", tr("Someone else has just changed this order. Close this and open it again to see the newest items."))
         app.post("erpnext.controllers.accounts_controller.update_child_qty_rate", obj("parent_doctype" to dt, "parent_doctype_name" to name, "trans_items" to rows.toString(), "child_docname" to "items"))
-        app.say("Items updated")
+        app.say(tr("Items updated"))
         read(false)
     }
 
