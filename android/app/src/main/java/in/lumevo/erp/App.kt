@@ -40,14 +40,14 @@ object Trouble {
     var tell: (String) -> Unit = {}
     val guard = CoroutineExceptionHandler { _, e ->
         if (BuildConfig.DEBUG) android.util.Log.e("erp", "Unexpected", e)
-        tell(sentence)
+        tell(tr(sentence))
     }
     const val sentence = "Something in the answer was not as expected. Try again."
 }
 
 fun Exception.readable(): ErpError {
     if (this !is ErpError && BuildConfig.DEBUG) android.util.Log.w("erp", "Unexpected", this)
-    return this as? ErpError ?: ErpError("client", Trouble.sentence)
+    return this as? ErpError ?: ErpError("client", tr(Trouble.sentence))
 }
 
 /** A place in the back stack. Its state lives here, so going back finds the screen as it was left. */
@@ -87,6 +87,51 @@ class Load<T : Any>(private val scope: CoroutineScope, private val fetch: suspen
             busy = false
         }
     }
+}
+
+/** The site's own translations. Only words the server defines go through here, never what people typed. */
+object Words {
+    var map by mutableStateOf(JSONObject())
+    /** Arabic, Hebrew, Urdu and the like: told by the words themselves, so it follows the site, not the phone. */
+    val rtl get() = tr("Home").any { Character.getDirectionality(it).toInt() in 1..2 }
+}
+
+private val slot = Regex("\\{(\\d)\\}")
+
+/** [date] was written in English; its month names come out in the reader's words. */
+fun inWords(date: String): String = Regex("[A-Za-z]+").replace(date) { month(it.value) }
+
+private fun month(english: String): String = when (english) {
+        "Jan" -> tr("Jan")
+        "Feb" -> tr("Feb")
+        "Mar" -> tr("Mar")
+        "Apr" -> tr("Apr")
+        "May" -> tr("May")
+        "Jun" -> tr("Jun")
+        "Jul" -> tr("Jul")
+        "Aug" -> tr("Aug")
+        "Sep" -> tr("Sep")
+        "Oct" -> tr("Oct")
+        "Nov" -> tr("Nov")
+        "Dec" -> tr("Dec")
+        "January" -> tr("January")
+        "February" -> tr("February")
+        "March" -> tr("March")
+        "April" -> tr("April")
+        "June" -> tr("June")
+        "July" -> tr("July")
+        "August" -> tr("August")
+        "September" -> tr("September")
+        "October" -> tr("October")
+        "November" -> tr("November")
+        "December" -> tr("December")
+    else -> english
+}
+
+/** The translation of [text], or [text] itself, with {0}, {1}… filled in. */
+fun tr(text: String, vararg with: Any?): String {
+    val said = Words.map.optString(text).ifBlank { text }
+    return if (with.isEmpty()) said else slot.replace(said) { with.getOrNull(it.groupValues[1].toInt())?.toString() ?: it.value }
 }
 
 /** What every screen shares: the account, the signed-in user, navigation and server calls. */
@@ -163,7 +208,7 @@ class App(val activity: MainActivity) {
             })
             stack.last().unsaved = k.optJSONObject("doc")
         }
-        if (screens.any { it.optJSONObject("doc") != null }) say("What you had not saved is still here.")
+        if (screens.any { it.optJSONObject("doc") != null }) say(tr("What you had not saved is still here."))
     }
 
     // Accounts ------------------------------------------------------------------------------------
@@ -182,6 +227,8 @@ class App(val activity: MainActivity) {
         lite = JSONObject()
         for (key in listOf("user", "roles", "defaults", "formats", "time_zone")) lite.put(key, profile.opt(key))
         rights.clear()
+        val words = if (demo) JSONObject() else account.words()
+        if (words.toString() != Words.map.toString()) { Words.map = words; metas.clear() }
         boot = profile
         writes = account.writable
         if (!demo) account.rememberClient()
@@ -216,6 +263,7 @@ class App(val activity: MainActivity) {
     fun signOut() {
         closeAll()
         metas.clear()
+        Words.map = JSONObject()
         boot = null
         offline = false
         unread = 0
@@ -304,24 +352,24 @@ class App(val activity: MainActivity) {
         if (profile == null) { pendingLink = uri; return }
         scope.launch {
             val route = runCatching { rust("route", obj("url" to uri.toString(), "site" to site, "boot" to profile)) }.getOrNull()?.opt("route")
-            if (route == null || route == JSONObject.NULL) say("This link is not for the site you are signed in to.")
+            if (route == null || route == JSONObject.NULL) say(tr("This link is not for the site you are signed in to."))
             else open(obj("Screen" to route))
         }
     }
 
     fun desk(path: String) {
         val url = if (path.startsWith("/")) site + path else path
-        if (url.startsWith("https://")) external(url) else say("This link cannot be opened.")
+        if (url.startsWith("https://")) external(url) else say(tr("This link cannot be opened."))
     }
 
     fun deskPath(dt: String, name: String) = "/desk/" + enc(dt.lowercase(Locale.ROOT).replace(' ', '-')) + if (name.isBlank()) "" else "/" + enc(name)
 
     fun external(address: String) {
-        if (demo) return say("Links are off in the sample.")
+        if (demo) return say(tr("Links are off in the sample."))
         val uri = Uri.parse(address)
-        if (uri.scheme !in setOf("https", "tel", "mailto")) return say("This link cannot be opened.")
+        if (uri.scheme !in setOf("https", "tel", "mailto")) return say(tr("This link cannot be opened."))
         runCatching { activity.startActivity(Intent(if (uri.scheme == "tel") Intent.ACTION_DIAL else Intent.ACTION_VIEW, uri)) }
-            .onFailure { say("No app on this phone can open that.") }
+            .onFailure { say(tr("No app on this phone can open that.")) }
     }
 
     fun remember(dt: String, name: String, title: String) {
@@ -373,7 +421,7 @@ class App(val activity: MainActivity) {
     suspend fun rustRows(args: JSONObject): List<JSONObject> = (pure("rows", args) as? JSONArray).objects()
 
     private fun answer(result: JSONObject): Any {
-        result.optJSONObject("error")?.let { throw ErpError(it.str("kind"), it.str("message").ifBlank { "Please try again." }) }
+        result.optJSONObject("error")?.let { throw ErpError(it.str("kind"), it.str("message").ifBlank { tr("Please try again.") }) }
         return result.opt("data") ?: JSONObject.NULL
     }
 
@@ -415,19 +463,25 @@ class App(val activity: MainActivity) {
             if (e.kind != "not_found") throw e
             request("GET", "/api/resource/$path", JSONObject(), saved)
         }
-        return doc.optJSONObject("data") ?: throw ErpError("not_found", "$dt $name was not found.")
+        return doc.optJSONObject("data") ?: throw ErpError("not_found", tr("{0} {1} was not found.", tr(dt), name))
     }
 
     suspend fun meta(dt: String, saved: Boolean = false): JSONObject {
         metas[dt]?.let { return it }
         val raw = get("frappe.desk.form.load.getdoctype", obj("doctype" to dt), saved)
-        return rust("meta", obj("response" to raw, "doctype" to dt)).also { if (!saved) metas[dt] = it }
+        return rust("meta", obj("response" to raw, "doctype" to dt)).also { translate(it); if (!saved) metas[dt] = it }
+    }
+
+    private fun translate(bundle: JSONObject) {
+        if (Words.map.length() == 0) return
+        for (meta in listOfNotNull(bundle.optJSONObject("meta")) + bundle.optJSONObject("children")?.let { c -> c.keys().asSequence().mapNotNull(c::optJSONObject).toList() }.orEmpty())
+            for (f in meta.rows("fields")) if (f.str("label").isNotBlank()) f.put("label", tr(f.str("label")))
     }
 
     suspend fun save(doc: JSONObject, action: String = "Save"): JSONObject? {
         val saved = call("save", obj("doc" to doc, "action" to action)) as? JSONObject
-        if (saved?.flag("queued") == true) { say("Saved on this phone. It will be sent when you are online."); return null }
-        if (saved == null || saved.str("name").isBlank()) throw ErpError("server", "The server did not confirm this. Check the list before trying again.")
+        if (saved?.flag("queued") == true) { say(tr("Saved on this phone. It will be sent when you are online.")); return null }
+        if (saved == null || saved.str("name").isBlank()) throw ErpError("server", tr("The server did not confirm this. Check the list before trying again."))
         return saved
     }
 
@@ -438,7 +492,7 @@ class App(val activity: MainActivity) {
         val done = try { call("sync") as? JSONObject } catch (e: ErpError) { if (asked) throw e else null } ?: return
         val sent = done.optInt("synced")
         val issues = done.list("issues").size
-        if (sent + issues > 0) say(listOfNotNull("$sent saved on the server".takeIf { sent > 0 }, "$issues need a look in Profile".takeIf { issues > 0 }).joinToString(", ") + ".")
+        if (sent + issues > 0) say(listOfNotNull(tr("{0} saved on the server", sent).takeIf { sent > 0 }, tr("{0} need a look in Profile", issues).takeIf { issues > 0 }).joinToString(", ") + ".")
     }
 
     /** Go on with a waiting document. It leaves the queue, and the form keeps it as unsaved work. */
@@ -464,17 +518,27 @@ class App(val activity: MainActivity) {
     fun ago(time: String): String {
         val at = parse(time) ?: return ""
         val s = since(time)
+        // Keeps an untranslated "2h" in one piece inside a right-to-left line. Arabic units must not have it.
+        fun whole(said: String) = if (Words.rtl && said.none { Character.getDirectionality(it).toInt() in 1..2 }) "\u200E$said" else said
         return when {
-            s < 60 -> "now"
-            s < 3600 -> "${s / 60}m"
-            s < 86400 -> "${s / 3600}h"
-            s < 7 * 86400 -> "${s / 86400}d"
-            else -> at.format(DateTimeFormatter.ofPattern(if (at.year == LocalDate.now(zone).year) "d MMM" else "MMM yyyy", Locale.ENGLISH))
+            s < 60 -> tr("now")
+            s < 3600 -> whole(tr("{0}m", s / 60))
+            s < 86400 -> whole(tr("{0}h", s / 3600))
+            s < 7 * 86400 -> whole(tr("{0}d", s / 86400))
+            else -> inWords(at.format(DateTimeFormatter.ofPattern(if (at.year == LocalDate.now(zone).year) "d MMM" else "MMM yyyy", Locale.ENGLISH)))
         }
     }
 
     /** The same as a phrase of its own: "40m ago". */
-    fun agoWords(time: String): String = ago(time).let { if (it == "now") "just now" else if (it.length < 4 && it.isNotBlank() && it.last() in "mhd") "$it ago" else it }
+    fun agoWords(time: String): String {
+        val said = ago(time)
+        return when {
+            said.isBlank() -> ""
+            since(time) < 60 -> tr("just now")
+            since(time) < 7 * 86400 -> tr("{0} ago", said)
+            else -> said
+        }
+    }
 
     /** The icon and colour the sidebars give a kind of document, so it looks the same everywhere. */
     fun look(dt: String): Pair<String, String> = icons[dt] ?: ("file-text" to "gray")
@@ -489,10 +553,10 @@ class App(val activity: MainActivity) {
         val d = runCatching { LocalDate.parse(date.take(10)) }.getOrNull() ?: return "" to false
         val days = java.time.temporal.ChronoUnit.DAYS.between(LocalDate.parse(today), d)
         return when {
-            days < 0 -> (if (days == -1L) "Yesterday" else "${-days} days late") to true
-            days == 0L -> "Today" to true
-            days == 1L -> "Tomorrow" to false
-            else -> d.format(DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)) to false
+            days < 0 -> (if (days == -1L) tr("Yesterday") else tr("{0} days late", -days)) to true
+            days == 0L -> tr("Today") to true
+            days == 1L -> tr("Tomorrow") to false
+            else -> inWords(d.format(DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH))) to false
         }
     }
 
@@ -523,7 +587,7 @@ class App(val activity: MainActivity) {
     /** A day as people say it: "20 Dec", with the year only when it is another one. */
     fun day(date: String): String {
         val d = runCatching { LocalDate.parse(date.take(10)) }.getOrNull() ?: return ""
-        return d.format(DateTimeFormatter.ofPattern(if (d.year == LocalDate.now(zone).year) "d MMM" else "d MMM yyyy", Locale.ENGLISH)).replace(' ', '\u00A0')
+        return inWords(d.format(DateTimeFormatter.ofPattern(if (d.year == LocalDate.now(zone).year) "d MMM" else "d MMM yyyy", Locale.ENGLISH))).replace(' ', '\u00A0')
     }
 
     private fun parse(time: String) = runCatching { LocalDateTime.parse(time.take(19).replace(' ', 'T')) }.getOrNull()

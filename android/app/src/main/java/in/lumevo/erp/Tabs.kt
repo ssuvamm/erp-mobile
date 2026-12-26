@@ -52,7 +52,7 @@ fun SearchScreen(app: App, entry: Entry) {
     }
     val types = remember(boot) { boot.list("can_read") }
     val q = query.trim()
-    fun matches(names: List<String>) = names.filter { it.contains(q, true) }.sortedBy { if (it.startsWith(q, true)) 0 else 1 }
+    fun matches(names: List<String>) = names.filter { it.contains(q, true) || tr(it).contains(q, true) }.sortedBy { if (it.startsWith(q, true) || tr(it).startsWith(q, true)) 0 else 1 }
 
     LaunchedEffect(q) {
         found = null
@@ -66,17 +66,17 @@ fun SearchScreen(app: App, entry: Entry) {
     }
     Column(Modifier.fillMaxSize().imePadding()) {
         Row(Modifier.statusBarsPadding().padding(start = 4.dp, end = gutter, top = 6.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBtn("arrow-left", "Back") { app.back() }
-            SearchBox(query, "Orders, items, people, reports", Modifier.weight(1f), scan = if (app.can("read", "Item")) ({ app.go(Screen.Tool("scan")) }) else null) { query = it }
+            IconBtn("arrow-left", tr("Back")) { app.back() }
+            SearchBox(query, tr("Orders, items, people, reports"), Modifier.weight(1f), scan = if (app.can("read", "Item")) ({ app.go(Screen.Tool("scan")) }) else null) { query = it }
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(gutter, 6.dp, gutter, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (q.isEmpty()) {
                 if (app.recents.isNotEmpty()) item("recent") {
-                    Block("Recent", app.recents.take(6)) { r -> NavRow(r.str("title").ifBlank { r.str("name") }, r.str("dt"), app.look(r.str("dt")).first, trailing = {}) { app.openDoc(r.str("dt"), r.str("name")) } }
+                    Block(tr("Recent"), app.recents.take(6)) { r -> NavRow(r.str("title").ifBlank { r.str("name") }, tr(r.str("dt")), app.look(r.str("dt")).first, trailing = {}) { app.openDoc(r.str("dt"), r.str("name")) } }
                 }
                 item("browse") {
                     val common = listOf("Item", "Customer", "Supplier", "Sales Order", "Work Order", "Purchase Order", "Sales Invoice", "Employee").filter { it in types }
-                    Block("Browse", common) { dt -> NavRow(dt, icon = app.look(dt).first) { app.openList(dt) } }
+                    Block(tr("Browse"), common) { dt -> NavRow(tr(dt), icon = app.look(dt).first) { app.openList(dt) } }
                 }
                 return@LazyColumn
             }
@@ -84,13 +84,13 @@ fun SearchScreen(app: App, entry: Entry) {
             val others = if (lists.size < 4) matches(types).filter { it !in lists }.take(6 - lists.size) else emptyList()
             val reports = places.reports.filter { it.first.contains(q, true) }.take(5)
             if (lists.isNotEmpty() || others.isNotEmpty()) item("lists") {
-                Block("Lists", lists + others) { dt ->
-                    NavRow(dt, places.lists.firstOrNull { it.first == dt }?.second.orEmpty(), app.look(dt).first, trailing = {
-                        if (app.writable && app.can("create", dt)) IconBtn("plus", "New $dt", erp.soft) { app.create(dt) } else ErpIcon("chevron-right", erp.faint, 18.dp)
+                Block(tr("Lists"), lists + others) { dt ->
+                    NavRow(tr(dt), places.lists.firstOrNull { it.first == dt }?.second.orEmpty(), app.look(dt).first, trailing = {
+                        if (app.writable && app.can("create", dt)) IconBtn("plus", tr("New {0}", tr(dt)), erp.soft) { app.create(dt) } else ErpIcon("chevron-right", erp.faint, 18.dp)
                     }) { app.openList(dt) }
                 }
             }
-            if (reports.isNotEmpty()) item("reports") { Block("Reports", reports) { (label, target) -> NavRow(label, icon = "chart-column") { app.open(target) } } }
+            if (reports.isNotEmpty()) item("reports") { Block(tr("Reports"), reports) { (label, target) -> NavRow(tr(label), icon = "chart-column") { app.open(target) } } }
             val hits = found
             if (busy || hits == null && q.length > 1) item("wait") { Skeleton(3) }
             // One customer turns up in many documents, so results are sorted by what they are.
@@ -103,7 +103,7 @@ fun SearchScreen(app: App, entry: Entry) {
                         Row(Modifier.clickable { app.openDoc(dt, face.name) }.padding(start = gutter), verticalAlignment = Alignment.CenterVertically) { ErpIcon(icon, erp.tone(tone).fg, 21.dp); RecordRow(if (face.status.isBlank()) ListRow(face.name, face.title, face.detail, face.figure, "", "", "") else face, 12.dp) }
                     }
                 }
-            } else if (hits != null && lists.isEmpty() && others.isEmpty() && reports.isEmpty()) item("none") { Empty("search-x", "Nothing found for “$q”", "Try a document number, a customer or an item code.") }
+            } else if (hits != null && lists.isEmpty() && others.isEmpty() && reports.isEmpty()) item("none") { Empty("search-x", tr("Nothing found for “{0}”", q), tr("Try a document number, a customer or an item code.")) }
         }
     }
 }
@@ -143,14 +143,14 @@ fun AlertsScreen(app: App, entry: Entry) {
         load.reload()
     }
     Column(Modifier.fillMaxSize()) {
-        RootTitle("Alerts") { if (app.writable && list.orEmpty().any { !it.flag("read") }) Btn("Mark all read", look = Look.Quiet) { read(null) } }
+        RootTitle(tr("Alerts")) { if (app.writable && list.orEmpty().any { !it.flag("read") }) Btn(tr("Mark all read"), look = Look.Quiet) { read(null) } }
         PullToRefreshBox(load.busy && list != null, { load.reload() }, Modifier.fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(gutter, 0.dp, gutter, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 when {
                     list == null && load.error != null -> item { Failure(load.error) { load.reload() } }
                     list == null -> item { Skeleton(6) }
-                    list.isEmpty() -> item { Empty("bell", "You are all caught up", "Mentions, assignments and shared documents show up here.") }
-                    else -> for ((title, rows) in list.groupBy { if (it.str("creation").take(10) == app.today) "Today" else "Earlier" }) item(title) {
+                    list.isEmpty() -> item { Empty("bell", tr("You are all caught up"), tr("Mentions, assignments and shared documents show up here.")) }
+                    else -> for ((title, rows) in list.groupBy { if (it.str("creation").take(10) == app.today) tr("Today") else tr("Earlier") }) item(title) {
                         Block(title, rows) { n ->
                             val fresh = !n.flag("read")
                             Row(Modifier.fillMaxWidth().clickable {
@@ -160,7 +160,7 @@ fun AlertsScreen(app: App, entry: Entry) {
                                 Avatar(n.str("from_user").substringBefore('@').ifBlank { "ERP" }, 36.dp)
                                 Column(Modifier.weight(1f)) {
                                     Txt(plain(n.str("subject")), if (fresh) Type.strong else Type.body, lines = 3)
-                                    Txt(listOf(actor(n), n.str("document_type"), app.ago(n.str("creation"))).filter { it.isNotBlank() }.joinToString("  ·  "), Type.small, erp.faint)
+                                    Txt(listOf(actor(n), tr(n.str("document_type")), app.ago(n.str("creation"))).filter { it.isNotBlank() }.joinToString("  ·  "), Type.small, erp.faint)
                                 }
                                 if (fresh) Box(Modifier.padding(top = 6.dp).size(9.dp).background(erp.accent, CircleShape))
                             }
@@ -182,81 +182,81 @@ fun ProfileScreen(app: App) {
     var shading by remember { mutableStateOf(false) }
     val activity = app.activity
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        RootTitle("Profile")
+        RootTitle(tr("Profile"))
         Column(Modifier.padding(horizontal = gutter), Arrangement.spacedBy(16.dp)) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     Avatar(boot.str("full_name"), 56.dp)
-                    Column(Modifier.weight(1f)) { Txt(boot.str("full_name"), Type.heading); Txt(boot.str("user"), Type.small, erp.faint, lines = 1); Txt(if (app.demo) "Sample workshop" else "Site: ${app.host}", Type.small, erp.faint, lines = 1) }
+                    Column(Modifier.weight(1f)) { Txt(boot.str("full_name"), Type.heading); Txt(boot.str("user"), Type.small, erp.faint, lines = 1); Txt(if (app.demo) tr("Sample workshop") else tr("Site: {0}", app.host), Type.small, erp.faint, lines = 1) }
                 }
             }
             if (!app.demo) Rows {
                 Row(Modifier.padding(gutter, 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     ErpIcon("pencil", erp.soft)
                     Column(Modifier.weight(1f)) {
-                        Txt("Allow changes", Type.body)
-                        Txt(if (!app.account.mayWrite) "Off in this preview build. It can only read." else if (app.writable) "You can create, edit and submit." else "Read only. Turn on to create and edit.", Type.small, erp.faint)
+                        Txt(tr("Allow changes"), Type.body)
+                        Txt(if (!app.account.mayWrite) tr("Off in this preview build. It can only read.") else if (app.writable) tr("You can create, edit and submit.") else tr("Read only. Turn on to create and edit."), Type.small, erp.faint)
                     }
                     Switch(app.writable, { on ->
-                        if (on) ask = Ask("Allow changes to ${app.host}?", "You will be able to create, edit, submit and delete whatever your ERPNext account permits.", "Allow") { app.allowWrites(true) } else app.allowWrites(false)
+                        if (on) ask = Ask(tr("Allow changes to {0}?", app.host), tr("You will be able to create, edit, submit and delete whatever your ERPNext account permits."), tr("Allow")) { app.allowWrites(true) } else app.allowWrites(false)
                     }, enabled = app.account.mayWrite, colors = SwitchDefaults.colors(checkedTrackColor = erp.action, checkedThumbColor = erp.onAction, uncheckedTrackColor = erp.field, uncheckedThumbColor = erp.faint, uncheckedBorderColor = erp.line))
                 }
                 Divider(48.dp)
-                NavRow("Waiting to send", "Drafts saved while offline", "cloud-upload") { app.go(Screen.Drafts) }
+                NavRow(tr("Waiting to send"), tr("Drafts saved while offline"), "cloud-upload") { app.go(Screen.Drafts) }
             }
             Rows {
-                NavRow("Text size", Type.chosen.label, "a-large-small") { sizing = true }
+                NavRow(tr("Text size"), tr(Type.chosen.label), "a-large-small") { sizing = true }
                 Divider(48.dp)
-                NavRow("Appearance", Shade.chosen.label, "sun-moon") { shading = true }
+                NavRow(tr("Appearance"), tr(Shade.chosen.label), "sun-moon") { shading = true }
                 Divider(48.dp)
                 val muted = Build.VERSION.SDK_INT >= 33 && activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 if (muted) {
-                    NavRow("Notifications", "Off", "bell") { activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 85) }
+                    NavRow(tr("Notifications"), tr("Off"), "bell") { activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 85) }
                     Divider(48.dp)
                 }
-                if (!app.demo) { NavRow("My settings", "Password and preferences, in the browser", "settings") { app.desk("/desk/user/" + enc(app.user)) }; Divider(48.dp) }
-                NavRow("Check for updates", "Version " + BuildConfig.VERSION_NAME, "download") { activity.checkUpdates(true) }
+                if (!app.demo) { NavRow(tr("My settings"), tr("Password and preferences, in the browser"), "settings") { app.desk("/desk/user/" + enc(app.user)) }; Divider(48.dp) }
+                NavRow(tr("Check for updates"), tr("Version ") + BuildConfig.VERSION_NAME, "download") { activity.checkUpdates(true) }
                 Divider(48.dp)
-                if (!app.demo) { NavRow("Try the sample workshop", "Made-up data you can change freely", "sparkles") { app.openSample() }; Divider(48.dp) }
+                if (!app.demo) { NavRow(tr("Try the sample workshop"), tr("Made-up data you can change freely"), "sparkles") { app.openSample() }; Divider(48.dp) }
                 val report = remember { Crash.read(activity) }
                 if (report.isNotBlank()) {
-                    NavRow("The app stopped unexpectedly", "Share where it happened, so it can be fixed. It holds no business data.", "bug") { app.media.shareText(report); Crash.forget(activity) }
+                    NavRow(tr("The app stopped unexpectedly"), tr("Share where it happened, so it can be fixed. It holds no business data."), "bug") { app.media.shareText(report); Crash.forget(activity) }
                     Divider(48.dp)
                 }
-                NavRow("Source code and help", "Free and open source", "code") { activity.openWeb("https://github.com/ssuvamm/erp-mobile") }
+                NavRow(tr("Source code and help"), tr("Free and open source"), "code") { activity.openWeb("https://github.com/ssuvamm/erp-mobile") }
             }
             Rows {
                 Row(Modifier.fillMaxWidth().clickable {
-                    if (app.demo) app.signOut() else ask = Ask("Sign out?", "This removes saved data from this phone, including drafts that were not sent.", "Sign out", true) { app.signOut() }
+                    if (app.demo) app.signOut() else ask = Ask(tr("Sign out?"), tr("This removes saved data from this phone, including drafts that were not sent."), tr("Sign out"), true) { app.signOut() }
                 }.heightIn(min = 54.dp).padding(horizontal = gutter), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                     ErpIcon("log-out", erp.danger)
-                    Txt(if (app.demo) "Leave sample data" else "Sign out", Type.body, erp.danger)
+                    Txt(if (app.demo) tr("Leave sample data") else tr("Sign out"), Type.body, erp.danger)
                 }
             }
             Spacer(Modifier.height(8.dp))
         }
     }
     if (sizing) TextSizeSheet(app) { sizing = false }
-    if (shading) OptionSheet("Appearance", Shade.entries.map { s -> Option(s.label, when (s) { Shade.Phone -> "smartphone"; Shade.Light -> "sun"; Shade.Dark -> "moon" }, selected = Shade.chosen == s) { app.chooseShade(s) } }) { shading = false }
+    if (shading) OptionSheet(tr("Appearance"), Shade.entries.map { s -> Option(tr(s.label), when (s) { Shade.Phone -> "smartphone"; Shade.Light -> "sun"; Shade.Dark -> "moon" }, selected = Shade.chosen == s) { app.chooseShade(s) } }) { shading = false }
     ask?.let { AskDialog(it) { ask = null } }
 }
 
 /** Changes at once, so the example and everything behind it show what was chosen. */
 @Composable
-private fun TextSizeSheet(app: App, onClose: () -> Unit) = Sheet("Text size", onClose, footer = { Row(Modifier.padding(gutter, 10.dp)) { Btn("Done", Modifier.fillMaxWidth(), onClick = onClose) } }) {
-    Rows { RecordRow(ListRow("SO-26-0148", "Ridgeline Motorcycles", "SO-26-0148  ·  22 Dec", "₹ 13,760", "Draft", "gray", "")) }
+private fun TextSizeSheet(app: App, onClose: () -> Unit) = Sheet(tr("Text size"), onClose, footer = { Row(Modifier.padding(gutter, 10.dp)) { Btn(tr("Done"), Modifier.fillMaxWidth(), onClick = onClose) } }) {
+    Rows { RecordRow(ListRow("SO-26-0148", "Ridgeline Motorcycles", "SO-26-0148  ·  " + inWords("22 Dec"), "₹ 13,760", "Draft", "gray", "")) }
     Spacer(Modifier.height(14.dp))
     Rows {
         TextSize.entries.forEachIndexed { i, size ->
             if (i > 0) Divider()
             // Each name in its own size, whatever is chosen now.
             Row(Modifier.fillMaxWidth().clickable { app.chooseText(size) }.heightIn(min = 54.dp).padding(horizontal = gutter), verticalAlignment = Alignment.CenterVertically) {
-                Txt(size.label, Type.body.copy(fontSize = Type.body.fontSize * (size.scale / Type.chosen.scale)), modifier = Modifier.weight(1f))
-                if (Type.chosen == size) ErpIcon("check", erp.accent, 20.dp, "Chosen now")
+                Txt(tr(size.label), Type.body.copy(fontSize = Type.body.fontSize * (size.scale / Type.chosen.scale)), modifier = Modifier.weight(1f))
+                if (Type.chosen == size) ErpIcon("check", erp.accent, 20.dp, tr("Chosen now"))
             }
         }
     }
-    Txt("The text size in your phone's settings counts too.", Type.small, erp.faint, Modifier.padding(top = 10.dp))
+    Txt(tr("The text size in your phone's settings counts too."), Type.small, erp.faint, Modifier.padding(top = 10.dp))
 }
 
 @Composable
@@ -266,9 +266,9 @@ fun DraftsScreen(app: App, entry: Entry) {
     var chosen by remember { mutableStateOf<JSONObject?>(null) }
     var busy by remember { mutableStateOf(false) }
     val list = load.data.orEmpty()
-    Page(app, "Waiting to send", bottom = {
+    Page(app, tr("Waiting to send"), bottom = {
         if (app.writable && list.any { it.str("status") == "pending" }) ActionBar {
-            Btn("Send now", Modifier.fillMaxWidth(), icon = "cloud-upload", busy = busy) {
+            Btn(tr("Send now"), Modifier.fillMaxWidth(), icon = "cloud-upload", busy = busy) {
                 busy = true
                 app.run(entry.scope, { busy = false; load.reload() }) {
                     app.sendWaiting(true)
@@ -278,12 +278,12 @@ fun DraftsScreen(app: App, entry: Entry) {
     }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).padding(horizontal = gutter)) {
             if (load.data == null && load.busy) Skeleton(3)
-            else if (list.isEmpty()) Empty("cloud-upload", "Nothing waiting", "If you save a draft without a connection, it waits here until you are back online.")
+            else if (list.isEmpty()) Empty("cloud-upload", tr("Nothing waiting"), tr("If you save a draft without a connection, it waits here until you are back online."))
             else Rows {
                 list.forEachIndexed { i, d ->
                     if (i > 0) Divider(48.dp)
                     val state = when (d.str("status")) { "conflict" -> "Changed on the server" to "orange"; "uncertain" -> "Check the server" to "red"; "failed" -> "Needs a fix" to "orange"; else -> "Waiting" to "gray" }
-                    NavRow(d.str("doctype"), d.str("error").ifBlank { d.str("name").takeUnless { it.startsWith("new-") }.orEmpty() }, "file-text", trailing = { Pill(state.first, state.second) }) {
+                    NavRow(tr(d.str("doctype")), d.str("error").ifBlank { d.str("name").takeUnless { it.startsWith("new-") }.orEmpty() }, "file-text", trailing = { Pill(state.first, state.second) }) {
                         chosen = d
                     }
                 }
@@ -294,11 +294,11 @@ fun DraftsScreen(app: App, entry: Entry) {
         val fresh = d.str("name").startsWith("new-")
         val stale = d.str("status") == "conflict"
         fun open(over: Boolean) { app.run(app.scope) { app.reopen(d, over) } }
-        OptionSheet(d.str("doctype"), listOfNotNull(
-            if (stale && !fresh) Option("Put my version over the newest", "file-text", "You can check it before saving") { open(true) } else Option("Continue editing", "file-text") { open(false) },
-            if (fresh) null else Option("See the copy on the server", "eye") { app.openDoc(d.str("doctype"), d.str("name")) },
-            Option("Remove my version", "trash", danger = true) {
-                ask = Ask("Remove this draft?", "Only the copy on this phone is removed. Anything already on the server stays.", "Remove", true) {
+        OptionSheet(tr(d.str("doctype")), listOfNotNull(
+            if (stale && !fresh) Option(tr("Put my version over the newest"), "file-text", tr("You can check it before saving")) { open(true) } else Option(tr("Continue editing"), "file-text") { open(false) },
+            if (fresh) null else Option(tr("See the copy on the server"), "eye") { app.openDoc(d.str("doctype"), d.str("name")) },
+            Option(tr("Remove my version"), "trash", danger = true) {
+                ask = Ask(tr("Remove this draft?"), tr("Only the copy on this phone is removed. Anything already on the server stays."), tr("Remove"), true) {
                     app.run(entry.scope, { load.reload() }) { app.call("discard", obj("id" to d.opt("id"))) }
                 }
             }

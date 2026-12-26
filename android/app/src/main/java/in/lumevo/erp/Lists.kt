@@ -130,7 +130,7 @@ class ListModel(val app: App, val scope: CoroutineScope, val dt: String, initial
     fun keepFilters(name: String, done: (Boolean) -> Unit) = app.run(scope, done) {
         val list = JSONArray(filters.map { JSONArray().put(dt).put(it.opt(0)).put(it.opt(1)).put(it.opt(2)).put(false) })
         app.post("frappe.client.insert", obj("doc" to obj("doctype" to "List Filter", "reference_doctype" to dt, "filter_name" to name, "for_user" to app.user, "filters" to list.toString()).toString()))
-        app.say("Filters saved as $name")
+        app.say(tr("Filters saved as {0}", name))
     }
 
     fun pick(name: String) { if (progress == null) picked = if (name in picked) picked - name else picked + name }
@@ -179,18 +179,18 @@ fun ListScreen(app: App, entry: Entry, dt: String, initial: JSONArray) {
     val picking = model.picked.isNotEmpty() || model.progress != null
     BackHandler(picking) { if (model.progress == null) model.picked = emptySet() else app.back() }
 
-    Page(app, if (picking) "${model.picked.size} selected" else plural(dt), onTitle = if (picking) null else ({ sheet = "module" }), onBack = if (picking && model.progress == null) ({ model.picked = emptySet() }) else null, bottom = { if (picking) PickBar(model) { sheet = "bulk" } }, actions = {
+    Page(app, if (picking) tr("{0} selected", model.picked.size) else plural(dt), onTitle = if (picking) null else ({ sheet = "module" }), onBack = if (picking && model.progress == null) ({ model.picked = emptySet() }) else null, bottom = { if (picking) PickBar(model) { sheet = "bulk" } }, actions = {
         if (picking) return@Page
-        IconBtn(if (searching) "x" else "search", if (searching) "Close search" else "Search $dt") {
+        IconBtn(if (searching) "x" else "search", if (searching) tr("Close search") else tr("Search {0}", tr(dt))) {
             searching = !searching
             if (!searching && model.query.isNotBlank()) { model.query = ""; model.reload() }
         }
         val used = model.filters.count { it.optString(0) !in listOf("status", "docstatus") }
-        IconBtn("list-filter", if (used > 0) "Filters, $used in use" else "Filters", badge = used > 0) { sheet = "filters" }
-        if (app.writable && app.can("create", dt)) NewButton("New $dt") { app.create(dt) }
+        IconBtn("list-filter", if (used > 0) tr("Filters, {0} in use", used) else tr("Filters"), badge = used > 0) { sheet = "filters" }
+        if (app.writable && app.can("create", dt)) NewButton(tr("New {0}", tr(dt))) { app.create(dt) }
     }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
-            if (searching) SearchBox(model.query, "Search $dt", Modifier.padding(horizontal = gutter)) { model.query = it; model.reload(350) }
+            if (searching) SearchBox(model.query, tr("Search {0}", tr(dt)), Modifier.padding(horizontal = gutter)) { model.query = it; model.reload(350) }
             QuickFilters(model) { sheet = it }
             PullToRefreshBox(model.busy && model.rows.isNotEmpty(), { model.reload() }, Modifier.weight(1f)) {
                 when {
@@ -202,7 +202,7 @@ fun ListScreen(app: App, entry: Entry, dt: String, initial: JSONArray) {
                             if (first) Txt(group, Type.smallStrong, erp.faint, Modifier.padding(start = gutter, top = if (i == 0) 6.dp else 20.dp, bottom = 2.dp).semantics { heading() })
                             else if (i > 0) Divider()
                             Column(Modifier.fillMaxWidth()
-                                .combinedClickable(onLongClickLabel = "Select", onLongClick = if (app.writable || app.can("print", dt) || app.can("export", dt)) ({ model.pick(r.name) }) else null) { if (picking) model.pick(r.name) else app.openDoc(dt, r.name) }) {
+                                .combinedClickable(onLongClickLabel = tr("Select"), onLongClick = if (app.writable || app.can("print", dt) || app.can("export", dt)) ({ model.pick(r.name) }) else null) { if (picking) model.pick(r.name) else app.openDoc(dt, r.name) }) {
                                 if (picking) Row(Modifier.semantics { selected = r.name in model.picked }.padding(start = gutter), verticalAlignment = Alignment.CenterVertically) {
                                     val on = r.name in model.picked
                                     ErpIcon(if (on) "circle-check" else "circle", if (on) erp.accent else erp.faint, 22.dp)
@@ -214,8 +214,8 @@ fun ListScreen(app: App, entry: Entry, dt: String, initial: JSONArray) {
                     }
                     model.error != null -> Failure(model.error) { model.reload() }
                     model.busy -> Skeleton(9, Modifier.padding(gutter, 4.dp))
-                    model.filters.isNotEmpty() || model.query.isNotBlank() -> Empty("search-x", "Nothing matches", "Try fewer filters or another word.", "Clear all") { model.query = ""; model.filters = emptyList(); model.reload() }
-                    else -> Empty("inbox", "No ${plural(dt).lowercase()} yet", if (app.writable && app.can("create", dt)) "Tap + above to add the first one." else "")
+                    model.filters.isNotEmpty() || model.query.isNotBlank() -> Empty("search-x", tr("Nothing matches"), tr("Try fewer filters or another word."), tr("Clear all")) { model.query = ""; model.filters = emptyList(); model.reload() }
+                    else -> Empty("inbox", tr("No {0} yet", plural(dt).lowercase()), if (app.writable && app.can("create", dt)) tr("Tap + above to add the first one.") else "")
                 }
             }
         }
@@ -258,14 +258,14 @@ fun SearchBox(value: String, hint: String, modifier: Modifier = Modifier, focus:
     Row(modifier.background(erp.field, RoundedCornerShape(16.dp)).padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         ErpIcon("search", erp.faint, 20.dp)
         PlainInput(value, hint, Modifier.weight(1f).focusRequester(requester), onChange)
-        if (value.isNotEmpty()) IconBtn("x", "Clear", erp.faint) { onChange("") } else if (scan != null) IconBtn("scan-barcode", "Scan a code", erp.accent, onClick = scan) else Spacer(Modifier.size(48.dp))
+        if (value.isNotEmpty()) IconBtn("x", tr("Clear"), erp.faint) { onChange("") } else if (scan != null) IconBtn("scan-barcode", tr("Scan a code"), erp.accent, onClick = scan) else Spacer(Modifier.size(48.dp))
     }
     LaunchedEffect(Unit) { if (focus && value.isEmpty()) requester.requestFocus() }
 }
 
 @Composable
 private fun PlainInput(value: String, hint: String, modifier: Modifier, onChange: (String) -> Unit) =
-    androidx.compose.foundation.text.BasicTextField(value, onChange, modifier.padding(horizontal = 10.dp), textStyle = Type.body.copy(color = erp.ink), singleLine = true,
+    androidx.compose.foundation.text.BasicTextField(value, onChange, modifier.padding(horizontal = 10.dp), textStyle = typed(Type.body.copy(color = erp.ink)), singleLine = true,
         cursorBrush = androidx.compose.ui.graphics.SolidColor(erp.ink), keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = ImeAction.Search),
         decorationBox = { inner -> Box { if (value.isEmpty()) Txt(hint, Type.body, erp.faint, lines = 1); inner() } })
 
@@ -286,7 +286,7 @@ private fun QuickFilters(model: ListModel, open: (String) -> Unit) {
         Row(Modifier.fillMaxWidth().padding(start = gutter, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             val total = model.total
             Txt(if (total.isBlank()) " " else total + " " + if (total == "1") model.dt.lowercase() else plural(model.dt).lowercase(), Type.small, erp.faint, Modifier.weight(1f), 1)
-            Row(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = "Change the order", role = androidx.compose.ui.semantics.Role.Button) { open("sort") }.padding(horizontal = 10.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+            Row(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = tr("Change the order"), role = androidx.compose.ui.semantics.Role.Button) { open("sort") }.padding(horizontal = 10.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                 Txt(sortTitle(meta, model.sort).let { if (roomy) it.removePrefix("Recently ").replaceFirstChar { c -> c.uppercase() } else it }, Type.small, erp.soft, lines = 1)
                 ErpIcon(if (model.dir == "asc") "arrow-up" else "arrow-down", erp.soft, 15.dp)
             }
@@ -299,24 +299,24 @@ private fun grouped(model: ListModel) = model.dir == "desc" && (model.sort in li
 
 /** "Updated today" where the rows show another date of their own. */
 private fun bucket(app: App, at: String, sort: String): String {
-    val said = when (sort) { "modified" -> "Updated "; "creation" -> "Created "; else -> "" }
+    val said = when (sort) { "modified" -> tr("Updated "); "creation" -> tr("Created "); else -> "" }
     val part = bucket(app, at)
-    return if (said.isBlank()) part else said + if (part.first().isUpperCase() && part.substringBefore(' ') in monthNames) "in $part" else part.replaceFirstChar { it.lowercase() }.replace("last 7 days", "this week")
+    return if (said.isBlank()) part else said + if (part.substringBefore(' ') in monthNames) tr("in {0}", part) else part.replaceFirstChar { it.lowercase() }.replace("last 7 days", "this week")
 }
 
-private val monthNames = java.time.Month.entries.map { it.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH) }
+private val monthNames get() = java.time.Month.entries.map { inWords(it.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH)) }
 
 private fun bucket(app: App, at: String): String {
-    val d = runCatching { java.time.LocalDate.parse(at.take(10)) }.getOrNull() ?: return "No date"
+    val d = runCatching { java.time.LocalDate.parse(at.take(10)) }.getOrNull() ?: return tr("No date")
     val today = java.time.LocalDate.parse(app.today)
     val days = java.time.temporal.ChronoUnit.DAYS.between(d, today)
     return when {
-        days < 0 -> "Coming up"
-        days == 0L -> "Today"
-        days == 1L -> "Yesterday"
-        days < 7 -> "Last 7 days"
-        d.year == today.year && d.month == today.month -> "Earlier this month"
-        else -> d.format(java.time.format.DateTimeFormatter.ofPattern(if (d.year == today.year) "MMMM" else "MMMM yyyy", java.util.Locale.ENGLISH))
+        days < 0 -> tr("Coming up")
+        days == 0L -> tr("Today")
+        days == 1L -> tr("Yesterday")
+        days < 7 -> tr("Last 7 days")
+        d.year == today.year && d.month == today.month -> tr("Earlier this month")
+        else -> inWords(d.format(java.time.format.DateTimeFormatter.ofPattern(if (d.year == today.year) "MMMM" else "MMMM yyyy", java.util.Locale.ENGLISH)))
     }
 }
 
@@ -330,22 +330,22 @@ fun TextAction(text: String, icon: String, label: String, onClick: () -> Unit) {
 
 private val times = listOf("modified" to "Recently updated", "creation" to "Recently created", "name" to "ID")
 private fun sortTitle(meta: JSONObject, field: String) =
-    times.firstOrNull { it.first == field }?.second ?: meta.rows("fields").firstOrNull { it.str("fieldname") == field }?.str("label") ?: "Sort"
+    times.firstOrNull { it.first == field }?.second?.let { tr(it) } ?: meta.rows("fields").firstOrNull { it.str("fieldname") == field }?.str("label") ?: tr("Sort")
 
 @Composable
 private fun SortSheet(model: ListModel, onClose: () -> Unit) {
     val meta = model.meta ?: return
     val fields = times + meta.rows("fields").filter { it.flag("in_list_view") && it.str("fieldtype") in listOf("Date", "Datetime", "Currency", "Float", "Int", "Percent", "Data", "Link") }
         .map { it.str("fieldname") to it.str("label") }
-    Sheet("Sort by", onClose) {
+    Sheet(tr("Sort by"), onClose) {
         Row(Modifier.padding(bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
-            Choice("Newest or highest first", model.dir == "desc", "arrow-down") { model.order(model.sort, "desc") }
-            Choice("Lowest first", model.dir == "asc", "arrow-up") { model.order(model.sort, "asc") }
+            Choice(tr("Newest or highest first"), model.dir == "desc", "arrow-down") { model.order(model.sort, "desc") }
+            Choice(tr("Lowest first"), model.dir == "asc", "arrow-up") { model.order(model.sort, "asc") }
         }
         Rows {
             fields.distinctBy { it.first }.forEachIndexed { i, (key, label) ->
                 if (i > 0) Divider()
-                NavRow(label, trailing = { if (model.sort == key) ErpIcon("check", erp.ink, 18.dp, "Selected") }) { onClose(); model.order(key, model.dir) }
+                NavRow(tr(label), trailing = { if (model.sort == key) ErpIcon("check", erp.ink, 18.dp, tr("Selected")) }) { onClose(); model.order(key, model.dir) }
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -367,21 +367,21 @@ private fun FilterSheet(app: App, entry: Entry, model: ListModel, onClose: () ->
         (if (showAll || main.isEmpty()) (main + simple).distinctBy { it.str("fieldname") } else main).filterNot { it.str("fieldname") == "status" }
     }
     val me = app.user
-    Sheet("Filters", onClose, footer = {
+    Sheet(tr("Filters"), onClose, footer = {
         Row(Modifier.padding(gutter, 10.dp), Arrangement.spacedBy(10.dp)) {
-            if (model.filters.isNotEmpty()) Btn("Clear", Modifier.weight(1f), Look.Plain) { model.filters = emptyList(); model.reload() }
-            Btn(if (model.total.isBlank()) "Show" else "Show ${model.total} " + if (model.total == "1") "record" else "records", Modifier.weight(1f), onClick = onClose)
+            if (model.filters.isNotEmpty()) Btn(tr("Clear"), Modifier.weight(1f), Look.Plain) { model.filters = emptyList(); model.reload() }
+            Btn(if (model.total.isBlank()) tr("Show") else tr(if (model.total == "1") "Show {0} record" else "Show {0} records", model.total), Modifier.weight(1f), onClick = onClose)
         }
     }) {
         FlowRow(Modifier.padding(bottom = 10.dp), Arrangement.spacedBy(8.dp)) {
             val mine = model.value("owner") != null
             val assigned = model.value("_assign") != null
-            Choice("Assigned to me", assigned, "user-check") { model.set("_assign", "like", if (assigned) null else "%$me%") }
-            Choice("Created by me", mine, "pencil") { model.set("owner", "=", if (mine) null else me) }
+            Choice(tr("Assigned to me"), assigned, "user-check") { model.set("_assign", "like", if (assigned) null else "%$me%") }
+            Choice(tr("Created by me"), mine, "pencil") { model.set("owner", "=", if (mine) null else me) }
         }
         val stored = saved.data.orEmpty()
         if (stored.isNotEmpty()) {
-            FieldLabel("Saved filters")
+            FieldLabel(tr("Saved filters"))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(stored) { s -> Choice(s.str("filter_name"), false, "bookmark") {
                     val list = runCatching { JSONArray(s.str("filters")) }.getOrDefault(JSONArray())
@@ -392,8 +392,8 @@ private fun FilterSheet(app: App, entry: Entry, model: ListModel, onClose: () ->
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             for (f in fields) FilterField(app, model, f) { picking = f }
-            if (!showAll) Btn("More fields", Modifier.fillMaxWidth(), Look.Quiet, "plus") { showAll = true }
-            if (model.filters.isNotEmpty() && app.writable) Btn("Save these filters", Modifier.fillMaxWidth(), Look.Quiet, "bookmark-plus") { naming = true }
+            if (!showAll) Btn(tr("More fields"), Modifier.fillMaxWidth(), Look.Quiet, "plus") { showAll = true }
+            if (model.filters.isNotEmpty() && app.writable) Btn(tr("Save these filters"), Modifier.fillMaxWidth(), Look.Quiet, "bookmark-plus") { naming = true }
         }
     }
     if (naming) SaveFilterSheet(model, { naming = false }) { saved.reload() }
@@ -401,6 +401,8 @@ private fun FilterSheet(app: App, entry: Entry, model: ListModel, onClose: () ->
 }
 
 fun plural(name: String): String = when {
+    // The desk titles a list with the translated name, not an English plural.
+    tr(name) != name -> tr(name)
     name.endsWith("s") || name.endsWith("ing") || name.endsWith("Stock") -> name
     name.endsWith("y") && name.dropLast(1).lastOrNull()?.lowercaseChar() !in setOf('a', 'e', 'o', 'u') -> name.dropLast(1) + "ies"
     name.endsWith("x") || name.endsWith("ch") || name.endsWith("sh") -> name + "es"
@@ -415,16 +417,16 @@ private fun FilterField(app: App, model: ListModel, f: JSONObject, onPick: () ->
     val current = model.value(key)
     val value = current?.opt(2)?.toString().orEmpty()
     when (f.str("fieldtype")) {
-        "Link" -> PickField(f.label(), value.trim('%'), "Any", "search", onClear = { model.set(key, "=", null) }, onClick = onPick)
+        "Link" -> PickField(f.label(), value.trim('%'), tr("Any"), "search", onClear = { model.set(key, "=", null) }, onClick = onPick)
         "Select" -> {
             var open by remember { mutableStateOf(false) }
-            PickField(f.label(), value, "Any", onClear = { model.set(key, "=", null) }) { open = true }
-            if (open) OptionSheet(f.label(), f.str("options").lines().map { it.trim() }.filter { it.isNotBlank() }.map { o -> Option(o, selected = o == value) { model.set(key, "=", o) } }) { open = false }
+            PickField(f.label(), tr(value), tr("Any"), onClear = { model.set(key, "=", null) }) { open = true }
+            if (open) OptionSheet(f.label(), f.str("options").lines().map { it.trim() }.filter { it.isNotBlank() }.map { o -> Option(tr(o), selected = o == value) { model.set(key, "=", o) } }) { open = false }
         }
         "Check" -> Column {
             FieldLabel(f.label())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for ((label, v) in listOf("Any" to null, "Yes" to 1, "No" to 0)) Choice(label, if (v == null) current == null else value == "$v") { model.set(key, "=", v) }
+                for ((label, v) in listOf("Any" to null, "Yes" to 1, "No" to 0)) Choice(tr(label), if (v == null) current == null else value == "$v") { model.set(key, "=", v) }
             }
         }
         "Date", "Datetime" -> Column {
@@ -437,17 +439,17 @@ private fun FilterField(app: App, model: ListModel, f: JSONObject, onPick: () ->
             )
             var open by remember { mutableStateOf(false) }
             val now = ranges.firstOrNull { (_, r) -> r != null && value == JSONArray().put(r.first.toString()).put(r.second.toString()).toString() }?.first
-            val own = (current?.opt(2) as? JSONArray)?.let { app.day(it.optString(0)) + " to " + app.day(it.optString(1)) }
-            PickField("", now ?: own.orEmpty(), "Any", "calendar", onClear = { model.set(key, "=", null) }) { open = true }
+            val own = (current?.opt(2) as? JSONArray)?.let { app.day(it.optString(0)) + tr(" to ") + app.day(it.optString(1)) }
+            PickField("", now?.let { tr(it) } ?: own.orEmpty(), tr("Any"), "calendar", onClear = { model.set(key, "=", null) }) { open = true }
             if (open) OptionSheet(f.label(), ranges.map { (label, r) ->
-                Option(label, selected = if (r == null) current == null else label == now) { model.set(key, "Between", r?.let { JSONArray().put(it.first.toString()).put(it.second.toString()) }) }
-            } + Option("Choose dates", "calendar-range", selected = now == null && current != null) {
+                Option(tr(label), selected = if (r == null) current == null else label == now) { model.set(key, "Between", r?.let { JSONArray().put(it.first.toString()).put(it.second.toString()) }) }
+            } + Option(tr("Choose dates"), "calendar-range", selected = now == null && current != null) {
                 app.pickDate(app.today) { a -> app.pickDate(a) { b -> model.set(key, "Between", JSONArray().put(minOf(a, b)).put(maxOf(a, b))) } }
             }) { open = false }
         }
         else -> {
             var text by remember { mutableStateOf(value.trim('%')) }
-            Field(f.label(), text, hint = "Contains", ime = ImeAction.Search, onIme = { model.set(key, "like", if (text.isBlank()) null else "%${text.trim()}%") }) { text = it }
+            Field(f.label(), text, hint = tr("Contains"), ime = ImeAction.Search, onIme = { model.set(key, "like", if (text.isBlank()) null else "%${text.trim()}%") }) { text = it }
         }
     }
 }

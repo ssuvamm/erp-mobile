@@ -3,7 +3,7 @@
 
 use crate::auth::{self, Login, Session};
 use crate::boot::{self, Boot};
-use crate::{ApiError, ErrorKind, Result, error, route, value};
+use crate::{ApiError, ErrorKind, Result, error, route, tr, value};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use reqwest::{Client, Method, RequestBuilder, Response, header, multipart, redirect};
 use serde_json::{Value, json};
@@ -164,7 +164,8 @@ async fn authenticated(
     Ok(body)
 }
 
-async fn desk(site: &str, session: &mut Session) -> Result<Value> {
+/// The start-up data, and apart from it the words of the user's language.
+async fn desk(site: &str, session: &mut Session) -> Result<(Value, Value)> {
     let request = http()?
         .get(format!("{site}/desk"))
         .header(header::ACCEPT, "text/html");
@@ -174,7 +175,12 @@ async fn desk(site: &str, session: &mut Session) -> Result<Value> {
     if let Session::Cookie { csrf, .. } = session {
         *csrf = token;
     }
-    Ok(json!(Boot::from_value(&raw)?))
+    let messages = raw.get("__messages").filter(|m| m.is_object()).cloned();
+    let lang = raw["lang"].as_str().unwrap_or_default();
+    Ok((
+        json!(Boot::from_value(&raw)?),
+        tr::merged(lang, messages.unwrap_or_else(|| json!({}))),
+    ))
 }
 
 fn is_page(bytes: &[u8]) -> bool {
@@ -294,11 +300,15 @@ pub async fn dispatch(input: &Value) -> Result<Value> {
         },
         _ => Session::load(&site, &input["session"])?,
     };
+    let mut messages = None;
     let data = match op {
-        "oauth_finish" | "password" | "otp" => desk(&site, &mut session).await?,
-        "boot" => {
-            session.refresh().await?;
-            desk(&site, &mut session).await?
+        "oauth_finish" | "password" | "otp" | "boot" => {
+            if op == "boot" {
+                session.refresh().await?;
+            }
+            let (boot, words) = desk(&site, &mut session).await?;
+            messages = Some(words);
+            boot
         }
         _ => {
             let (request, write) = prepare(&site, op, input)?;
@@ -323,6 +333,9 @@ pub async fn dispatch(input: &Value) -> Result<Value> {
     };
     let mut result = json!({});
     result["data"] = data;
+    if let Some(words) = messages {
+        result["messages"] = words;
+    }
     let stored = json!(session);
     if stored != input["session"] {
         result["session"] = stored;

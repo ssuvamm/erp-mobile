@@ -47,7 +47,7 @@ class Media(private val app: App) {
 
     fun scan(done: (String) -> Unit) {
         scanned = done
-        IntentIntegrator(activity).setOrientationLocked(false).setBeepEnabled(false).setPrompt("Point at a barcode or QR code").initiateScan()
+        IntentIntegrator(activity).setOrientationLocked(false).setBeepEnabled(false).setPrompt(tr("Point at a barcode or QR code")).initiateScan()
     }
 
     fun locate(done: (Double, Double) -> Unit) {
@@ -55,18 +55,18 @@ class Media(private val app: App) {
         if (!granted(Manifest.permission.ACCESS_COARSE_LOCATION)) return activity.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), LOCATION)
         val manager = activity.getSystemService(LocationManager::class.java)
         val fine = granted(Manifest.permission.ACCESS_FINE_LOCATION)
-        val source = listOfNotNull(LocationManager.GPS_PROVIDER.takeIf { fine }, LocationManager.NETWORK_PROVIDER).firstOrNull { manager.isProviderEnabled(it) } ?: return app.say("Turn on location, then try again.")
+        val source = listOfNotNull(LocationManager.GPS_PROVIDER.takeIf { fine }, LocationManager.NETWORK_PROVIDER).firstOrNull { manager.isProviderEnabled(it) } ?: return app.say(tr("Turn on location, then try again."))
         try {
             LocationManagerCompat.getCurrentLocation(manager, source, null as android.os.CancellationSignal?, ContextCompat.getMainExecutor(activity)) {
-                if (it != null) done(it.latitude, it.longitude) else app.say("Could not find your location. Try again near a window.")
+                if (it != null) done(it.latitude, it.longitude) else app.say(tr("Could not find your location. Try again near a window."))
             }
-        } catch (_: SecurityException) { app.say("Location is not allowed for this app.") }
+        } catch (_: SecurityException) { app.say(tr("Location is not allowed for this app.")) }
     }
 
     fun permission(code: Int, results: IntArray) {
         val ok = results.any { it == PackageManager.PERMISSION_GRANTED }
-        if (code == LOCATION) if (ok) located?.let { locate(it) } else app.say("Location is needed for this. You can allow it in Android settings.")
-        if (code == CAMERA) if (ok) camera() else app.say("The camera is not allowed for this app.")
+        if (code == LOCATION) if (ok) located?.let { locate(it) } else app.say(tr("Location is needed for this. You can allow it in Android settings."))
+        if (code == CAMERA) if (ok) camera() else app.say(tr("The camera is not allowed for this app."))
     }
 
     private fun camera() {
@@ -76,25 +76,25 @@ class Media(private val app: App) {
     }
 
     @Suppress("DEPRECATION")
-    private fun launch(intent: Intent, code: Int) { runCatching { activity.startActivityForResult(intent, code) }.onFailure { app.say("No app on this phone can do that.") } }
+    private fun launch(intent: Intent, code: Int) { runCatching { activity.startActivityForResult(intent, code) }.onFailure { app.say(tr("No app on this phone can do that.")) } }
 
     /** Choose a file, upload it privately to the document, and hand back its address. */
     fun attach(dt: String, name: String, done: (String) -> Unit) {
-        if (!app.writable) return app.say("This account is read only in the app.")
+        if (!app.writable) return app.say(tr("This account is read only in the app."))
         picked = { uri -> upload(uri, dt, name, done) }
         fun open(type: String) = launch(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type), FILE)
-        choices = "Add a file" to listOf(Option("Take a photo", "camera") { camera() }, Option("Choose a photo", "image") { open("image/*") }, Option("Choose a file", "file") { open("*/*") })
+        choices = tr("Add a file") to listOf(Option(tr("Take a photo"), "camera") { camera() }, Option(tr("Choose a photo"), "image") { open("image/*") }, Option(tr("Choose a file"), "file") { open("*/*") })
     }
 
     private fun upload(uri: Uri, dt: String, name: String, done: (String) -> Unit) = app.run(app.scope) {
-        app.say("Uploading…")
+        app.say(tr("Uploading…"))
         val (filename, bytes) = withContext(Dispatchers.IO) { read(uri) }
         val params = obj("is_private" to 1)
         if (name.isNotBlank()) params.put("doctype", dt).put("docname", name)
         val result = app.call("upload", obj("params" to params, "filename" to filename, "content" to Base64.encodeToString(bytes, Base64.NO_WRAP))) as? JSONObject
         val url = result?.optJSONObject("message")?.str("file_url").orEmpty()
-        if (url.isBlank()) throw ErpError("server", "The server did not keep the file. Try again.")
-        app.say("Added $filename")
+        if (url.isBlank()) throw ErpError("server", tr("The server did not keep the file. Try again."))
+        app.say(tr("Added {0}", filename))
         done(url)
     }
 
@@ -102,13 +102,13 @@ class Media(private val app: App) {
         val resolver = activity.contentResolver
         val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "photo.jpg"
         val out = ByteArrayOutputStream()
-        val stream = runCatching { resolver.openInputStream(uri) }.getOrNull() ?: throw ErpError("storage", "That file could not be read.")
+        val stream = runCatching { resolver.openInputStream(uri) }.getOrNull() ?: throw ErpError("storage", tr("That file could not be read."))
         stream.use { s ->
             val buffer = ByteArray(16384)
             while (true) {
                 val n = s.read(buffer)
                 if (n < 0) break
-                if (out.size() + n > LIMIT) throw ErpError("validation", "That file is over 10 MB. Choose a smaller one.")
+                if (out.size() + n > LIMIT) throw ErpError("validation", tr("That file is over 10 MB. Choose a smaller one."))
                 out.write(buffer, 0, n)
             }
         }
@@ -136,12 +136,12 @@ class Media(private val app: App) {
         when {
             url.startsWith("/files/") || url.startsWith("/private/files/") -> download(url, JSONObject(), file)
             url.startsWith("https://") -> app.external(url)
-            else -> app.say("This file is not available.")
+            else -> app.say(tr("This file is not available."))
         }
     }
 
     fun download(path: String, params: JSONObject, filename: String) = app.run(app.scope) {
-        app.say("Getting $filename…")
+        app.say(tr("Getting {0}…", filename))
         offer(filename, fetch(path, params))
     }
 
@@ -153,10 +153,10 @@ class Media(private val app: App) {
         app.snack.currentSnackbarData?.dismiss()
         val type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(f.extension.lowercase()) ?: "application/octet-stream"
         val uri = shared(f)
-        fun start(intent: Intent) = runCatching { activity.startActivity(intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }.onFailure { app.say("No app on this phone can open that file.") }
+        fun start(intent: Intent) = runCatching { activity.startActivity(intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }.onFailure { app.say(tr("No app on this phone can open that file.")) }
         choices = filename to listOf(
-            Option("Open", "eye") { start(Intent(Intent.ACTION_VIEW).setDataAndType(uri, type)) },
-            Option("Share", "share-2") { start(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri).apply { clipData = android.content.ClipData.newRawUri(null, uri) }, filename)) }
+            Option(tr("Open"), "eye") { start(Intent(Intent.ACTION_VIEW).setDataAndType(uri, type)) },
+            Option(tr("Share"), "share-2") { start(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri).apply { clipData = android.content.ClipData.newRawUri(null, uri) }, filename)) }
         )
     }
 

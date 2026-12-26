@@ -44,7 +44,7 @@ fun ListModel.each(past: String, step: Int = STEP, send: suspend (List<String>) 
         // What failed stays picked, to look into.
         picked = failed.toSet()
         val done = all.size - failed.size
-        app.say(listOfNotNull("$done $past".takeIf { done > 0 }, "${failed.size} not possible: ${failed.take(3).joinToString(", ")}${if (failed.size > 3) "…" else ""}".takeIf { failed.isNotEmpty() }, reason.takeIf { it.isNotBlank() }).joinToString(". "))
+        app.say(listOfNotNull("$done $past".takeIf { done > 0 }, tr("{0} not possible: {1}{2}", failed.size, failed.take(3).joinToString(", "), if (failed.size > 3) "…" else "").takeIf { failed.isNotEmpty() }, reason.takeIf { it.isNotBlank() }).joinToString(". "))
     }
 }
 
@@ -61,16 +61,16 @@ fun ListModel.deleteAll() = each("deleted") { names ->
 }
 
 fun ListModel.setAll(change: JSONObject) = each("changed") { app.post(BULK, obj("doctype" to dt, "docnames" to JSONArray(it), "action" to "update", "data" to change)).refused() }
-fun ListModel.moveAll(action: String) = each("moved on: $action", 1) { (name) -> app.post("frappe.model.workflow.apply_workflow", obj("doc" to obj("doctype" to dt, "name" to name).toString(), "action" to action)); emptyList() }
+fun ListModel.moveAll(action: String) = each(tr("moved on: {0}", action), 1) { (name) -> app.post("frappe.model.workflow.apply_workflow", obj("doc" to obj("doctype" to dt, "name" to name).toString(), "action" to action)); emptyList() }
 /** One by one: in a single call the server gives every task the text of the first document. */
-fun ListModel.assignAll(user: String) = each("assigned to $user", 1) { app.post(ASSIGN + "add_multiple", obj("doctype" to dt, "name" to JSONArray(it), "assign_to" to JSONArray().put(user), "bulk_assign" to true, "re_assign" to true)); emptyList() }
-fun ListModel.unassignAll() = each("without an assignment now") { app.post(ASSIGN + "remove_multiple", obj("doctype" to dt, "names" to JSONArray(it))); emptyList() }
+fun ListModel.assignAll(user: String) = each(tr("assigned to {0}", user), 1) { app.post(ASSIGN + "add_multiple", obj("doctype" to dt, "name" to JSONArray(it), "assign_to" to JSONArray().put(user), "bulk_assign" to true, "re_assign" to true)); emptyList() }
+fun ListModel.unassignAll() = each(tr("without an assignment now")) { app.post(ASSIGN + "remove_multiple", obj("doctype" to dt, "names" to JSONArray(it))); emptyList() }
 fun ListModel.tagAll(tag: String) = each("tagged") { app.post("frappe.desk.doctype.tag.tag.add_tags", obj("tags" to JSONArray().put(tag), "dt" to dt, "docs" to JSONArray(it))); emptyList() }
 
 private fun named(names: List<String>) = JSONArray().put(JSONArray().put("name").put("in").put(JSONArray(names)))
 
 fun ListModel.printAll(format: String) {
-    if (picked.size > PRINTS) return app.say("Choose up to $PRINTS documents to print at once.")
+    if (picked.size > PRINTS) return app.say(tr("Choose up to {0} documents to print at once.", PRINTS))
     app.media.download("/api/method/frappe.utils.print_format.download_multi_pdf", obj("doctype" to dt, "name" to JSONArray(picked), "format" to format), "${plural(dt)}.pdf")
 }
 
@@ -123,28 +123,28 @@ fun BulkSheets(list: ListModel, sheet: String, open: (String) -> Unit) {
             val stages = list.rows.filter { it.name in list.picked }.map { it.stage }.toSet()
             val options = mutableListOf<Option>()
             if (app.writable) {
-                for (a in moves) options += Option(a, "arrow-right") { ask = Ask("$a $n $many?", "Each one moves to its next step.", a) { list.moveAll(a) } }
+                for (a in moves) options += Option(a, "arrow-right") { ask = Ask("$a $n $many?", tr("Each one moves to its next step."), a) { list.moveAll(a) } }
                 if (!workflow && meta.flag("is_submittable")) {
-                    if (0 in stages && app.can("submit", dt)) options += Option("Submit", "check") { ask = Ask("Submit $n $many?", "Most fields lock after this, and stock or accounts may be posted.", "Submit") { list.submitAll() } }
-                    if (1 in stages && app.can("cancel", dt)) options += Option("Cancel", "ban", danger = true) { ask = Ask("Cancel $n $many?", "This reverses what they posted. They cannot be submitted again, only amended.", "Cancel them", true) { list.cancelAll() } }
+                    if (0 in stages && app.can("submit", dt)) options += Option(tr("Submit"), "check") { ask = Ask(tr("Submit {0} {1}?", n, many), tr("Most fields lock after this, and stock or accounts may be posted."), tr("Submit")) { list.submitAll() } }
+                    if (1 in stages && app.can("cancel", dt)) options += Option(tr("Cancel"), "ban", danger = true) { ask = Ask(tr("Cancel {0} {1}?", n, many), tr("This reverses what they posted. They cannot be submitted again, only amended."), tr("Cancel them"), true) { list.cancelAll() } }
                 }
-                if (free && app.can("write", dt)) options += Option("Change a field", "pencil") { open("bulkEdit") }
-                options += Option("Assign to someone", "user-plus") { open("bulkAssign") }
-                options += Option("Remove all assignments", "user-minus") { ask = Ask("Remove assignments?", "Nobody will be assigned to these $n $many any more.", "Remove") { list.unassignAll() } }
-                options += Option("Add a tag", "tag") { open("bulkTag") }
+                if (free && app.can("write", dt)) options += Option(tr("Change a field"), "pencil") { open("bulkEdit") }
+                options += Option(tr("Assign to someone"), "user-plus") { open("bulkAssign") }
+                options += Option(tr("Remove all assignments"), "user-minus") { ask = Ask(tr("Remove assignments?"), tr("Nobody will be assigned to these {0} {1} any more.", n, many), tr("Remove")) { list.unassignAll() } }
+                options += Option(tr("Add a tag"), "tag") { open("bulkTag") }
             }
-            if (app.can("print", dt)) options += Option("Print as one PDF", "printer") { open("bulkPrint") }
-            if (app.can("export", dt)) options += Option("Export as CSV", "download") { list.exportAll() }
-            if (app.writable && free && app.can("delete", dt)) options += Option("Delete", "trash", danger = true) { ask = Ask("Delete $n $many?", "This cannot be undone.", "Delete", true) { list.deleteAll() } }
+            if (app.can("print", dt)) options += Option(tr("Print as one PDF"), "printer") { open("bulkPrint") }
+            if (app.can("export", dt)) options += Option(tr("Export as CSV"), "download") { list.exportAll() }
+            if (app.writable && free && app.can("delete", dt)) options += Option(tr("Delete"), "trash", danger = true) { ask = Ask(tr("Delete {0} {1}?", n, many), tr("This cannot be undone."), tr("Delete"), true) { list.deleteAll() } }
             // Closing comes before the choice, which may open the next sheet.
-            OptionSheet("$n selected", options) { open("") }
+            OptionSheet(tr("{0} selected", n), options) { open("") }
         }
-        "bulkAssign" -> LinkSheet(app, "User", "Assign $n to", onClose = { open("") }) { user, _ -> list.assignAll(user) }
-        "bulkPrint" -> OptionSheet("Print as one PDF", printFormats(meta).map { f -> Option(f, "file-text") { list.printAll(f) } }) { open("") }
+        "bulkAssign" -> LinkSheet(app, "User", tr("Assign {0} to", n), onClose = { open("") }) { user, _ -> list.assignAll(user) }
+        "bulkPrint" -> OptionSheet(tr("Print as one PDF"), printFormats(meta).map { f -> Option(f, "file-text") { list.printAll(f) } }) { open("") }
         "bulkTag" -> {
             var text by remember { mutableStateOf("") }
-            Sheet("Tag $n $many", { open("") }, footer = { Row(Modifier.padding(gutter, 10.dp)) { Btn("Add tag", Modifier.fillMaxWidth(), enabled = text.isNotBlank()) { open(""); list.tagAll(text.trim()) } } }) {
-                Field("Tag", text, Modifier.padding(bottom = 12.dp)) { text = it }
+            Sheet(tr("Tag {0} {1}", n, many), { open("") }, footer = { Row(Modifier.padding(gutter, 10.dp)) { Btn(tr("Add tag"), Modifier.fillMaxWidth(), enabled = text.isNotBlank()) { open(""); list.tagAll(text.trim()) } } }) {
+                Field(tr("Tag"), text, Modifier.padding(bottom = 12.dp)) { text = it }
             }
         }
         "bulkEdit" -> BulkEdit(list, n, many) { open("") }
@@ -163,9 +163,9 @@ private fun BulkEdit(list: ListModel, n: Int, many: String, onClose: () -> Unit)
     // The document itself is not observable, its version is.
     val ready = m.version > 0
     val f = chosen
-    Sheet("Change $n $many", onClose, footer = {
+    Sheet(tr("Change {0} {1}", n, many), onClose, footer = {
         Row(Modifier.padding(gutter, 10.dp)) {
-            Btn("Change $n", Modifier.fillMaxWidth(), icon = "check", enabled = f != null) {
+            Btn(tr("Change {0}", n), Modifier.fillMaxWidth(), icon = "check", enabled = f != null) {
                 val key = f!!.field.str("fieldname")
                 val to = value.value.opt(key)?.takeIf { it != "" } ?: JSONObject.NULL
                 list.setAll(if (f.table == null) obj(key to to) else obj("child_table_updates" to obj(f.table.str("options") to obj(key to to))))
@@ -175,14 +175,14 @@ private fun BulkEdit(list: ListModel, n: Int, many: String, onClose: () -> Unit)
     }) {
         if (!ready) return@Sheet if (m.error != null) Failure(m.error) { m.load() } else Skeleton(2)
         Column(Modifier.padding(bottom = 12.dp), Arrangement.spacedBy(14.dp)) {
-            PickField("Field", f?.label.orEmpty(), "Choose a field") { picking = true }
+            PickField(tr("Field"), f?.label.orEmpty(), tr("Choose a field")) { picking = true }
             if (f != null) key(f) {
                 val siblings = if (f.table == null) m.meta.rows("fields") else m.child(f.table)?.rows("fields").orEmpty()
                 fun put(key: String, v: Any?) { value.value = value.value.copy().put(key, v ?: JSONObject.NULL) }
                 val day = f.field.str("fieldtype") == "Date"
                 EditField(app, m, f.field, value.value, if (day) obj(f.field.str("fieldname") to app.day(value.value.str(f.field.str("fieldname")))) else JSONObject(), false, false, siblings, ::put) { _, v, _ -> put(f.field.str("fieldname"), v) }
-                if (value.value.str(f.field.str("fieldname")).isBlank()) Txt("Left empty, the field is cleared in all of them.", Type.small, erp.faint)
-                if (f.table != null) Txt("Every row of ${f.table.label()} gets this value.", Type.small, erp.faint)
+                if (value.value.str(f.field.str("fieldname")).isBlank()) Txt(tr("Left empty, the field is cleared in all of them."), Type.small, erp.faint)
+                if (f.table != null) Txt(tr("Every row of {0} gets this value.", f.table.label()), Type.small, erp.faint)
             }
         }
     }
@@ -197,10 +197,10 @@ private fun BulkEdit(list: ListModel, n: Int, many: String, onClose: () -> Unit)
 private fun FieldSheet(fields: List<Wide>, onClose: () -> Unit, onPick: (Wide) -> Unit) {
     var query by remember { mutableStateOf("") }
     val found = fields.filter { it.label.contains(query.trim(), true) }
-    Sheet("Choose a field", onClose, scroll = false) {
-        SearchBox(query, "Search fields", Modifier.padding(bottom = 10.dp), focus = false) { query = it }
+    Sheet(tr("Choose a field"), onClose, scroll = false) {
+        SearchBox(query, tr("Search fields"), Modifier.padding(bottom = 10.dp), focus = false) { query = it }
         androidx.compose.foundation.lazy.LazyColumn(Modifier.bleed().fillMaxWidth().heightIn(min = 320.dp)) {
-            if (found.isEmpty()) item { Empty("search-x", "No match") }
+            if (found.isEmpty()) item { Empty("search-x", tr("No match")) }
             items(found.size) { i -> if (i > 0) Divider(); NavRow(found[i].label, trailing = {}) { onClose(); onPick(found[i]) } }
         }
     }
@@ -210,8 +210,8 @@ private fun FieldSheet(fields: List<Wide>, onClose: () -> Unit, onPick: (Wide) -
 @Composable
 fun PickBar(list: ListModel, open: () -> Unit) = ActionBar {
     val (done, all) = list.progress ?: (0 to 0)
-    if (all > 0) return@ActionBar Box(Modifier.weight(1f).heightIn(min = 48.dp), Alignment.CenterStart) { Txt("$done of $all done", Type.strong) }
+    if (all > 0) return@ActionBar Box(Modifier.weight(1f).heightIn(min = 48.dp), Alignment.CenterStart) { Txt(tr("{0} of {1} done", done, all), Type.strong) }
     val every = list.picked.size == list.rows.size
-    Btn(if (every) "Select none" else "Select all ${list.rows.size}", Modifier.weight(1f), Look.Plain) { list.picked = if (every) emptySet() else list.rows.map { it.name }.toSet() }
-    Btn("Actions", Modifier.weight(1f), enabled = list.picked.isNotEmpty(), onClick = open)
+    Btn(if (every) tr("Select none") else tr("Select all {0}", list.rows.size), Modifier.weight(1f), Look.Plain) { list.picked = if (every) emptySet() else list.rows.map { it.name }.toSet() }
+    Btn(tr("Actions"), Modifier.weight(1f), enabled = list.picked.isNotEmpty(), onClick = open)
 }

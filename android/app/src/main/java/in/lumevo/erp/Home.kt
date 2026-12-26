@@ -37,7 +37,7 @@ fun JSONObject.items(): List<Item> = rows("items").map { row ->
     Item(row.str("label"), entryIcon(row.str("icon"), kind), kind, target, screen?.optJSONObject("List")?.str("doctype").orEmpty())
 }
 
-fun JSONObject.title() = str("label").ifBlank { str("name") }
+fun JSONObject.title() = tr(str("label").ifBlank { str("name") })
 
 /** Modules by app, as the desk shows them. Those no app puts on its rail go last, under "More". */
 private fun groups(boot: JSONObject): List<Pair<String, List<JSONObject>>> {
@@ -51,7 +51,7 @@ private fun groups(boot: JSONObject): List<Pair<String, List<JSONObject>>> {
     val (large, small) = byApp.partition { it.second.size > 2 }
     val rest = small.flatMap { it.second } + (spaces - docked.toSet())
     return large.map { (app, list) -> titles[app].orEmpty().ifBlank { app.replaceFirstChar { it.uppercase() } } to list } +
-        if (rest.isEmpty()) emptyList() else listOf((if (large.isEmpty()) "Modules" else "More") to rest)
+        if (rest.isEmpty()) emptyList() else listOf((if (large.isEmpty()) tr("Modules") else tr("More")) to rest)
 }
 
 /** One job: go somewhere. What needs doing is under "Work". */
@@ -85,7 +85,7 @@ fun HomeScreen(app: App, entry: Entry) {
                 }
                 if (app.recents.isNotEmpty()) {
                     Column(Modifier.padding(horizontal = gutter).padding(top = 10.dp)) {
-                        Heading("Recent")
+                        Heading(tr("Recent"))
                         Rows { app.recents.take(5).forEach { r -> RecentRow(app, r) } }
                     }
                 }
@@ -100,22 +100,22 @@ private fun HomeHeader(app: App, boot: JSONObject) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Txt(app.defaults.str("company").ifBlank { app.host }, Type.title, Color.White, Modifier.semantics { heading() }, 1, fit = true)
-                Txt(if (app.demo) "Sample data. Nothing here is real." else app.host, Type.small, erp.deepSoft, lines = 1)
+                Txt(if (app.demo) tr("Sample data. Nothing here is real.") else app.host, Type.small, erp.deepSoft, lines = 1)
             }
-            Box(Modifier.offset(x = 5.dp).size(48.dp).clip(CircleShape).clickable(onClickLabel = "Open profile", role = Role.Button) { app.select(Screen.Profile) }, Alignment.Center) {
+            Box(Modifier.offset(x = 5.dp).size(48.dp).clip(CircleShape).clickable(onClickLabel = tr("Open profile"), role = Role.Button) { app.select(Screen.Profile) }, Alignment.Center) {
                 Avatar(boot.str("full_name"), 38.dp, Tone(erp.mint, erp.deepField))
             }
         }
         Row(Modifier.padding(top = 12.dp).fillMaxWidth().heightIn(min = 50.dp).clip(RoundedCornerShape(16.dp)).background(erp.deepField), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).heightIn(min = 50.dp).clickable(role = Role.Button) { app.go(Screen.Search) }.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 ErpIcon("search", erp.deepSoft, 20.dp)
-                Txt("Search orders and items", Type.body, erp.deepSoft, Modifier.padding(start = 12.dp), 1)
+                Txt(tr("Search orders and items"), Type.body, erp.deepSoft, Modifier.padding(start = 12.dp), 1)
             }
-            if (app.can("read", "Item")) IconBtn("scan-barcode", "Scan a code", erp.mint) { app.go(Screen.Tool("scan")) }
+            if (app.can("read", "Item")) IconBtn("scan-barcode", tr("Scan a code"), erp.mint) { app.go(Screen.Tool("scan")) }
         }
         if (app.offline) Row(Modifier.padding(top = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             ErpIcon("cloud-off", erp.mint, 16.dp)
-            Txt("Offline. Showing what is saved on this phone.", Type.small, Color.White)
+            Txt(tr("Offline. Showing what is saved on this phone."), Type.small, Color.White)
         }
     }
 }
@@ -130,7 +130,7 @@ private fun RecentRow(app: App, r: JSONObject) {
         ErpIcon(icon, erp.tone(tone).fg, 21.dp)
         Column(Modifier.weight(1f)) {
             Txt(title, Type.body, lines = 1)
-            Txt(listOf(dt, name).filter { it != title }.joinToString("  ·  "), Type.small, erp.faint, lines = 1)
+            Txt(listOf(tr(dt), name).filter { it != title }.joinToString("  ·  "), Type.small, erp.faint, lines = 1)
         }
     }
 }
@@ -186,7 +186,7 @@ fun ModuleScreen(app: App, entry: Entry, name: String) {
     val fresh = remember(items) { items.filter { it.kind == "List" && it.dt.isNotBlank() && app.can("create", it.dt) && !app.isSingle(it.dt) }.distinctBy { it.dt } }
     var making by remember { mutableStateOf(false) }
     Page(app, module.title(), actions = {
-        if (workspace.isNotBlank()) IconBtn("external-link", "Open in browser", erp.soft) { app.desk(app.deskPath(workspace, "")) }
+        if (workspace.isNotBlank()) IconBtn("external-link", tr("Open in browser"), erp.soft) { app.desk(app.deskPath(workspace, "")) }
         if (app.writable && fresh.isNotEmpty()) NewMenu { making = true }
     }) { pad ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = pad) {
@@ -198,18 +198,18 @@ fun ModuleScreen(app: App, entry: Entry, name: String) {
                     val shown = main || open[b.title] ?: (b.items.size <= 4 && b.title !in listOf("Setup", "Settings"))
                     Column(Modifier.padding(top = if (i == 0) 0.dp else 10.dp)) {
                         if (!main) Row(
-                            Modifier.fillMaxWidth().clickable(onClickLabel = if (shown) "Close" else "Open") { open[b.title] = !shown }.heightIn(min = 48.dp).padding(horizontal = gutter),
+                            Modifier.fillMaxWidth().clickable(onClickLabel = if (shown) tr("Close") else tr("Open")) { open[b.title] = !shown }.heightIn(min = 48.dp).padding(horizontal = gutter),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Txt(b.title, Type.smallStrong, erp.faint, Modifier.weight(1f).semantics { heading() })
+                            Txt(tr(b.title), Type.smallStrong, erp.faint, Modifier.weight(1f).semantics { heading() })
                             if (!shown) Txt(b.items.size.toString(), Type.small, erp.faint, Modifier.padding(end = 8.dp))
                             ErpIcon(if (shown) "chevron-up" else "chevron-down", erp.faint, 18.dp)
                         }
                         if (shown) b.items.forEach {
                             Row(Modifier.fillMaxWidth().clickable { app.open(it.target) }.heightIn(min = 52.dp).padding(horizontal = gutter, vertical = 8.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
                                 ErpIcon(it.icon, if (main) tone else erp.faint, 21.dp)
-                                Txt(it.label, Type.body, modifier = Modifier.weight(1f), lines = 2)
-                                if (it.kind == "Web") ErpIcon("arrow-up-right", erp.faint, 18.dp, "Opens in browser")
+                                Txt(tr(it.label), Type.body, modifier = Modifier.weight(1f), lines = 2)
+                                if (it.kind == "Web") ErpIcon("arrow-up-right", erp.faint, 18.dp, tr("Opens in browser"))
                             }
                         }
                     }
@@ -219,7 +219,7 @@ fun ModuleScreen(app: App, entry: Entry, name: String) {
             item("end") { Spacer(Modifier.height(24.dp)) }
         }
     }
-    if (making) OptionSheet("New", fresh.map { Option(it.dt, it.icon) { app.create(it.dt) } }) { making = false }
+    if (making) OptionSheet(tr("New"), fresh.map { Option(it.dt, it.icon) { app.create(it.dt) } }) { making = false }
 }
 
 /** The rest of a module, one tap from its title, as the desk's sidebar offers it. */
@@ -231,7 +231,7 @@ fun ModuleSwitcher(app: App, dt: String, onClose: () -> Unit) {
         spaces.firstOrNull { it.str("name") == recent && it.items().any { i -> i.dt == dt } } ?: spaces.firstOrNull { it.items().any { i -> i.dt == dt } }
     }
     val items = module?.items().orEmpty().filter { it.kind == "List" }
-    OptionSheet(module?.title() ?: dt, items.map { i -> Option(i.label, i.icon, selected = i.dt == dt) { if (i.dt != dt) app.open(i.target) } }, onClose)
+    OptionSheet(module?.title() ?: dt, items.map { i -> Option(tr(i.label), i.icon, selected = i.dt == dt) { if (i.dt != dt) app.open(i.target) } }, onClose)
 }
 
 // Workspace -----------------------------------------------------------------------------------------
@@ -264,15 +264,15 @@ private fun FirstChart(app: App, entry: Entry, workspace: String) {
 @Composable
 fun WorkspaceScreen(app: App, entry: Entry, name: String) {
     val load = workspaceLoad(app, entry, name)
-    Page(app, name, actions = { TextAction("Web", "external-link", "Open in browser") { app.desk(app.deskPath(name, "")) } }) { pad ->
+    Page(app, name, actions = { TextAction(tr("Web"), "external-link", tr("Open in browser")) { app.desk(app.deskPath(name, "")) } }) { pad ->
         val page = load.data
         when {
             page != null -> LazyColumn(Modifier.fillMaxSize().padding(horizontal = gutter), contentPadding = pad, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item("cards") { Cards(app, entry, page.widgets("number_cards").map { it.str("number_card_name") }.filter { it.isNotBlank() }) }
                 items(page.widgets("charts").map { it.str("chart_name") }.filter { it.isNotBlank() }) { ChartCard(app, entry, it) }
                 val shortcuts = page.widgets("shortcuts")
-                if (shortcuts.isNotEmpty()) item("shortcuts") { LinkCard(app, "Shortcuts", shortcuts) }
-                items(page.widgets("cards")) { LinkCard(app, it.str("label"), it.rows("links")) }
+                if (shortcuts.isNotEmpty()) item("shortcuts") { LinkCard(app, tr("Shortcuts"), shortcuts) }
+                items(page.widgets("cards")) { LinkCard(app, tr(it.str("label")), it.rows("links")) }
                 item("end") { Spacer(Modifier.height(16.dp)) }
             }
             load.error != null -> Box(Modifier.padding(pad)) { Failure(load.error) { load.reload() } }
@@ -286,12 +286,12 @@ private fun LinkCard(app: App, title: String, links: List<JSONObject>) {
     val usable = links.filter { it.str("link_to").ifBlank { it.str("url") }.isNotBlank() }
     if (usable.isEmpty()) return
     Column {
-        Heading(title.ifBlank { "Links" })
+        Heading(title.ifBlank { tr("Links") })
         Rows {
             usable.forEach { l ->
                 val to = l.str("link_to").ifBlank { l.str("url") }
                 val kind = l.str("link_type").takeIf { it in listOf("DocType", "Report", "Dashboard", "Page") } ?: l.str("type")
-                NavRow(l.str("label").ifBlank { to }, icon = entryIcon(l.str("icon"), kind)) {
+                NavRow(tr(l.str("label").ifBlank { to }), icon = entryIcon(l.str("icon"), kind)) {
                     when (kind) {
                         "DocType" -> app.openList(to, runCatching { JSONArray(l.str("stats_filter")) }.getOrDefault(JSONArray()))
                         "Report" -> app.go(Screen.Report(to))

@@ -1,5 +1,9 @@
 # Changes
 
+## Unreleased
+
+- **The Android app speaks your language where your site does.** Words are taken from the site's own translations; anything it lacks stays in English. A first draft of Arabic covers the app's own words; screens mirror for right-to-left languages.
+
 ## 0.2.0 • 2026-12-23
 
 A new look, drawn from the web desk: white pages, no boxes, and colour only where it says something.

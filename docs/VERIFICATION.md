@@ -47,6 +47,7 @@ Use the sample workshop, or a throwaway site with a signed build that allows cha
 
 | Area | Try this |
 | --- | --- |
+| Language | Sign in as a user whose language is not English: field labels, statuses, buttons and menus are translated, names and typed values are not |
 | Sign-in | Enter an address, sign in with a password and with a code, sign out, sign in through the browser from a setup QR code |
 | Home | Compare modules with the desk, open a shortcut, a recent document and something assigned to you |
 | Lists | Select several and act on them, status, filter, order, search, scroll past 40 rows, pull to refresh, then the same with no connection |
