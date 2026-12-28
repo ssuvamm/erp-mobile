@@ -1,5 +1,6 @@
 package `in`.lumevo.erp
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -216,7 +217,7 @@ fun TextTabs(names: List<String>, current: String, modifier: Modifier = Modifier
                 ) {
                     Txt(n, if (on) Type.strong else Type.body, if (on) erp.ink else erp.faint, lines = 1)
                     // How many required fields are still empty there. It turns red once a save has failed on them.
-                    marked[n]?.let { Txt("$it", Type.tiny, if (alarm) erp.tone("red").fg else erp.soft, Modifier.background(if (alarm) erp.tone("red").bg else erp.track, CircleShape).padding(horizontal = 6.dp).semantics { contentDescription = "$it to fill in" }) }
+                    marked[n]?.let { Txt("$it", Type.tiny, if (alarm) erp.tone("red").fg else erp.soft, Modifier.background(if (alarm) erp.tone("red").bg else erp.track, CircleShape).padding(horizontal = 6.dp).clearAndSetSemantics { contentDescription = "$it to fill in" }) }
                 }
             }
         }
@@ -271,10 +272,11 @@ fun Btn(
 fun Field(
     label: String, value: String, modifier: Modifier = Modifier, hint: String = "", keyboard: KeyboardType = KeyboardType.Text,
     lines: Int = 1, secret: Boolean = false, enabled: Boolean = true, error: String = "", ime: ImeAction = ImeAction.Default,
-    onIme: () -> Unit = {}, prefix: String = "", trailing: @Composable () -> Unit = {}, onChange: (String) -> Unit
+    onIme: () -> Unit = {}, prefix: String = "", trailing: @Composable () -> Unit = {}, name: String = label.ifBlank { hint }, onChange: (String) -> Unit
 ) {
     Column(modifier.fillMaxWidth()) {
-        if (label.isNotBlank()) FieldLabel(label)
+        // The box says its label itself, so the one above is not read a second time.
+        if (label.isNotBlank()) FieldLabel(label, Modifier.clearAndSetSemantics {})
         val source = remember { MutableInteractionSource() }
         val focused by source.collectIsFocusedAsState()
         Row(
@@ -283,7 +285,7 @@ fun Field(
         ) {
             if (prefix.isNotBlank()) Txt(prefix, Type.body, erp.faint, Modifier.padding(end = 6.dp))
             BasicTextField(
-                value, onChange, Modifier.weight(1f).padding(vertical = 12.dp).semantics { if (label.isNotBlank()) contentDescription = label },
+                value, onChange, Modifier.weight(1f).padding(vertical = 12.dp).semantics { if (name.isNotBlank()) contentDescription = said(name, if (secret) "" else value) },
                 enabled, textStyle = Type.body.copy(color = if (enabled) erp.ink else erp.faint), cursorBrush = SolidColor(erp.ink),
                 singleLine = lines == 1, minLines = lines,
                 keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = if (lines == 1) ime else ImeAction.Default),
@@ -306,21 +308,25 @@ private fun Modifier.fieldBox(enabled: Boolean, wrong: Boolean = false, focused:
 }
 
 @Composable
-fun FieldLabel(text: String) {
+fun FieldLabel(text: String, modifier: Modifier = Modifier) {
     val required = text.endsWith(" *")
-    Row(Modifier.padding(bottom = 6.dp)) {
+    Row(modifier.padding(bottom = 6.dp)) {
         Txt(text.removeSuffix(" *"), Type.smallStrong, erp.soft)
-        if (required) Txt(" *", Type.smallStrong, erp.danger)
+        if (required) Txt(" *", Type.smallStrong, erp.danger, Modifier.semantics { contentDescription = "required" })
     }
 }
+
+/** What a screen reader calls a box: its label, then what is in it. A description hides the text, so both go in. */
+internal fun said(name: String, value: String) = listOf(name.removeSuffix(" *"), if (name.endsWith(" *")) "required" else "", value).filter { it.isNotBlank() }.joinToString(", ")
 
 /** Looks like [Field], but opens something instead of taking text. */
 @Composable
 fun PickField(label: String, value: String, hint: String, icon: String = "chevron-down", enabled: Boolean = true, onClear: (() -> Unit)? = null, note: String = "", wrong: Boolean = false, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
-        if (label.isNotBlank()) FieldLabel(label)
+        if (label.isNotBlank()) FieldLabel(label, Modifier.clearAndSetSemantics {})
         Row(
-            Modifier.fillMaxWidth().fieldBox(enabled, wrong).clickable(enabled, "Choose $label", Role.Button, onClick = onClick)
+            Modifier.fillMaxWidth().fieldBox(enabled, wrong).clickable(enabled, "Choose ${label.removeSuffix(" *")}", Role.Button, onClick = onClick)
+                .semantics { if (label.isNotBlank()) contentDescription = said(label, value.ifBlank { hint }) }
                 .heightIn(min = 48.dp).padding(start = 14.dp, end = if (onClear != null && value.isNotBlank()) 0.dp else 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -341,7 +347,7 @@ fun Sheet(title: String, onClose: () -> Unit, scroll: Boolean = true, footer: @C
     ModalBottomSheet(
         onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = erp.sheet, contentColor = erp.ink,
         scrimColor = Color.Black.copy(alpha = if (erp.dark) 0.62f else 0.36f),
-        dragHandle = { Box(Modifier.padding(top = 10.dp, bottom = 4.dp).size(36.dp, 4.dp).background(erp.track, CircleShape)) }
+        dragHandle = { Box(Modifier.semantics { contentDescription = "Sheet handle" }.padding(top = 10.dp, bottom = 4.dp).size(36.dp, 4.dp).background(erp.track, CircleShape)) }
     ) {
         Column(Modifier.fillMaxWidth().imePadding()) {
             if (title.isNotBlank()) Txt(title, Type.title, modifier = Modifier.padding(horizontal = gutter, vertical = 8.dp).semantics { heading() }, lines = 2)

@@ -1,5 +1,8 @@
 package `in`.lumevo.erp
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -107,7 +110,7 @@ private fun FormActions(app: App, m: FormModel, ask: (Ask) -> Unit, open: (Strin
         val gaps = m.gaps
         // Tapping what is missing leads to it.
         val say = if (gaps > 0) "$gaps required ${if (gaps == 1) "field" else "fields"} left  ›" else if (m.fresh) "Ready to save" else if (m.dirty) "Not saved yet" else "No changes"
-        Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp)).clickable(gaps > 0, "Show the first one") { m.tried++ }, Alignment.CenterStart) { Txt(say, if (gaps > 0) Type.smallStrong else Type.small, if (gaps > 0) erp.accent else erp.faint) }
+        Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp)).clickable(gaps > 0, "Show the first one") { m.tried++ }, Alignment.CenterStart) { Txt(say, if (gaps > 0) Type.smallStrong else Type.small, if (gaps > 0) erp.accent else erp.faint, Modifier.clearAndSetSemantics { contentDescription = say.removeSuffix("  ›") }) }
         Btn(if (m.stage == 1) "Update" else "Save", busy = m.busy, enabled = m.dirty || m.fresh, icon = "check") { m.save(if (m.stage == 1) "Update" else "Save") }
     }
     // On the shop floor the next step of the work comes first. Editing moves to the menu.
@@ -208,7 +211,7 @@ private fun Summary(app: App, m: FormModel, full: Boolean) {
         val people = m.info.rows("assignments").map { it.str("owner") }.filter { it.isNotBlank() }
         if (totals.isEmpty() && people.isEmpty()) return@Column
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(24.dp), Alignment.Bottom) {
-            for (f in totals) Column(if (roomy && totals.size > 1) Modifier.weight(1f) else Modifier) { Txt(round(m.text.str(f.str("fieldname"))), Type.amount, lines = 1, fit = true); Txt(f.label(), Type.small, erp.faint, lines = 1) }
+            for (f in totals) Column((if (roomy && totals.size > 1) Modifier.weight(1f) else Modifier).semantics(mergeDescendants = true) {}) { Txt(round(m.text.str(f.str("fieldname"))), Type.amount, lines = 1, fit = true); Txt(f.label(), Type.small, erp.faint, lines = 1) }
             if (people.isNotEmpty()) Row(Modifier.weight(1f), if (totals.isEmpty()) Arrangement.Start else Arrangement.End, Alignment.CenterVertically) {
                 fun called(id: String) = m.info.optJSONObject("user_info")?.optJSONObject(id)?.str("fullname").orEmpty().ifBlank { id.substringBefore('@') }
                 people.take(3).forEach { Avatar(called(it), 24.dp); Spacer(Modifier.width(4.dp)) }
@@ -276,7 +279,7 @@ private fun Cells(app: App, m: FormModel, fields: List<JSONObject>) {
 
 @Composable
 private fun Cell(s: Said, modifier: Modifier, start: Dp = gutter) {
-    val tap = if (s.open == null) Modifier else Modifier.clickable(onClickLabel = "Open", onClick = s.open)
+    val tap = if (s.open == null) Modifier.semantics(mergeDescendants = true) {} else Modifier.clickable(onClickLabel = "Open", onClick = s.open)
     Row(modifier.then(tap).heightIn(min = 48.dp).padding(start = start, end = gutter, top = 7.dp, bottom = 7.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Txt(s.label, Type.small, erp.faint, lines = if (s.long) 1 else 2)

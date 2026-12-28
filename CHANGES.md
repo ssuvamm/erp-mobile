@@ -1,5 +1,9 @@
 # Changes
 
+## Not released yet
+
+- **Screen readers:** boxes that open a list say their label and value, typed text is read back, quantity boxes and sheet handles have names, required fields say "required", check boxes say on or off, and the profile button, unread alerts and "Allow changes" switch are named.
+
 ## 0.2.0 • 2026-12-23
 
 A new look, drawn from the web desk: white pages, no boxes, and colour only where it says something.

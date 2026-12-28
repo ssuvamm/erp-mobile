@@ -188,7 +188,7 @@ fun AmountSheet(title: String, question: String, start: Double, unit: String, ac
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StepBtn("minus", "One less", n != null) { text = neat(((n ?: 0.0) - 1).coerceAtLeast(0.0)) }
-            Field("", text, Modifier.weight(1f), "0", KeyboardType.Decimal, trailing = { Txt(unit, Type.body, erp.faint, Modifier.padding(end = 12.dp)) }) { text = it }
+            Field("", text, Modifier.weight(1f), "0", KeyboardType.Decimal, name = "Quantity", trailing = { Txt(unit, Type.body, erp.faint, Modifier.padding(end = 12.dp)) }) { text = it }
             StepBtn("plus", "One more") { text = neat((n ?: 0.0) + 1) }
         }
     }

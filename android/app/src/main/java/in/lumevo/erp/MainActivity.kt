@@ -1,5 +1,7 @@
 package `in`.lumevo.erp
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
@@ -185,7 +187,7 @@ private fun TabBar(app: App) {
                         if (t.screen == Screen.Alerts && app.unread > 0) {
                             val count = if (app.unread > 99) "99+" else app.unread.toString()
                             val red = erp.tone("red")
-                            Txt(count, Type.tiny, red.bg, Modifier.align(Alignment.TopEnd).offset(x = 9.dp, y = (-5).dp).background(erp.card, CircleShape).padding(2.dp).background(red.fg, CircleShape).padding(horizontal = 5.dp))
+                            Txt(count, Type.tiny, red.bg, Modifier.align(Alignment.TopEnd).offset(x = 9.dp, y = (-5).dp).background(erp.card, CircleShape).padding(2.dp).background(red.fg, CircleShape).padding(horizontal = 5.dp).clearAndSetSemantics { contentDescription = "$count unread" })
                         }
                     }
                     Txt(t.label, Type.tiny, if (on) erp.ink else erp.faint, Modifier.padding(top = 3.dp))

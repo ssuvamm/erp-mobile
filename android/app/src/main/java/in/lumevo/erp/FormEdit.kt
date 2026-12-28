@@ -1,5 +1,8 @@
 package `in`.lumevo.erp
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.border
@@ -83,9 +86,9 @@ fun EditForm(app: App, m: FormModel, pad: PaddingValues) {
                     if (i > 0) Divider(0.dp)
                     Column(Modifier.fillMaxWidth()) {
                         val title = section.head?.str("label").orEmpty()
-                        if (title.isNotBlank()) Row(Modifier.fillMaxWidth().clickable(section.head?.flag("collapsible") == true) { open = !open }.heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (title.isNotBlank()) Row(Modifier.fillMaxWidth().then(if (section.head?.flag("collapsible") == true) Modifier.clickable { open = !open } else Modifier).heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
                             val need = fields.any { it.str("fieldtype") in FormModel.tables && it.label() == title && m.required(it) }
-                            Row(Modifier.weight(1f)) { Txt(title, Type.heading); if (need) Txt(" *", Type.heading, erp.danger) }
+                            Row(Modifier.weight(1f)) { Txt(title, Type.heading); if (need) Txt(" *", Type.heading, erp.danger, Modifier.semantics { contentDescription = "required" }) }
                             if (section.head?.flag("collapsible") == true) ErpIcon(if (open) "chevron-up" else "chevron-down", erp.faint, 18.dp, if (open) "Close" else "Open")
                         }
                         if (open) Column(Modifier.padding(bottom = 18.dp, top = if (title.isBlank()) 14.dp else 0.dp), Arrangement.spacedBy(16.dp)) {
@@ -225,7 +228,7 @@ fun EditField(app: App, m: FormModel, f: JSONObject, doc: JSONObject, text: JSON
         if (kind == "Heading") return@Column Txt(f.label(), Type.heading)
         if (locked && kind != "Check") return@Column Field(label, text.str(key).ifBlank { value }, enabled = false) {}
         when (kind) {
-            "Check" -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(!locked, role = Role.Switch) { set(key, if (doc.flag(key)) 0 else 1) }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            "Check" -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).toggleable(doc.flag(key), !locked, Role.Switch) { set(key, if (it) 1 else 0) }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 Txt(f.label(), Type.body, if (locked) erp.faint else erp.ink, Modifier.weight(1f))
                 Switch(doc.flag(key), null, enabled = !locked, colors = SwitchDefaults.colors(checkedTrackColor = erp.action, checkedThumbColor = erp.onAction, uncheckedTrackColor = erp.field, uncheckedThumbColor = erp.faint, uncheckedBorderColor = erp.line))
             }
@@ -298,7 +301,7 @@ private fun TextInput(app: App, f: JSONObject, label: String, value: String, wro
     val symbol = if (kind == "Currency") app.symbol(doc.str("currency")) else ""
     val hint = when (kind) { "Currency", "Float", "Percent", "Int" -> "0"; "Duration" -> "Seconds"; else -> "" }
     val counted = key == "qty" && kind == "Float"
-    @Composable fun box(modifier: Modifier) = Field(if (counted) "" else label, typed, modifier, hint = hint, prefix = symbol, keyboard = keyboard, lines = if (long) 3 else 1, error = if (wrong) "Needed" else "", secret = kind == "Password",
+    @Composable fun box(modifier: Modifier) = Field(if (counted) "" else label, typed, modifier, hint = hint, prefix = symbol, keyboard = keyboard, lines = if (long) 3 else 1, error = if (wrong) "Needed" else "", secret = kind == "Password", name = label,
         trailing = { if (kind == "Barcode" || key == "barcode") IconBtn("scan-barcode", "Scan") { app.media.scan { set(key, it) } } else if (kind == "Percent") Txt("%", Type.body, erp.faint, Modifier.padding(end = 10.dp)) else if (unit.isNotBlank()) Txt(unit, Type.body, erp.faint, Modifier.padding(end = 10.dp)) }) { t ->
         typed = t
         val out: Any = when {

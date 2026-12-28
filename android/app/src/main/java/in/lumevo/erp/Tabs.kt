@@ -1,5 +1,6 @@
 package `in`.lumevo.erp
 
+import androidx.compose.ui.semantics.contentDescription
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -199,7 +200,7 @@ fun ProfileScreen(app: App) {
                     }
                     Switch(app.writable, { on ->
                         if (on) ask = Ask("Allow changes to ${app.host}?", "You will be able to create, edit, submit and delete whatever your ERPNext account permits.", "Allow") { app.allowWrites(true) } else app.allowWrites(false)
-                    }, enabled = app.account.mayWrite, colors = SwitchDefaults.colors(checkedTrackColor = erp.action, checkedThumbColor = erp.onAction, uncheckedTrackColor = erp.field, uncheckedThumbColor = erp.faint, uncheckedBorderColor = erp.line))
+                    }, Modifier.semantics { contentDescription = "Allow changes" }, enabled = app.account.mayWrite, colors = SwitchDefaults.colors(checkedTrackColor = erp.action, checkedThumbColor = erp.onAction, uncheckedTrackColor = erp.field, uncheckedThumbColor = erp.faint, uncheckedBorderColor = erp.line))
                 }
                 Divider(48.dp)
                 NavRow("Waiting to send", "Drafts saved while offline", "cloud-upload") { app.go(Screen.Drafts) }

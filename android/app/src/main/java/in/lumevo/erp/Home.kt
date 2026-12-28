@@ -1,5 +1,7 @@
 package `in`.lumevo.erp
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -102,8 +104,8 @@ private fun HomeHeader(app: App, boot: JSONObject) {
                 Txt(app.defaults.str("company").ifBlank { app.host }, Type.title, Color.White, Modifier.semantics { heading() }, 1, fit = true)
                 Txt(if (app.demo) "Sample data. Nothing here is real." else app.host, Type.small, erp.deepSoft, lines = 1)
             }
-            Box(Modifier.offset(x = 5.dp).size(48.dp).clip(CircleShape).clickable(onClickLabel = "Open profile", role = Role.Button) { app.select(Screen.Profile) }, Alignment.Center) {
-                Avatar(boot.str("full_name"), 38.dp, Tone(erp.mint, erp.deepField))
+            Box(Modifier.offset(x = 5.dp).size(48.dp).clip(CircleShape).clickable(onClickLabel = "Open profile", role = Role.Button) { app.select(Screen.Profile) }.semantics { contentDescription = "Profile" }, Alignment.Center) {
+                Box(Modifier.clearAndSetSemantics {}) { Avatar(boot.str("full_name"), 38.dp, Tone(erp.mint, erp.deepField)) }
             }
         }
         Row(Modifier.padding(top = 12.dp).fillMaxWidth().heightIn(min = 50.dp).clip(RoundedCornerShape(16.dp)).background(erp.deepField), verticalAlignment = Alignment.CenterVertically) {

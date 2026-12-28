@@ -57,6 +57,7 @@ Use the sample workshop, or a throwaway site with a signed build that allows cha
 | Reports | Filters, sorting, sideways scrolling, export |
 | Alerts | Receive one with the app closed, open it, mark all as read |
 | Looks | Light, dark, largest text, TalkBack on the sign-in, list, document and form screens |
+| TalkBack | Without looking: open a sales order, start a job card, create and save a new order; listen for check boxes, quantity boxes and required fields |
 | Updates | Upgrade from one signed version to the next, and refuse a tampered file |
 
 ## Optional test against a site
