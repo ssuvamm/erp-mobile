@@ -16,14 +16,14 @@ jobs:
     env:
       SIGN_RELEASE: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && vars.RELEASE_ENABLED == 'true' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
         with:
           packages: platform-tools
       - name: Install Android and Rust targets
@@ -42,7 +42,7 @@ jobs:
         run: |
           bash gradlew --no-daemon :app:assembleSideloadDebug :app:assemblePlayDebug \
             :app:testSideloadDebugUnitTest :app:testPlayDebugUnitTest
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: github.event_name == 'push'
         with:
           name: read-only-preview
@@ -97,7 +97,7 @@ jobs:
             release/notes.txt release
           (cd release && sha256sum erp-mobile.apk > SHA256SUMS)
           echo "signed=true" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: steps.manifest.outputs.signed == 'true'
         with:
           name: signed-android
@@ -111,7 +111,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: signed-android
           path: release/
